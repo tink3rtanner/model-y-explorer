@@ -79,10 +79,66 @@ function tread(width) {
   return { map: tex, bumpMap: tex, bumpScale: 0.00095 }
 }
 
+// Radial machining lines on the friction band. A mipmapped texture
+// keeps the grooves from aliasing when the disc occupies only a few pixels.
+function machining() {
+  if (typeof document === 'undefined') return {}
+  const c = document.createElement('canvas'),
+    g = c.getContext('2d')
+  c.width = c.height = 1024
+  for (let r = 513; r > 0; r--) {
+    const l = Math.round(179 + 12 * Math.sin(r * 2.71) + 4 * Math.sin(r * 0.32) + 5 * Math.sin(r * 0.069))
+    g.fillStyle = 'rgb(' + [l, l, l].join(',') + ')'
+    g.beginPath()
+    g.arc(512, 512, r, 0, tau)
+    g.fill()
+  }
+  g.globalCompositeOperation = 'multiply'
+  const sheen = g.createConicGradient(0, 512, 512)
+  for (let i = 0; i <= 12; i++) sheen.addColorStop(i / 12, i % 2 ? '#fff' : '#a3a3a3')
+  g.fillStyle = sheen
+  g.fillRect(0, 0, 1024, 1024)
+  const map = new T.CanvasTexture(c)
+  map.anisotropy = 8
+  return { map, roughnessMap: map }
+}
+
+// The cap detail is a shallow stamping. Use closed contours and real
+// bevels so the metal edge catches the light from oblique views.
+function emblem() {
+  const crown = new T.Shape()
+  crown.moveTo(-14, 10.7)
+  crown.quadraticCurveTo(0, 16, 14, 10.7)
+  crown.lineTo(13.35, 9.15)
+  crown.quadraticCurveTo(0, 14.1, -13.35, 9.15)
+  crown.closePath()
+  const t = new T.Shape()
+  t.moveTo(0, -16.3)
+  t.lineTo(-1.98, 6.98)
+  t.quadraticCurveTo(-7.2, 6.98, -7.4, 4.27)
+  t.quadraticCurveTo(-11.1, 5.45, -12.9, 8.2)
+  t.quadraticCurveTo(-7, 10.38, -2.22, 10.3)
+  t.lineTo(0, 7.44)
+  t.lineTo(2.22, 10.3)
+  t.quadraticCurveTo(7, 10.38, 12.9, 8.2)
+  t.quadraticCurveTo(11.1, 5.45, 7.4, 4.27)
+  t.quadraticCurveTo(7.2, 6.98, 1.98, 6.98)
+  t.closePath()
+  return new T.ExtrudeGeometry([t, crown], {
+    depth: 0.42,
+    bevelSegments: 4,
+    bevelThickness: 0.14,
+    bevelSize: 0.13,
+    curveSegments: 28,
+  }).scale(0.001, 0.001, 0.001)
+}
 export function wheels(parts) {
   const lip = finish(0x5e6169, 0.84, 0.23),
     stem = finish(0x15171a, 0.3, 0.35),
-    metal = finish(0xa2a4aa, 0.63, 0.34)
+    metal = finish(0xc2c5ca, 0.68, 0.49, machining()),
+    enamel = finish(0x15171c, 0.32, 0.265),
+    nickel = finish(0xb8bec7, 0.69, 0.27),
+    barrel = finish(0x292c31, 0.46, 0.46)
   const dark = finish(0x55565b, 0.72, 0.39)
   for (const front of [true, false]) {
     const width = front ? 255 : 275,
@@ -159,6 +215,47 @@ export function wheels(parts) {
         uv.setY(j, i < curve.length ? 0.5 + (Math.sign(x) * d) / 1024 : 0.985)
       }
       put('tyre', compound, geo)
+      const depth = (v) => sign * v - cx
+      const face = depth(0.917)
+      put(
+        'cap',
+        enamel,
+        new T.CylinderGeometry(0.032, 0.0328, 0.0035, 112)
+          .rotateZ((-sign * Math.PI) / 2)
+          .translate(face, 0, 0),
+      )
+      put(
+        'cap',
+        lip,
+        new T.TorusGeometry(0.0312, 0.00048, 12, 136)
+          .rotateY(Math.PI / 2)
+          .translate(face + sign * 0.0016, 0, 0),
+      )
+      put(
+        'cap',
+        nickel,
+        emblem()
+          .rotateY((sign * Math.PI) / 2)
+          .translate(face + sign * 0.00182, 0, 0),
+      )
+      const liner = [
+        [0.256, front ? 0.684 : 0.667],
+        [0.253, front ? 0.696 : 0.679],
+        [0.252, 0.752],
+        [0.251, 0.831],
+        [0.25, 0.87],
+        [0.248, 0.89],
+        [0.244, 0.907],
+        [0.238, 0.915],
+      ]
+      put(
+        'rim',
+        barrel,
+        new T.LatheGeometry(
+          liner.map(([r, x]) => new T.Vector2(r, depth(x))),
+          192,
+        ).rotateZ(-Math.PI / 2),
+      )
       const rimX = sign * (front ? 0.132 : 0.142)
       put(
         'rim',
@@ -173,10 +270,10 @@ export function wheels(parts) {
             .rotateZ((-sign * Math.PI) / 2)
             .translate(sign * d, -0.222, 0.109),
         )
-      valve(0.005, 0.008, 0.014, 0.106, 16, stem)
-      valve(0.0047, 0.0047, 0.01, 0.117, 12, lip)
+      valve(0.005, 0.008, 0.014, 0.106, 36, stem)
+      valve(0.0047, 0.0047, 0.01, 0.117, 36, lip)
       const disc = front ? 0.1775 : 0.1675
-      const dx = (sign < 0 ? -0.859 : 0.863) + sign * (front ? 0.0128 : 0.0103) - cx
+      const dx = (sign < 0 ? -0.859 : 0.863) + sign * (front ? 0.01355 : 0.01105) - cx
       for (const [r0, r1, x, mat] of [
         [0.107, disc - 0.001, 0, metal],
         [0.108, 0.109, 0.00022, dark],
@@ -185,7 +282,7 @@ export function wheels(parts) {
         put(
           'rotor',
           mat,
-          new T.RingGeometry(r0, r1, 144).rotateY(Math.PI / 2).translate(dx + sign * x, 0, 0),
+          new T.RingGeometry(r0, r1, 208).rotateY((sign * Math.PI) / 2).translate(dx + sign * x, 0, 0),
         )
       }
     }

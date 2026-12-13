@@ -5,6 +5,7 @@ import { planTravel } from './travel.js'
 import { glazing } from './glazing.js'
 import { refine } from './surfaces.js'
 import * as T from 'three'
+import { mergeVertices, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import model from './performance.glb'
@@ -45,22 +46,22 @@ export function part(id, cat, name, delta, description, links, source = 'mesh') 
 const std = (color, metalness = 0.15, roughness = 0.38, props = {}) =>
   new T.MeshStandardMaterial({ color, roughness, metalness, side: T.DoubleSide, ...props })
 const paint = new T.MeshPhysicalMaterial({
-  color: 0x7bb2dd,
-  metalness: 0.51,
-  roughness: 0.29,
+  color: 0x70aedd,
+  metalness: 0.58,
+  roughness: 0.235,
   clearcoat: 1,
-  clearcoatRoughness: 0.128,
+  clearcoatRoughness: 0.105,
   side: T.DoubleSide,
 })
-const glass = std(0x1a293a, 0.32, 0.12, { transparent: true, opacity: 0.78, depthWrite: false })
-const roof = std(0x121c27, 0.24, 0.25, { transparent: true, opacity: 0.91, depthWrite: false })
+const glass = std(0x142538, 0.18, 0.12, { transparent: true, opacity: 0.85, forceSinglePass: true })
+const roof = std(0x101926, 0.21, 0.14, { transparent: true, opacity: 0.946, forceSinglePass: true })
 const trim = std(0x191c22, 0.28, 0.28),
   rubber = std(0x15171b, 0.04, 0.63),
   black = std(0x23262c, 0.13, 0.44)
 const red = std(0xd20813, 0.27, 0.27),
   tail = std(0x830314, 0.36, 0.21, { emissive: 0xe30b10, emissiveIntensity: 0.58 })
 const alu = std(0x999fa7, 0.78, 0.26),
-  rim = std(0x444750, 0.67, 0.34)
+  rim = std(0x393c44, 0.69, 0.315)
 const lens = std(0x203040, 0.26, 0.15, { transparent: true, opacity: 0.42, depthWrite: false })
 const seat = std(0x333640, 0.05, 0.6)
 const side = (s) => (s === 'l' ? 'Left' : 'Right')
@@ -428,7 +429,7 @@ function identify(i, j, c) {
   }
   if (i === 11) {
     if ([1, 2, 6, 7].includes(j)) return ['lamp' + s, trim]
-    if (j === 3) return ['splitter', trim]
+    if (j === 3) return ['splitter', rubber]
     if (j === 8 || j === 9) return null
     if (c.z > 1.8) return ['diffuser', trim]
     if (j === 20 || j === 21) return ['fender' + s, trim]
@@ -455,7 +456,8 @@ function identify(i, j, c) {
   const n = (i - 54) % 8
   if ([0, 4, 5].includes(n)) return ['rotor' + code, n === 0 ? alu : trim]
   if (n === 2 || n === 3) return null
-  if (n === 6 || n === 7) return [(n === 6 && j >= 2 ? 'aero' : 'cap') + code, n === 7 ? alu : trim]
+  if (n === 7) return null // Raised cap detail is rebuilt in tyres.js
+  if (n === 6) return [(j >= 2 ? 'aero' : 'cap') + code, trim]
   return ['rim' + code, n === 1 ? rim : trim]
 }
 export async function buildCar() {
@@ -551,20 +553,26 @@ export async function buildCar() {
       geo.setIndex(indices)
       const arch = /^(fender|quarter|rear$|bumper|rlDoor)/.test(id)
       const curve = i >= 54 ? 'wheel' : arch ? 'arch' : null
-      const levels =
-        arch && idx.length < 7000
-          ? 3
-          : i >= 54
-            ? /^(rim|aero|rotor)/.test(id)
-              ? 2
-              : 1
-            : mat === paint || mat === glass || mat === roof || /^(bar|lamp|tail|corner|spoiler)/.test(id)
-              ? 2
-              : idx.length < 12000
-                ? 1
-                : 0
+      // The tail reflectors already have thousands of tiny individual
+      // prisms. Keep those intact and spend subdivisions on the silhouette.
+      let levels = 1
+      if (i >= 54) levels = /^(rim|aero)/.test(id) ? 2 : 1
+      else if (id === 'tail' && idx.length > 12000) levels = 0
+      else if (arch && (mat === paint || mat === black)) levels = idx.length > 6800 ? 2 : 3
+      else if (
+        mat === paint ||
+        mat === glass ||
+        mat === roof ||
+        mat === lens ||
+        /^(bar|lamp|corner|spoiler)/.test(id)
+      )
+        levels = 2
+      // Limit reflection smoothing across the machined edges of the spokes.
+      const blank = /^(rim|aero)/.test(id)
+        ? mergeVertices(toCreasedNormals(geo, Math.PI * 0.21), 0.000001)
+        : geo
       const mesh = new T.Mesh(
-        levels ? refine(geo, levels, i >= 54 ? 0.35 : mat === paint ? 0.68 : 0.81, curve) : geo,
+        levels ? refine(blank, levels, i >= 54 ? 0.35 : mat === paint ? 0.68 : 0.81, curve) : geo,
         mat,
       )
       if (id.startsWith('aero')) mesh.userData.insert = j < 12 ? 'Large' : 'Small'

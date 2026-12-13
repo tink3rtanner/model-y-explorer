@@ -1,39 +1,6 @@
-import fs from 'node:fs'
+import { checkClearances } from './checks/clearance.mjs'
 import assert from 'node:assert/strict'
-import { build } from 'esbuild'
-global.self = global
-const code = (
-  await build({
-    entryPoints: ['src/car.js'],
-    bundle: true,
-    write: false,
-    format: 'esm',
-    target: 'es2022',
-    loader: { '.glb': 'binary' },
-    plugins: [
-      {
-        name: 'no-browser-textures',
-        setup(build) {
-          build.onLoad({ filter: /\.glb$/ }, ({ path }) => {
-            const b = fs.readFileSync(path),
-              l = b.readUInt32LE(12),
-              json = JSON.parse(b.slice(20, 20 + l))
-            for (let m of json.materials)
-              for (let o of [m, m.pbrMetallicRoughness])
-                if (o) for (let k in o) if (k.endsWith('Texture')) delete o[k]
-            b.fill(32, 20, 20 + l)
-            b.write(JSON.stringify(json), 20)
-            return { contents: b, loader: 'binary' }
-          })
-        },
-      },
-    ],
-  })
-).outputFiles[0].text
-const { buildCar, parts } = await import(
-  'data:text/javascript;base64,' + Buffer.from(code).toString('base64')
-)
-await buildCar()
+import { parts } from './checks/assembly.mjs'
 const fmt = (v) =>
   v
     .toArray()
@@ -207,3 +174,5 @@ for (const p of layers.items.values()) {
 }
 layers.dispose()
 console.log('Cell alignment and electrode stack checked.')
+
+checkClearances(parts)

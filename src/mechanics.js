@@ -168,19 +168,22 @@ export function mechanics(part, parts) {
     'The pack spans the floor between the two axles. Raised side flanges meet the sills. The rear opening in the body gives access to the power electronics above the sealed cell enclosure.',
     'cover pcs coolant ski cables frame',
   )
-  box(dark, 0, 0.219, -0.03, 1.452, 0.119, 2.22, 0.042)
-  box(steel, 0, 0.278, -0.03, 1.412, 0.024, 2.194, 0.012)
-  box(steel, 0, 0.158, -0.03, 1.424, 0.014, 2.152, 0.006)
+  // Terminate the wide side extrusions ahead of the rear tyres.
+  // The narrower centre of the ancillary bay extends further aft.
+  box(dark, 0, 0.219, -0.064, 1.452, 0.119, 2.152, 0.042)
+  box(dark, 0, 0.221, 1.008, 1.185, 0.114, 0.116, 0.04)
+  box(steel, 0, 0.278, -0.057, 1.412, 0.024, 2.14, 0.012)
+  box(steel, 0, 0.158, -0.047, 1.424, 0.014, 2.118, 0.006)
   box(rubber, 0, 0.295, 0.786, 1.191, 0.021, 0.485)
   for (const s of both) {
-    box(dark, s * 0.737, 0.218, -0.03, 0.066, 0.08, 2.18)
-    box(steel, s * 0.733, 0.259, -0.03, 0.039, 0.004, 2.15)
+    box(dark, s * 0.737, 0.218, -0.067, 0.066, 0.08, 2.106)
+    box(steel, s * 0.733, 0.259, -0.067, 0.039, 0.004, 2.076)
     box(dark, s * 0.285, 0.342, 0.61, 0.556, 0.101, 0.04)
     box(dark, s * 0.285, 0.342, 0.97, 0.556, 0.101, 0.04)
     box(dark, s * 0.563, 0.342, 0.792, 0.045, 0.101, 0.386)
     for (let j = 0; j < 10; j++) box(steel, s * 0.586, 0.341, 0.618 + j * 0.037, 0.014, 0.082, 0.009, 0.003)
     for (let j = 0; j < 8; j++) {
-      const z = -1.044 + j * 0.294
+      const z = -1.044 + j * 0.284
       box(dark, s * 0.756, 0.215, z, 0.076, 0.013, 0.075, 0.006)
       bolt(s * 0.736, 0.26, z)
       rod(steel, [s * 0.779, 0.214, z], [s * 0.779, 0.224, z], 0.011, 0.011, 12)
@@ -383,10 +386,10 @@ export function mechanics(part, parts) {
     'The cross-car beam sits behind the fascia. Short energy-absorbing boxes connect it to the front rails.',
     'bumper radiator frame',
   )
-  box(alloy, 0, 0.464, -2.167, 1.212, 0.11, 0.073)
+  box(alloy, 0, 0.599, -2.167, 1.212, 0.11, 0.073)
   for (const s of both) {
-    box(steel, s * 0.51, 0.464, -2.04, 0.117, 0.118, 0.205)
-    for (let i = 0; i < 3; i++) box(alloy, s * 0.51, 0.464, -2.1 + i * 0.059, 0.125, 0.126, 0.01)
+    box(steel, s * 0.51, 0.599, -2.055, 0.117, 0.118, 0.166)
+    for (let i = 0; i < 3; i++) box(alloy, s * 0.51, 0.599, -2.107 + i * 0.051, 0.125, 0.126, 0.01)
   }
   buildThermal({
     section,
@@ -426,8 +429,8 @@ export function mechanics(part, parts) {
     )
     const points = front
       ? [
-          [0, 1.124],
-          [0.626, 1.124],
+          [0, 1.15],
+          [0.626, 1.15],
           [0.677, 1.25],
           [0.547, 1.394],
           [0.556, 1.752],
@@ -437,9 +440,9 @@ export function mechanics(part, parts) {
           [0, 2.29],
         ]
       : [
-          [0, 1.052],
-          [0.63, 1.052],
-          [0.649, 1.193],
+          [0, 1.078],
+          [0.594, 1.078],
+          [0.609, 1.177],
           [0.494, 1.312],
           [0.512, 1.573],
           [0.705, 1.794],
@@ -502,15 +505,15 @@ export function mechanics(part, parts) {
     'The electrically assisted rack spans the front subframe. A tie rod at each end steers the corresponding front knuckle.',
     'wheel frontSub hubfl hubfr',
   )
-  rod(alloy, [-0.485, 0.325, -1.721], [0.485, 0.325, -1.721], 0.041)
-  rod(steel, [-0.125, 0.393, -1.723], [0.174, 0.393, -1.723], 0.055)
+  rod(alloy, [-0.485, 0.325, -1.683], [0.485, 0.325, -1.683], 0.034)
+  rod(steel, [-0.125, 0.393, -1.675], [0.174, 0.393, -1.675], 0.036)
   for (const s of both) {
-    rod(steel, [s * 0.49, 0.325, -1.721], [s * 0.765, 0.357, -1.626], 0.016)
+    rod(steel, [s * 0.49, 0.325, -1.683], [s * 0.765, 0.357, -1.626], 0.016)
     for (let j = 0; j < 8; j++)
       rod(
         rubber,
-        [s * (0.43 + j * 0.016), 0.325, -1.721],
-        [s * (0.44 + j * 0.016), 0.325, -1.721],
+        [s * (0.43 + j * 0.016), 0.325, -1.683],
+        [s * (0.44 + j * 0.016), 0.325, -1.683],
         0.046 - j * 0.002,
       )
   }
@@ -677,12 +680,20 @@ export function mechanics(part, parts) {
         dark,
         0.049,
         [0.53 * s, 0.396, z - 0.368],
-        [0.453 * s, 0.248, z - 0.287],
-        [0.433 * s, 0.214, z],
-        [0.453 * s, 0.248, z + 0.287],
+        [(f ? 0.49 : 0.453) * s, 0.274, z - 0.287],
+        [0.433 * s, 0.236, z],
+        [0.453 * s, 0.274, z + 0.287],
         [0.53 * s, 0.396, z + 0.368],
       )
-      box(steel, 0, 0.24, z + s * 0.294, 0.92, 0.082, 0.101, 0.032)
+      // Bow the crossmember around the fan's swept volume and lift
+      // the opposite return to follow the upswept rear shield.
+      if (f && s < 0) {
+        const bridge = Array.from({ length: 41 }, (_, i) => {
+          const x = (i - 20) * 0.0245
+          return [x, 0.248, z - 0.142 - 0.13 * T.MathUtils.smoothstep(Math.abs(x), 0.365, 0.49)]
+        })
+        beam(steel, bridge, 0.067, 0.065)
+      } else box(steel, 0, !f && s > 0 ? 0.282 : 0.24, z + s * 0.294, 0.92, 0.082, 0.101, 0.032)
       for (const k of both) {
         const x = 0.53 * s,
           l = z + k * 0.368

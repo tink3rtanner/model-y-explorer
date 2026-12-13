@@ -29,6 +29,14 @@ the [original performance mesh by bloxbloger](https://sketchfab.com/3d-models/20
 
 the viewer's info panel includes tesla's sources for [vehicle dimensions](https://www.tesla.com/ownersmanual/modely/en_us/GUID-1E76B638-7B12-4D9A-8767-94B7F1E92A0E.html), [subsystems](https://www.tesla.com/ownersmanual/modely/en_us/GUID-E414862C-CFA1-4A0B-9548-BE21C32CAA58.html), [wheel fitments](https://www.tesla.com/ownersmanual/modely/en_us/GUID-FDDB10EF-FFA9-46EB-B8CC-03614AE92B6B.html), [performance features](https://www.tesla.com/en_gb/blog/introducing-new-model-y-performance), [paint](https://service.tesla.com/docs/ModelY/ServiceManual/2025/en-us/GUID-769C9625-76EE-467B-B756-C9032AC2B99A.html) and component layouts.
 
+## checking clearances
+
+run `npm run scan` to list pairs of assembled parts whose triangle surfaces cross. each line gives the two part ids, one intersection point in vehicle coordinates (mm) and the section names where available. start with [the research brief](./research-prompt.md) to look for better fit evidence.
+
+`node verify.mjs` tests selected wheel, steering, cooling and undertray clearances and checks all 10,585 vehicle-level pairs against [known crossings](./checks/known-crossings.txt). an added crossing fails the test. after resolving a crossing, remove the corresponding line and rerun the tests. the list includes mating hardware and unresolved intersections in illustrative geometry. a listed pair can still develop a second interference.
+
+the scan uses bounding boxes to skip separated parts, then triangle intersection tests on the assembled surfaces. it ignores coplanar contacts, tangencies and intersection segments under 0.05 mm. it cannot detect fully enclosed solids without crossing surfaces. internal meshes within one part, magnified detail views, suspension travel and animation paths are outside this check.
+
 ## development
 
 run `npm ci` and `npm run build` to regenerate the html. `npm start` serves only the built page at http://127.0.0.1:4176. run `npx playwright install chromium` once, then `npm test` for the geometry and browser checks. set the environment variable `BROWSER` to use an existing chromium executable instead.

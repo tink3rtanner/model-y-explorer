@@ -264,20 +264,20 @@ export function buildStructure({
     beam(
       primer,
       side([
-        [0.515, 0.454, -1.503],
-        [0.541, 0.648, -1.493],
-        [0.582, 0.81, -1.449],
-        [0.619, 0.855, -1.435],
+        [0.442, 0.454, -1.503],
+        [0.42, 0.648, -1.493],
+        [0.43, 0.81, -1.494],
+        [0.535, 0.855, -1.494],
       ]),
       0.366,
       0.078,
       [0, 0, 1],
     )
-    box(primer, 0.581 * s, 0.841, -1.439, 0.242, 0.067, 0.425, 0.034)
-    rod(edge, [0.607 * s, 0.868, -1.436], [0.607 * s, 0.898, -1.436], 0.116, 0.095, 36)
-    rod(steel, [0.607 * s, 0.895, -1.436], [0.607 * s, 0.899, -1.436], 0.045, 0.045, 32)
+    box(primer, 0.535 * s, 0.841, -1.494, 0.242, 0.067, 0.425, 0.034)
+    rod(edge, [0.535 * s, 0.868, -1.494], [0.535 * s, 0.898, -1.494], 0.116, 0.095, 36)
+    rod(steel, [0.535 * s, 0.895, -1.494], [0.535 * s, 0.899, -1.494], 0.045, 0.045, 32)
     for (let i = 0; i < 3; i++)
-      bolt(0.607 * s + 0.081 * Math.cos(i * 2.094), 0.898, -1.436 + 0.081 * Math.sin(i * 2.094))
+      bolt(0.535 * s + 0.081 * Math.cos(i * 2.094), 0.898, -1.494 + 0.081 * Math.sin(i * 2.094))
     for (const z of [-1.592, -1.289])
       beam(
         edge,
@@ -390,8 +390,8 @@ export function buildStructure({
         'The arched inner panels provide space for suspension travel.',
       )
       const arch = []
-      for (let i = 0; i <= 32; i++) {
-        const theta = -0.183 + (i * (Math.PI + 0.366)) / 32
+      for (let i = 0; i <= 112; i++) {
+        const theta = -0.183 + (i * (Math.PI + 0.366)) / 112
         arch.push([0.744 * s, y + 0.423 * Math.sin(theta), z + 0.428 * Math.cos(theta)])
       }
       beam(z < 0 ? primer : casting, arch, depth, 0.023, [1, 0, 0])
@@ -555,7 +555,13 @@ export function buildStructure({
       }
       add(patch(144, 22, liner), rubber)
       add(
-        patch(144, 1, (u, v) => (v ? liner(u, 0) : [s * 0.662, y, z])),
+        // Leave a service opening for the upright, shaft and steering links.
+        patch(144, 1, (u, v) => {
+          if (v) return liner(u, 0)
+          const a = angle(u)
+          const r = 0.215 + (f ? 0.101 : 0.045) * Math.sin(a) ** 4
+          return [s * 0.662, y + r * Math.sin(a), z + r * Math.cos(a)]
+        }),
         rubber,
       )
       for (let j = 1; j < 40; j += 5) {

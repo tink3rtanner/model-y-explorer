@@ -52,13 +52,27 @@ export function runningGear({
       'A bent torsion bar runs across the subframe. Short drop links connect it to the suspension on each side. Opposite wheel movements twist the bar and resist body roll.',
       base + 'Sub links' + a + 'l links' + a + 'r',
     )
-    const path = [
-      [0.627, 0.373, 0.114],
-      [0.588, 0.334, 0.245],
-      [0.501, 0.354, 0.305],
-      [0.303, 0.351, 0.306],
-      [0.176, 0.312, 0.316],
-    ]
+    // The front bar must pass behind the cooling stack. Keep the
+    // centre return over the steering rack, below the luggage tub.
+    const reach = f ? 0.113 : 0.306,
+      barY = f ? 0.445 : 0.351
+    const path = f
+      ? [
+          [0.627, 0.373, 0.114],
+          [0.588, 0.372, 0.112],
+          [0.496, 0.366, 0.104],
+          [0.435, 0.369, 0.093],
+          [0.38, barY, reach],
+          [0.301, barY, reach],
+          [0.163, 0.485, 0.161],
+        ]
+      : [
+          [0.627, 0.373, 0.114],
+          [0.588, 0.334, 0.245],
+          [0.501, 0.354, 0.305],
+          [0.303, 0.351, 0.306],
+          [0.176, 0.312, 0.316],
+        ]
     pipe(
       dark,
       0.016,
@@ -70,12 +84,14 @@ export function runningGear({
           .map(([x, h, l]) => [x, h, z + d * l]),
       ],
     )
+    const strutX = f ? 0.535 : 0.607,
+      strutZ = f ? 0.009 : 0.104
     for (const s of both) {
-      rod(rubber, [s * 0.312, 0.351, z + d * 0.306], [s * 0.377, 0.351, z + d * 0.306], 0.032)
-      box(steel, s * 0.344, 0.321, z + d * 0.306, 0.046, 0.031, 0.108)
-      for (const k of both) bolt(s * 0.344, 0.335, z + d * 0.306 + k * 0.044)
+      rod(rubber, [s * 0.312, barY, z + d * reach], [s * 0.377, barY, z + d * reach], 0.032)
+      box(steel, s * 0.344, barY - 0.03, z + d * reach, 0.046, 0.031, 0.108)
+      for (const k of both) bolt(s * 0.344, barY - 0.016, z + d * reach + k * 0.044)
       const u = [s * 0.627, 0.373, z + d * 0.114],
-        v = [s * 0.607, f ? 0.529 : 0.266, z + (f ? 0.063 : 0.088)]
+        v = [s * (f ? strutX + 0.021 : strutX), f ? 0.365 : 0.266, z + (f ? strutZ - 0.076 : 0.088)]
       rod(steel, u, v, 0.012)
       bushing(u, 0.018, steel)
       bushing(v, 0.018, steel)
@@ -90,7 +106,7 @@ export function runningGear({
         spring = 'spring' + code,
         damper = 'damper' + code
       const L = pt(0.74, y - 0.108, 0.047),
-        U = pt(0.714, y + (f ? 0.266 : 0.16), 0),
+        U = pt(f ? 0.643 : 0.714, y + (f ? 0.266 : 0.16), 0),
         H = pt(0.749, y, 0)
       component(
         kn,
@@ -103,7 +119,12 @@ export function runningGear({
             : 'The toe link positions the rear of the upright.'),
         'hub' + code + ' ' + lower + ' ' + up + ' cal' + code + (f ? ' rack' : ' toe' + code),
       )
-      beam(alloy, [L, pt(0.734, y - 0.051, 0.036), H, pt(0.734, y + 0.082, 0), U], 0.079, 0.049, [0, 0, 1])
+      const upright = [L, pt(0.734, y - 0.051, 0.036), H, pt(0.734, y + 0.082, 0)]
+      if (f) upright.push(pt(0.674, y + 0.164, 0), pt(0.644, y + 0.207, 0))
+      upright.push(U)
+      const sweep = (pts) =>
+        new T.CatmullRomCurve3(pts.map((p) => new T.Vector3(...p))).getPoints(36).map((p) => p.toArray())
+      beam(alloy, sweep(upright), 0.079, 0.049, [0, 0, 1])
       beam(alloy, [pt(0.741, y - 0.081, 0.086), H, pt(0.743, y + 0.08, 0.085)], 0.036, 0.048, [1, 0, 0])
       beam(alloy, [H, pt(0.727, y - 0.09, -0.055), L], 0.057, 0.045, [1, 0, 0])
       beam(steel, [H, pt(0.751, y, f ? -0.125 : 0.126)], 0.033, 0.031, [0, 1, 0])
@@ -235,7 +256,7 @@ export function runningGear({
         const p = pt(0.49, U[1] + 0.011, k * 0.152)
         beam(
           dark,
-          [p, pt(0.601, U[1] + 0.027, k * 0.154), pt(0.71, U[1] + 0.016, k * 0.079), U],
+          sweep([p, pt(0.578, U[1] + 0.027, k * 0.144), pt(0.638, U[1] + 0.016, k * 0.087), U]),
           0.045,
           0.029,
           [0, 1, 0],
@@ -267,7 +288,7 @@ export function runningGear({
           'toe link',
           [s * 0.532, -0.201, 0.59],
           'The toe link controls the angle of the rear wheel when viewed from above.',
-          pt(0.419, 0.338, 0.238),
+          pt(0.419, 0.359, 0.238),
           pt(0.746, 0.351, 0.119),
           dark,
         )
@@ -281,8 +302,8 @@ export function runningGear({
           dark,
         )
       }
-      const x = 0.607 * s,
-        l = z + (f ? 0.067 : 0.104)
+      const x = strutX * s,
+        l = z + strutZ
       component(
         damper,
         4,
@@ -381,7 +402,7 @@ export function runningGear({
         sz = f ? l : z + 0.109,
         b = f ? 0.501 : 0.272,
         t = f ? 0.819 : 0.537,
-        r = f ? 0.066 : 0.073
+        r = f ? 0.061 : 0.073
       const pts = []
       for (let j = 0; j <= 112; j++) {
         const q = j / 112,
@@ -401,7 +422,7 @@ export function runningGear({
           'The contoured seat and isolator support the end of the coil.',
         )
         rod(steel, [sx, yy - 0.014, sz], [sx, yy, sz], r + 0.008, r + 0.015, 32)
-        add(new T.TorusGeometry(r, 0.007, 8, 36).rotateX(Math.PI / 2).translate(sx, yy, sz), rubber)
+        add(new T.TorusGeometry(r, 0.007, 16, 96).rotateX(Math.PI / 2).translate(sx, yy, sz), rubber)
       }
     }
   }

@@ -21,7 +21,11 @@ export function light(renderer, scene) {
       l += 3.4 * band(0.45, 0.89, 0.065, y) * band(-0.31, 0.012, 0.09, z) * ramp(-x, 0.02, 0.22)
       l += 5.3 * band(0.16, 0.89, 0.046, y) * band(-0.4, 0.14, 0.06, x) * ramp(z, 0.3, 0.68)
       l += 1.33 * band(0.11, 0.55, 0.075, y) * ramp(-z, 0.61, 0.83)
-      l += 0.88 * band(-0.48, -0.38, 0.19, y + 0.04 * x)
+      // Low strip boxes reflect along the sill, bumper and wheel lips.
+      l += 1.48 * band(-0.48, -0.33, 0.19, y + 0.04 * x)
+      l += 2.4 * band(-0.715, -0.64, 0.085, y + 0.085 * z) * band(-0.6, 0.5, 0.21, z)
+      l += 1.35 * band(0.57, 0.68, 0.05, y - 0.075 * x) * ramp(-z, 0.12, 0.6)
+      l *= 1 - 0.58 * band(0.44, 0.58, 0.105, y + 0.14 * z) * ramp(-x, 0.06, 0.44)
       l += 1.43 * band(0.03, 0.057, 0.014, y + 0.06 * x) * band(-0.88, 0.44, 0.06, z)
       l *= 1 - 0.79 * band(-0.246, -0.037, 0.055, y)
       const k = 4 * (j * w + i)
@@ -35,7 +39,7 @@ export function light(renderer, scene) {
   scene.environment = gen.fromEquirectangular(env).texture
   env.dispose()
   gen.dispose()
-  scene.environmentIntensity = 0.76
+  scene.environmentIntensity = 0.72
   const key = new T.DirectionalLight(0xfff9f1, 2.64)
   key.position.set(-4, 7, -4)
   key.castShadow = true
@@ -52,7 +56,7 @@ export function light(renderer, scene) {
   renderer.shadowMap.type = T.PCFSoftShadowMap
   renderer.shadowMap.autoUpdate = false
   renderer.toneMapping = T.ACESFilmicToneMapping
-  renderer.toneMappingExposure = 0.99
+  renderer.toneMappingExposure = 0.95
   return (centre, span) => {
     const r = Math.min(5.4, Math.max(0.025, span * 0.75))
     const c = key.shadow.camera
@@ -79,7 +83,7 @@ export function shadows(scene) {
   const ctx = canvas.getContext('2d'),
     grad = ctx.createRadialGradient(128, 128, 1, 128, 128, 128)
   grad.addColorStop(0, '#101c2eff')
-  grad.addColorStop(0.44, '#14243cb0')
+  grad.addColorStop(0.44, '#14243cd0')
   grad.addColorStop(0.76, '#14243c38')
   grad.addColorStop(1, '#14243c00')
   ctx.fillStyle = grad

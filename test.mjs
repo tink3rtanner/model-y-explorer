@@ -3,7 +3,10 @@ import assert from 'node:assert/strict'
 import { pathToFileURL } from 'node:url'
 const browser = await chromium.launch({
   executablePath: process.env.BROWSER,
-  args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-gpu-watchdog'],
+  args:
+    process.platform === 'darwin' && !process.env.SOFTWARE_GL
+      ? ['--use-angle=metal', '--enable-gpu']
+      : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-gpu-watchdog'],
 })
 try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })

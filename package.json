@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "description": "Independent 2026 Model Y Performance interactive assembly study",
   "scripts": {
+    "scan": "node checks/scan.mjs",
     "test": "node verify.mjs && node test.mjs",
     "build": "node build.mjs",
     "start": "node serve.mjs"
@@ -17,7 +18,8 @@
   "devDependencies": {
     "esbuild": "^0.28.2",
     "playwright": "^1.66.0",
-    "prettier": "^3.10.2"
+    "prettier": "^3.10.2",
+    "three-mesh-bvh": "^0.10.1"
   },
   "private": true
 }

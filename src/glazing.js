@@ -7,14 +7,14 @@ const mirror = finish(0xd7e0e6, 0.95, 0.065)
 const camera = finish(0x0a2435, 0.72, 0.09)
 const frontPane = finish(0x20313c, 0.27, 0.125, {
   transparent: true,
-  opacity: 0.76,
-  depthWrite: false,
+  opacity: 0.83,
+  depthWrite: true,
   forceSinglePass: true,
 })
 const backPane = finish(0x111d26, 0.25, 0.14, {
   transparent: true,
   opacity: 0.91,
-  depthWrite: false,
+  depthWrite: true,
   forceSinglePass: true,
 })
 // The light opening, header garnish, beltline and centre appliqué are

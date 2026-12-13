@@ -151,16 +151,16 @@ function arrange(v) {
     m.position.set(0, y, 0)
     m.visible = !isolated && !fitting
     if (i < 2) {
-      m.scale.set(3.9 + t * 2 + i * 1.3, 6.6 + t * 3 + i * 1.3, 1)
-      m.material.opacity = (i ? 0.17 : 0.36) * (1 - t * 0.48)
+      m.scale.set(2.98 + t * 2 + i * 1.55, 6.1 + t * 3 + i * 1.3, 1)
+      m.material.opacity = (i ? 0.18 : 0.56) * (1 - t * 0.48)
     } else {
       const a = i < 4 ? -1 : 1,
         s = i % 2 ? 1 : -1
       const wheel = parts.get('tyre' + (a < 0 ? 'f' : 'r') + (s < 0 ? 'l' : 'r'))
       m.position.copy(wheel.center).add(wheel.group.position)
       m.position.y = y + 0.001
-      m.scale.set(0.65 + t * 1.3, 0.98 + t * 1.2, 1)
-      m.material.opacity = 0.72 * (1 - t * 0.83)
+      m.scale.set(0.58 + t * 1.3, 0.78 + t * 1.2, 1)
+      m.material.opacity = 0.95 * (1 - t * 0.83)
     }
   })
   renderer.shadowMap.needsUpdate = dirty = true
@@ -1461,8 +1461,8 @@ const marks = [
   ['roof', 'Glass roof', [-0.11, 1.602, 0.3], 0.24, -0.343],
   ['rlDoorl', 'Rear door', [-0.935, 0.816, 0.727], 0.395, -0.143],
   ['pack', 'Battery pack', [-0.622, 0.292, 0.213], 0.31, 0.266],
-  ['hatch', 'Liftgate', [-0.34, 1.027, 2.24], 0.33, -0.2],
-  ['rear', 'Rear fascia', [-0.446, 0.56, 2.31], 0.41, 0.08],
+  ['hatch', 'Liftgate', [-0.34, 0.868, 2.245], 0.33, -0.2],
+  ['rear', 'Rear fascia', [0.446, 0.647, 2.31], 0.41, 0.08],
   ['frontShield', 'Front aero shield', [-0.18, 0.16, -1.68], -0.32, -0.17],
   ['rearShield', 'Rear aero shield', [0.14, 0.17, 1.52], 0.32, 0.16],
   ['ski', 'Battery shield', [-0.28, 0.151, -0.04], -0.36, 0.12],
@@ -1476,7 +1476,7 @@ function makeLabels() {
       dot = svg('circle'),
       p = parts.get(id)
     el.className = 'tag'
-    el.innerHTML = '<span>0' + (i + 1) + '</span>' + name
+    el.innerHTML = '<span>' + String(i + 1).padStart(2, '0') + '</span>' + name
     if (id === 'pack') {
       el.title = 'Explore the battery, from pack to electrode'
       el.append(icon('Layers'))
@@ -1517,6 +1517,8 @@ function labels() {
     const p = mark.p
     const a = point.clone()
     if (other) a.x *= -1
+    if (end && i === 0) a.x = 0.32
+    if (end && i === 1) a.x = -0.39
     if (i === 2 && rear) a.set(a.x, 0.363, 1.387)
     a.add(p.group.position).project(camera)
     const px = ((a.x + 1) * w) / 2,
