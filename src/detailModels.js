@@ -114,13 +114,13 @@ export function buildDetail(config) {
   function box(m, x, y, z, w, h, d, r = 0) {
     add(m, r ? new RoundedBoxGeometry(w, h, d, 2, r) : new T.BoxGeometry(w, h, d), x, y, z)
   }
-  function cyl(m, x, y, z, r, h, n = 64) {
+  function cyl(m, x, y, z, r, h, n = 112) {
     add(m, new T.CylinderGeometry(r, r, h, n), x, y, z)
   }
   function tor(m, x, y, z, r, d) {
-    add(m, new T.TorusGeometry(r, d, 10, 80).rotateX(Math.PI / 2), x, y, z)
+    add(m, new T.TorusGeometry(r, d, 20, 144).rotateX(Math.PI / 2), x, y, z)
   }
-  function ring(m, x, y, z, outer, inner, h, a = 0, arc = tau, n = 80) {
+  function ring(m, x, y, z, outer, inner, h, a = 0, arc = tau, n = 144) {
     const pts = [
       [outer, -h / 2],
       [outer, h / 2],
@@ -142,7 +142,10 @@ export function buildDetail(config) {
     )
   }
   function tube(m, r, pts, steps = 24) {
-    add(m, new T.TubeGeometry(new T.CatmullRomCurve3(pts.map((p) => vec(...p))), steps, r, 8))
+    add(
+      m,
+      new T.TubeGeometry(new T.CatmullRomCurve3(pts.map((p) => vec(...p))), Math.max(44, steps), r, 16),
+    )
   }
   const kit = { item, add, box, cyl, ring, tor, tube, instances }
   const spec =
@@ -223,7 +226,7 @@ function buildBattery(
   const num = (k) => String(k).padStart(2, '0')
   function blocks(coords, colour = 'blue') {
     const detail = type === 'group',
-      seg = detail ? 44 : type === 'module' ? 20 : 12
+      seg = detail ? 80 : type === 'module' ? 32 : 20
     instances(colour, new T.CylinderGeometry(10.5, 10.5, 69, seg), coords)
     instances('silver', new T.CylinderGeometry(9.7, 9.7, 1, seg).translate(0, 34.7, 0), coords)
     if (type !== 'pack') {

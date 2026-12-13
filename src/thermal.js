@@ -33,7 +33,7 @@ export function buildThermal({
     path.absarc(-x + r, z - r, r, Math.PI / 2, Math.PI)
     path.lineTo(-x, -z + r)
     path.absarc(-x + r, -z + r, r, Math.PI, Math.PI * 1.5)
-    return path.getSpacedPoints(72).map((p) => new T.Vector3(p.x, y + p.y * h, p.y - 1.743))
+    return path.getSpacedPoints(192).map((p) => new T.Vector3(p.x, y + p.y * h, p.y - 1.743))
   }
   component(
     'frunk',
@@ -70,9 +70,9 @@ export function buildThermal({
     add(
       new T.TubeGeometry(
         new T.CatmullRomCurve3(rings[k].slice(0, -1), true),
-        88,
+        208,
         k === 4 ? 0.009 : 0.005,
-        8,
+        16,
         true,
       ),
       rubber,
@@ -191,7 +191,7 @@ export function buildThermal({
       u = x + 0.033 * Math.sin(a)
     rod(steel, [u, h, z - 0.027], [u, h, z - 0.022], 0.005, 0.005, 6)
   }
-  add(new T.TorusGeometry(0.206, 0.009, 10, 80).translate(x, y, z), plastic)
+  add(new T.TorusGeometry(0.206, 0.009, 16, 160).translate(x, y, z), plastic)
   for (let i = 0; i < 9; i++) {
     const a = (i * Math.PI * 2) / 9,
       path = new T.Shape()
@@ -200,7 +200,7 @@ export function buildThermal({
     path.lineTo(0.192, 0.054)
     path.bezierCurveTo(0.141, 0.061, 0.113, -0.018, 0.039, 0.024)
     path.closePath()
-    const blade = new T.ExtrudeGeometry(path, { depth: 0.003, bevelEnabled: false, curveSegments: 10 })
+    const blade = new T.ExtrudeGeometry(path, { depth: 0.003, bevelEnabled: false, curveSegments: 28 })
     const pos = blade.attributes.position
     for (let j = 0; j < pos.count; j++) pos.setZ(j, pos.getZ(j) + pos.getY(j) * 0.29)
     blade.computeVertexNormals()
@@ -216,7 +216,8 @@ export function buildThermal({
       box(steel, s * 0.381 - (s * w) / 2, y - 0.15 + i * 0.094, z, w, 0.006, 0.035, 0)
   }
   section('Motor support', [0, -0.104, 0], 'Six radial spokes support the motor at the centre of the fan.')
-  for (const r of [0.202, 0.081]) add(new T.TorusGeometry(r, 0.005, 8, 72).translate(x, y, z + 0.032), dark)
+  for (const r of [0.202, 0.081])
+    add(new T.TorusGeometry(r, 0.005, 16, 144).translate(x, y, z + 0.032), dark)
   for (const a of [0, 0.85, 2.29, Math.PI, 3.69, 5.76])
     rod(plastic, [x, y, z + 0.032], [x + 0.253 * Math.cos(a), y + 0.253 * Math.sin(a), z + 0.032], 0.006)
   section(

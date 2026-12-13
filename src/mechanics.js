@@ -1,3 +1,4 @@
+import { patch, profile } from './surfaces.js'
 import { doorHardware } from './doors.js'
 import { buildThermal } from './thermal.js'
 import { runningGear } from './runningGear.js'
@@ -29,16 +30,20 @@ function flush() {
 }
 function add(geo, mat) {
   if (!batch.has(mat)) batch.set(mat, [])
-  batch.get(mat).push(geo.index ? geo.toNonIndexed() : geo)
+  geo.deleteAttribute('uv')
+  if (!geo.index) geo.setIndex(Array.from({ length: geo.attributes.position.count }, (_, i) => i))
+  batch.get(mat).push(geo)
 }
 function box(m, x, y, z, w, h, l, r = 0.01) {
-  const g = r ? new RoundedBoxGeometry(w, h, l, 1, r) : new T.BoxGeometry(w, h, l)
+  const g = r
+    ? new RoundedBoxGeometry(w, h, l, r >= 0.013 ? 3 : r >= 0.005 ? 2 : 1, r)
+    : new T.BoxGeometry(w, h, l)
   add(g.translate(x, y, z), m)
 }
-function rod(m, a, b, r, t = r, n = 16) {
+function rod(m, a, b, r, t = r, n = 32) {
   const d = vec(...b).sub(vec(...a)),
     p = vec(...a).lerp(vec(...b), 0.5)
-  const g = new T.CylinderGeometry(t, r, d.length(), n)
+  const g = new T.CylinderGeometry(t, r, d.length(), n < 9 ? n : Math.max(n, r >= 0.045 ? 64 : 28))
   g.applyQuaternion(new T.Quaternion().setFromUnitVectors(vec(0, 1, 0), d.normalize())).translate(
     p.x,
     p.y,
@@ -50,9 +55,9 @@ function pipe(m, r, ...pts) {
   add(
     new T.TubeGeometry(
       new T.CatmullRomCurve3(pts.map((p) => vec(...p))),
-      Math.max(18, pts.length * 3),
+      Math.max(32, pts.length * 6),
       r,
-      9,
+      16,
     ),
     m,
   )
@@ -61,53 +66,65 @@ function bolt(x, y, z) {
   rod(bright, [x, y, z], [x, y + 0.012, z], 0.009, 0.009, 6)
 }
 const both = [-1, 1]
-// Sweep a chamfered rectangular channel along a formed member. Keep the
-// broad side aligned to the reference axis, including on the curved arches.
+// Sweep a filleted section with explicit normals so flat faces stay flat
+// and highlights travel continuously around the four rolls.
 function beam(m, points, width, height, axis = [0, 1, 0]) {
   const pts = points.map((p) => vec(...p)),
     a = width / 2,
     b = height / 2,
-    r = Math.min(0.009, a * 0.34, b * 0.34)
-  const section = [
-    [-a + r, b],
-    [a - r, b],
-    [a, b - r],
-    [a, -b + r],
-    [a - r, -b],
-    [-a + r, -b],
-    [-a, -b + r],
-    [-a, b - r],
-  ]
-  const corners = pts.map((p, i) => {
+    r = Math.min(0.009, a * 0.34, b * 0.34),
+    up = vec(...axis)
+  const section = []
+  for (let k = 0; k < 4; k++) {
+    const cx = (k === 0 || k === 3 ? 1 : -1) * (a - r),
+      cy = (k < 2 ? 1 : -1) * (b - r)
+    for (let j = 0; j <= 4; j++) {
+      const angle = (k + j / 4) * Math.PI * 0.5,
+        nx = Math.cos(angle),
+        ny = Math.sin(angle)
+      section.push([cx + r * nx, cy + r * ny, nx, ny])
+    }
+  }
+  const verts = [],
+    normals = [],
+    indices = [],
+    count = section.length
+  for (let i = 0; i < pts.length; i++) {
     const tangent = pts[Math.min(i + 1, pts.length - 1)]
       .clone()
       .sub(pts[Math.max(0, i - 1)])
       .normalize()
-    const n = tangent
-        .clone()
-        .cross(vec(...axis))
-        .normalize(),
+    const n = tangent.clone().cross(up).normalize(),
       u = n.clone().cross(tangent)
-    return section.map(([x, y]) => p.clone().addScaledVector(u, x).addScaledVector(n, y))
-  })
-  const vertices = []
-  const tri = (a, b, c) => vertices.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z)
-  for (let j = 0; j < 8; j++) {
-    const k = (j + 1) % 8,
-      last = corners.at(-1)
-    tri(pts[0], corners[0][j], corners[0][k])
-    tri(pts.at(-1), last[k], last[j])
-    for (let i = 1; i < pts.length; i++) {
-      const p = corners[i - 1],
-        q = corners[i]
-      tri(p[j], q[j], q[k])
-      tri(p[j], q[k], p[k])
+    const cap = i === 0 || i === pts.length - 1
+    for (let j = 0; j < count; j++) {
+      const [x, y, nx, ny] = section[j]
+      const v = pts[i].clone().addScaledVector(u, x).addScaledVector(n, y)
+      verts.push(...v)
+      normals.push(...u.clone().multiplyScalar(nx).addScaledVector(n, ny))
+      if (i) {
+        const p = i * count + j,
+          q = i * count + ((j + 1) % count)
+        indices.push(p - count, q - count, p, p, q - count, q)
+      }
+    }
+    if (cap) {
+      const k = pts.length * count + (i === 0 ? 0 : count)
+      for (let j = 1; j < count - 1; j++) indices.push(k, k + j + (i ? 0 : 1), k + j + (i ? 1 : 0))
     }
   }
+  for (const i of [0, pts.length - 1]) {
+    const normal = pts[i]
+      .clone()
+      .sub(pts[i ? i - 1 : 1])
+      .normalize()
+    verts.push(...verts.slice(i * count * 3, (i + 1) * count * 3))
+    for (let j = 0; j < count; j++) normals.push(...normal)
+  }
   const g = new T.BufferGeometry()
-  g.setAttribute('position', new T.Float32BufferAttribute(vertices, 3))
-  g.setAttribute('uv', new T.Float32BufferAttribute(new Float32Array((vertices.length / 3) * 2), 2))
-  g.computeVertexNormals()
+  g.setAttribute('position', new T.Float32BufferAttribute(verts, 3))
+  g.setAttribute('normal', new T.Float32BufferAttribute(normals, 3))
+  g.setIndex(indices)
   add(g, m)
 }
 
@@ -391,9 +408,11 @@ export function mechanics(part, parts) {
     red,
   })
   flush()
+  // Tilt the stack with the rise in the undertray, leaving room below
+  // the motor, its radial supports and the lead on the lower face.
   for (const id of ['radiator', 'fan', 'shutter'])
     for (const m of parts.get(id).group.children)
-      m.geometry.translate(0, -0.413, 2.019).rotateX(1.46).translate(0, 0.306, -1.979)
+      m.geometry.translate(0, -0.413, 2.019).rotateX(1.811).translate(0, 0.372, -1.942)
   for (const front of [true, false]) {
     const key = front ? 'front' : 'rear',
       d = front ? -1 : 1
@@ -430,68 +449,50 @@ export function mechanics(part, parts) {
         ]
     // Upswept ends meet the lower valances. Slice at longitudinal
     // stations so the shield follows the approach and departure angles.
-    const width = points.slice(1).map(([x, z]) => [z, x])
+    const width = profile(points.slice(1).map(([x, z]) => [z, x]))
     const height = (z) =>
       0.161 + (front ? 0.114 : 0.15) * T.MathUtils.smoothstep(z, front ? 1.64 : 1.54, front ? 2.29 : 2.143)
     const z0 = points[0][1],
-      z1 = points.at(-1)[1]
-    const depth = front ? 0.015 : 0.016
+      z1 = points.at(-1)[1],
+      depth = front ? 0.015 : 0.016
+    const station = (v) => z0 + (z1 - z0) * Math.sin((v * Math.PI) / 2)
+    for (const h of [0, depth]) {
+      add(
+        patch(2, 112, (u, v) => {
+          const z = station(v)
+          return [(2 * u - 1) * width(z), height(z) + h, d * z]
+        }),
+        rubber,
+      )
+    }
+    box(rubber, 0, height(z0) + depth / 2, d * z0, width(z0) * 2, depth, 0.012, 0.003)
     for (const s of both) {
-      const lip = []
-      for (let i = 0; i < width.length - 1; i++) {
-        const [a, x] = width[i],
-          [b, X] = width[i + 1]
-        for (let j = 0; j < 6; j++) {
-          const t = j / 6,
-            z = a + (b - a) * t
-          lip.push([s * (x + (X - x) * t), height(z) + 0.01, d * z])
-        }
+      const lip = Array.from({ length: 113 }, (_, j) => {
+        const z = station(j / 112)
+        return [s * width(z), height(z) + 0.008, d * z]
+      })
+      beam(rubber, lip, 0.023, 0.019)
+      for (const [x, z] of points.slice(1, -1)) {
+        const xp = s * (x - 0.044),
+          yp = height(z),
+          zp = d * z
+        rod(dark, [xp, yp - 0.003, zp], [xp, yp + 0.006, zp], 0.018)
+        rod(steel, [xp, yp - 0.005, zp], [xp, yp - 0.002, zp], 0.011)
+        rod(dark, [xp, yp - 0.008, zp], [xp, yp - 0.004, zp], 0.006, 0.006, 6)
       }
-      lip.push([0, height(z1) + 0.01, d * z1])
-      beam(rubber, lip, 0.028, 0.019, [0, 1, 0])
-      for (const [x, z] of points.slice(1, -1))
-        rod(
-          steel,
-          [s * (x - 0.038), height(z) - 0.005, d * z],
-          [s * (x - 0.038), height(z) + 0.004, d * z],
-          0.013,
-        )
+      // Shallow pressed beads fade back into the panel at each end.
       for (let i = 0; i < 5; i++) {
-        beam(
-          dark,
-          Array.from({ length: 21 }, (_, j) => {
-            const z = z0 + 0.082 + ((z1 - z0 - 0.266) * j) / 20
-            return [s * (0.085 + i * 0.08), height(z), d * z]
+        add(
+          patch(16, 64, (u, v) => {
+            const z = z0 + 0.075 + (z1 - z0 - 0.23 - i * 0.026) * v
+            const taper = T.MathUtils.smoothstep(Math.min(v, 1 - v), 0, 0.078)
+            const drop = (0.0045 + 0.002 * (i % 2)) * Math.sin(u * Math.PI) ** 2 * taper
+            return [s * (0.074 + i * 0.085 + (u - 0.5) * 0.037), height(z) + 0.0003 - drop, d * z]
           }),
-          0.012,
-          0.032,
+          dark,
         )
       }
     }
-    const verts = []
-    for (let i = 0; i < width.length - 1; i++) {
-      const [a, x] = width[i],
-        [b, X] = width[i + 1]
-      for (let j = 0; j < 6; j++) {
-        const station = (k, s, h) => {
-          const t = k / 6,
-            z = a + (b - a) * t
-          return [s * (x + (X - x) * t), height(z) + h, d * z]
-        }
-        for (const h of [0, depth]) {
-          const A = station(j, -1, h),
-            B = station(j, 1, h),
-            C = station(j + 1, 1, h),
-            D = station(j + 1, -1, h)
-          verts.push(...A, ...B, ...C, ...A, ...C, ...D)
-        }
-      }
-    }
-    const panel = new T.BufferGeometry()
-    panel.setAttribute('position', new T.Float32BufferAttribute(verts, 3))
-    panel.setAttribute('uv', new T.Float32BufferAttribute(new Float32Array((verts.length * 2) / 3), 2))
-    panel.computeVertexNormals()
-    add(panel, rubber)
   }
   component(
     'rack',

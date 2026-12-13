@@ -64,9 +64,38 @@ export function batch(parts) {
   }
   return { push, flush }
 }
+// A tangent-plane split cannot round the silhouette of a flat wheel-arch
+// flange. Interpolate radius about the axle as well as the surface normal.
+// Fade the correction out across the adjacent bodywork and spoke roots.
+function radialMidpoint(p, a, b, length, wheel) {
+  if (wheel) p.x = T.MathUtils.clamp(p.x, Math.min(a.x, b.x), Math.max(a.x, b.x))
+  if (!wheel && Math.abs(p.x) < 0.849) return
+  const y = p.z < 0 ? 0.356 : 0.363,
+    z = p.z < 0 ? -1.503 : 1.387
+  const ra = Math.hypot(a.y - y, a.z - z),
+    rb = Math.hypot(b.y - y, b.z - z)
+  const min = Math.min(ra, rb),
+    max = Math.max(ra, rb),
+    smooth = T.MathUtils.smoothstep
+  const w = wheel
+    ? (1 - smooth(max - min, 0.003, 0.013)) * (1 - smooth(length, 0.055, 0.107))
+    : smooth(min, 0.395, 0.42) *
+      (1 - smooth(max, 0.555, 0.62)) *
+      (1 - smooth(max - min, 0.053, 0.108)) *
+      (1 - smooth(length, 0.135, 0.208))
+  if (!w) return
+  const dy = (a.y + b.y) * 0.5 - y,
+    dz = (a.z + b.z) * 0.5 - z
+  const r = Math.hypot(dy, dz)
+  if (r < 0.022) return
+  const factor = 1 + Math.min(0.006, (ra + rb) * 0.5 - r) / r
+  p.y += (y + dy * factor - p.y) * w
+  p.z += (z + dz * factor - p.z) * w
+}
+
 // A shared midpoint per geometric edge keeps split normal seams closed.
 // Interpolate the endpoint tangent planes, limit sag on long, thin faces.
-export function refine(g, levels, amount = 0.85) {
+export function refine(g, levels, amount = 0.85, curve) {
   let pos = g.attributes.position,
     normal = g.attributes.normal,
     idx = g.index.array
@@ -112,6 +141,7 @@ export function refine(g, levels, amount = 0.85) {
           if (Math.max(Math.abs(N[i].dot(d)), Math.abs(N[j].dot(d))) < 0.58 * l)
             p.addScaledVector(n, T.MathUtils.clamp(sag, -limit, limit))
         }
+        if (curve && l > 0.0005) radialMidpoint(p, P[i], P[j], l, curve === 'wheel')
         points.set(hash, id)
         P.push(p)
         weld.push(id)

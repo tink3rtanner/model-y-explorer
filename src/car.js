@@ -60,8 +60,7 @@ const trim = std(0x191c22, 0.28, 0.28),
 const red = std(0xd20813, 0.27, 0.27),
   tail = std(0x830314, 0.36, 0.21, { emissive: 0xe30b10, emissiveIntensity: 0.58 })
 const alu = std(0x999fa7, 0.78, 0.26),
-  rim = std(0x474951, 0.73, 0.26),
-  led = std(0xecfcff, 0.05, 0.12, { emissive: 0xbfe9ff, emissiveIntensity: 2 })
+  rim = std(0x444750, 0.67, 0.34)
 const lens = std(0x203040, 0.26, 0.15, { transparent: true, opacity: 0.42, depthWrite: false })
 const seat = std(0x333640, 0.05, 0.6)
 const side = (s) => (s === 'l' ? 'Left' : 'Right')
@@ -436,7 +435,7 @@ function identify(i, j, c) {
     return c.z < -1.8 ? ['bumper', trim] : null
   }
   if (i === 13 || i === 17 || i === 18) return ['rear', i === 13 ? red : alu]
-  if (i <= 16) return ['bar', led]
+  if (i <= 16) return null // Rebuilt as a continuous guide in fascias.js
   if (i === 21 || i === 22) return ['lamp' + s, lens]
   if (i < 25) return ['corner' + s, i >= 23 ? tail : lens]
   if (i === 25) return ['hood', paint]
@@ -533,6 +532,7 @@ export async function buildCar() {
       for (const k of arr) idx.push(k)
     })
     for (const { id, mat, idx, j } of buckets.values()) {
+      if (['seatL', 'seatR', 'bench', 'console', 'dash', 'wheel'].includes(id)) continue
       const geo = new T.BufferGeometry(),
         p = [],
         normal = [],
@@ -549,18 +549,22 @@ export async function buildCar() {
       geo.setAttribute('position', new T.Float32BufferAttribute(p, 3))
       geo.setAttribute('normal', new T.Float32BufferAttribute(normal, 3))
       geo.setIndex(indices)
+      const arch = /^(fender|quarter|rear$|bumper|rlDoor)/.test(id)
+      const curve = i >= 54 ? 'wheel' : arch ? 'arch' : null
       const levels =
-        i >= 54
-          ? id.startsWith('rim')
-            ? 1
-            : 0
-          : mat === paint || mat === glass || mat === roof
-            ? 2
-            : idx.length < 6500 && i !== 9
-              ? 1
-              : 0
+        arch && idx.length < 7000
+          ? 3
+          : i >= 54
+            ? /^(rim|aero|rotor)/.test(id)
+              ? 2
+              : 1
+            : mat === paint || mat === glass || mat === roof || /^(bar|lamp|tail|corner|spoiler)/.test(id)
+              ? 2
+              : idx.length < 12000
+                ? 1
+                : 0
       const mesh = new T.Mesh(
-        levels ? refine(geo, levels, i >= 54 ? 0.32 : mat === paint ? 0.68 : 0.81) : geo,
+        levels ? refine(geo, levels, i >= 54 ? 0.35 : mat === paint ? 0.68 : 0.81, curve) : geo,
         mat,
       )
       if (id.startsWith('aero')) mesh.userData.insert = j < 12 ? 'Large' : 'Small'

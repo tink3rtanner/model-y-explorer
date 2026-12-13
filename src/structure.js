@@ -1,3 +1,4 @@
+import { patch, profile } from './surfaces.js'
 import * as T from 'three'
 // Reconstructed body-in-white. Sections are in metres, in vehicle coordinates.
 // Section paths follow the door openings, cowl and cast rear underbody in
@@ -494,31 +495,72 @@ export function buildStructure({
         'The curved liner sits inside the wheel opening, shielding the wheelhouse from spray and debris.',
         'frame tyre' + code + ' ' + (f ? 'fender' : 'quarter') + suffix,
       )
-      const arch = Array.from({ length: 41 }, (_, i) => {
-        const a = -0.186 + (i * (Math.PI + 0.372)) / 40
-        return [0.799 * s, y + 0.397 * Math.sin(a), z + 0.404 * Math.cos(a)]
-      })
-      beam(rubber, arch, 0.284, 0.016, [1, 0, 0])
-      beam(
-        rubber,
-        arch.map(([x, y, z]) => [s * 0.928, y, z]),
-        0.034,
-        0.047,
-        [1, 0, 0],
+      // Opening radius and lateral station in mm, sampled along the
+      // wheel arch. The rear opening flares out towards the rocker.
+      const boundary = profile(
+        f
+          ? [
+              [-9, 428, 922],
+              [0, 427, 930],
+              [10, 424, 938],
+              [25, 423, 950],
+              [40, 424, 954],
+              [55, 429, 952],
+              [70, 429, 951],
+              [85, 431, 950],
+              [100, 431, 949],
+              [115, 432, 948],
+              [130, 431, 948],
+              [145, 426, 946],
+              [160, 423, 941],
+              [175, 420, 934],
+              [189, 420, 928],
+            ]
+          : [
+              [-9, 455, 912],
+              [0, 451, 920],
+              [10, 447, 930],
+              [25, 441, 945],
+              [40, 437, 950],
+              [55, 429, 954],
+              [70, 428, 956],
+              [85, 429, 956],
+              [100, 432, 959],
+              [115, 436, 960],
+              [130, 439, 959],
+              [145, 442, 958],
+              [160, 441, 955],
+              [175, 444, 945],
+              [189, 444, 938],
+            ],
       )
-      for (let i = 0; i < 40; i++) {
-        const [_, ya, za] = arch[i],
-          [, yb, zb] = arch[i + 1]
-        const triangle = new Float32Array([s * 0.662, y, z, s * 0.662, ya, za, s * 0.662, yb, zb])
-        const g = new T.BufferGeometry()
-        g.setAttribute('position', new T.BufferAttribute(triangle, 3))
-        g.setAttribute('uv', new T.BufferAttribute(new Float32Array(6), 2))
-        g.computeVertexNormals()
-        add(g, rubber)
+      const angle = (u) => ((u * 198 - 9) * Math.PI) / 180
+      // A continuous curved return tucks behind the lip. Give it a
+      // rounded edge and enough depth to meet the wheelhouse behind it.
+      const section = profile([
+        [0, 0, 0],
+        [0.58, 0.92, 0],
+        [0.71, 0.982, 0.11],
+        [0.8, 1, 0.42],
+        [0.91, 1, 1],
+        [1, 0.96, 1.08],
+      ])
+      function liner(u, v) {
+        const a = angle(u),
+          [radius, lateral] = boundary(u * 198 - 9)
+        const [span, lift] = section(v)
+        const x = 0.662 + span * (0.001 * lateral - 0.676)
+        const r = 0.404 + lift * (radius * 0.001 - 0.391)
+        return [x * s, y + r * Math.sin(a), z + r * Math.cos(a)]
       }
+      add(patch(144, 22, liner), rubber)
+      add(
+        patch(144, 1, (u, v) => (v ? liner(u, 0) : [s * 0.662, y, z])),
+        rubber,
+      )
       for (let j = 1; j < 40; j += 5) {
-        const [x, y, z] = arch[j]
-        rod(steel, [0.934 * s, y, z], [0.937 * s, y, z], 0.009)
+        const [x, ya, za] = liner(j / 40, 0.82)
+        rod(steel, [x - 0.004 * s, ya, za], [x + 0.002 * s, ya, za], 0.006)
       }
     }
   }

@@ -86,9 +86,9 @@ export function cabin(parts) {
     put(m, g, x, y, z)
   }
   function line(m, r, pts, n = 24) {
-    put(m, new T.TubeGeometry(new T.CatmullRomCurve3(pts.map((p) => vec(...p))), n, r, 8))
+    put(m, new T.TubeGeometry(new T.CatmullRomCurve3(pts.map((p) => vec(...p))), Math.max(36, n), r, 16))
   }
-  function rod(m, r, p, q, n = 20) {
+  function rod(m, r, p, q, n = 40) {
     const a = vec(...p),
       b = vec(...q),
       axis = b.clone().sub(a)
@@ -110,7 +110,7 @@ export function cabin(parts) {
       const depth = c + d * power(Math.sin(u * tau))
       return horizontal ? [lateral, depth, z] : [lateral, z, depth]
     }
-    const g = patch(44, 36, point)
+    const g = patch(72, 54, point)
     if (m.map) planar(g, horizontal ? 'z' : 'y', 4.7)
     put(m, g)
     if (welt)

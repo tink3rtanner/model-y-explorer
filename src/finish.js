@@ -67,7 +67,7 @@ export function finishingPass(renderer, camera) {
   })
   const screen = new FullScreenQuad(mat)
   // All camera states share the same multisampled target, including during gestures.
-  return render => {
+  return (render) => {
     renderer.getDrawingBufferSize(size)
     target.setSize(size.x, size.y)
     mat.uniforms.px.value.set(1 / size.x, 1 / size.y)

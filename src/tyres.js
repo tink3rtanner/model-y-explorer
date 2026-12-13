@@ -47,7 +47,7 @@ function tread(width) {
   for (const s of [-1, 1]) {
     g.save()
     g.translate(2048, 512)
-    g.scale(-s, -s)
+    g.scale(s, s)
     g.strokeStyle = '#686868'
     for (const y of [-288, -293, -391, -413, -450]) {
       g.beginPath()
@@ -55,6 +55,8 @@ function tread(width) {
       g.lineTo(2048, y)
       g.stroke()
     }
+    g.translate(0, -684)
+    g.rotate(Math.PI)
     g.textAlign = 'center'
     g.textBaseline = 'middle'
     g.fillStyle = '#353535'
@@ -147,7 +149,7 @@ export function wheels(parts) {
       }
       const geo = new T.LatheGeometry(
         section.map(([a, b]) => new T.Vector2(a * 0.001, b * 0.001)),
-        160,
+        224,
       ).rotateZ(-Math.PI / 2)
       const uv = geo.attributes.uv
       for (let j = 0; j < uv.count; j++) {
@@ -161,7 +163,7 @@ export function wheels(parts) {
       put(
         'rim',
         lip,
-        new T.TorusGeometry(0.2735, 0.0023, 8, 160).rotateY(Math.PI / 2).translate(rimX, 0, 0),
+        new T.TorusGeometry(0.2735, 0.0023, 16, 224).rotateY(Math.PI / 2).translate(rimX, 0, 0),
       )
       const valve = (a, b, l, d, n, m) =>
         put(

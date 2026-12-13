@@ -77,15 +77,22 @@ export function fascias(parts) {
     [840, 796, -2013],
     [867, 818, -1923],
   ])
-  put(
-    'bar',
-    white,
-    patch(184, 5, (u, v) => {
-      const x = (u - 0.5) * 1722,
-        [y, z] = path(Math.abs(x))
-      return [x, y + (v - 0.5) * 7, z - 1.7 * Math.sin(v * Math.PI)]
-    }),
-  )
+  // Sweep along the lamp rather than across its width. The outer ends
+  // turn steeply back, so the last few mm need more cross sections.
+  for (const side of [-1, 1]) {
+    put(
+      'bar',
+      white,
+      patch(216, 12, (u, v) => {
+        const x = 861 * Math.sin(u * 1.525),
+          [y, z] = path(x)
+        const flare = T.MathUtils.smoothstep(x, 480, 789)
+        const half = (6 + 9 * flare) * (1 - 0.96 * T.MathUtils.smoothstep(x, 837, 861))
+        const dy = (2 * v - 1) * half
+        return [x * side, y + dy, z - 3.2 + dy * 0.33 - 1.8 * Math.sin(v * Math.PI)]
+      }),
+    )
+  }
   tag(
     'bar',
     'Daytime light guide',
