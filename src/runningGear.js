@@ -1,0 +1,408 @@
+import * as T from 'three'
+
+// Distinct link topologies per the 2025+ suspension component tables.
+// Angles and centre lines illustrate the interfaces, not alignment values.
+export function runningGear({
+  section,
+  component,
+  attach,
+  box,
+  rod,
+  pipe,
+  bolt,
+  beam,
+  add,
+  alloy,
+  steel,
+  bright,
+  dark,
+  rubber,
+}) {
+  const both = [-1, 1]
+  function bushing([x, y, z], r = 0.032, m = alloy) {
+    for (const [l, rad, mat] of [
+      [0.028, r, m],
+      [0.031, r * 0.76, rubber],
+      [0.035, r * 0.42, bright],
+      [0.036, r * 0.21, dark],
+    ])
+      rod(mat, [x, y, z - l], [x, y, z + l], rad, rad, 20)
+  }
+  function joint([x, y, z], sign = 1) {
+    for (const [start, end, r, m] of [
+      [-0.021, 0.012, 0.028, alloy],
+      [0.012, 0.033, 0.023, rubber],
+      [0.033, 0.039, 0.022, steel],
+      [0.039, 0.06, 0.011, bright],
+      [0.06, 0.071, 0.014, steel],
+    ])
+      rod(m, [x, y + start * sign, z], [x, y + end * sign, z], r, r, start === 0.06 ? 6 : 18)
+  }
+  for (const f of [true, false]) {
+    const a = f ? 'f' : 'r',
+      base = f ? 'front' : 'rear',
+      z = f ? -1.503 : 1.387,
+      y = f ? 0.356 : 0.363,
+      d = f ? -1 : 1
+    component(
+      'anti' + a,
+      4,
+      (f ? 'Front' : 'Rear') + ' stabiliser bar',
+      [0, -0.45, d * 0.93],
+      'A bent torsion bar runs across the subframe. Short drop links connect it to the suspension on each side. Opposite wheel movements twist the bar and resist body roll.',
+      base + 'Sub links' + a + 'l links' + a + 'r',
+    )
+    const path = [
+      [0.627, 0.373, 0.114],
+      [0.588, 0.334, 0.245],
+      [0.501, 0.354, 0.305],
+      [0.303, 0.351, 0.306],
+      [0.176, 0.312, 0.316],
+    ]
+    pipe(
+      dark,
+      0.016,
+      ...[
+        ...path.map(([x, h, l]) => [-x, h, z + d * l]),
+        ...path
+          .slice()
+          .reverse()
+          .map(([x, h, l]) => [x, h, z + d * l]),
+      ],
+    )
+    for (const s of both) {
+      rod(rubber, [s * 0.312, 0.351, z + d * 0.306], [s * 0.377, 0.351, z + d * 0.306], 0.032)
+      box(steel, s * 0.344, 0.321, z + d * 0.306, 0.046, 0.031, 0.108)
+      for (const k of both) bolt(s * 0.344, 0.335, z + d * 0.306 + k * 0.044)
+      const u = [s * 0.627, 0.373, z + d * 0.114],
+        v = [s * 0.607, f ? 0.529 : 0.266, z + (f ? 0.063 : 0.088)]
+      rod(steel, u, v, 0.012)
+      bushing(u, 0.018, steel)
+      bushing(v, 0.018, steel)
+    }
+    for (const s of both) {
+      const code = a + (s < 0 ? 'l' : 'r'),
+        loc = (f ? 'Front' : 'Rear') + (s < 0 ? ' left' : ' right')
+      const pt = (x, h, l) => [x * s, h, z + l],
+        kn = 'knuckle' + code,
+        lower = 'links' + code,
+        up = 'upper' + code,
+        spring = 'spring' + code,
+        damper = 'damper' + code
+      const L = pt(0.74, y - 0.108, 0.047),
+        U = pt(0.714, y + (f ? 0.266 : 0.16), 0),
+        H = pt(0.749, y, 0)
+      component(
+        kn,
+        4,
+        loc + ' knuckle',
+        [s * 0.61, -0.069, d * 0.234],
+        'This upright holds the wheel bearing and the caliper mounts. ' +
+          (f
+            ? 'The steering tie rod pulls its forward arm.'
+            : 'The toe link positions the rear of the upright.'),
+        'hub' + code + ' ' + lower + ' ' + up + ' cal' + code + (f ? ' rack' : ' toe' + code),
+      )
+      beam(alloy, [L, pt(0.734, y - 0.051, 0.036), H, pt(0.734, y + 0.082, 0), U], 0.079, 0.049, [0, 0, 1])
+      beam(alloy, [pt(0.741, y - 0.081, 0.086), H, pt(0.743, y + 0.08, 0.085)], 0.036, 0.048, [1, 0, 0])
+      beam(alloy, [H, pt(0.727, y - 0.09, -0.055), L], 0.057, 0.045, [1, 0, 0])
+      beam(steel, [H, pt(0.751, y, f ? -0.125 : 0.126)], 0.033, 0.031, [0, 1, 0])
+      for (const k of both) {
+        rod(alloy, pt(0.718, y + k * 0.08, 0.092), pt(0.816, y + k * 0.08, 0.107), 0.021)
+        rod(steel, pt(0.706, y + k * 0.08, 0.09), pt(0.728, y + k * 0.08, 0.092), 0.013, 0.013, 6)
+      }
+      rod(alloy, pt(0.718, y, 0), pt(0.774, y, 0), 0.094, 0.088, 40)
+      for (let j = 0; j < 8; j++) {
+        const c = Math.cos((Math.PI * j) / 4),
+          n = Math.sin((Math.PI * j) / 4)
+        rod(alloy, pt(0.719, y + 0.05 * c, 0.05 * n), pt(0.738, y + 0.096 * c, 0.096 * n), 0.009)
+      }
+      component(
+        'hub' + code,
+        4,
+        loc + ' hub & bearing',
+        [s * 0.794, -0.122, d * 0.31],
+        'The bearing sits in the knuckle. The splined half-shaft drives the wheel flange through its centre. Five studs locate the wheel and disc.',
+        kn + ' shaft' + code + ' rotor' + code + ' rim' + code,
+      )
+      for (const [x1, x2, r, mat] of [
+        [0.715, 0.79, 0.066, steel],
+        [0.786, 0.801, 0.073, rubber],
+        [0.796, 0.835, 0.059, alloy],
+        [0.831, 0.848, 0.087, steel],
+        [0.848, 0.872, 0.033, bright],
+        [0.871, 0.88, 0.025, dark],
+      ]) {
+        rod(mat, pt(x1, y, 0), pt(x2, y, 0), r, r, 40)
+      }
+      for (let j = 0; j < 5; j++) {
+        const q = j * Math.PI * 0.4,
+          h = y + 0.057 * Math.cos(q),
+          l = 0.057 * Math.sin(q)
+        rod(bright, pt(0.826, h, l), pt(0.894, h, l), 0.007)
+        rod(steel, pt(0.822, h, l), pt(0.832, h, l), 0.013, 0.013, 6)
+        for (let k = 0; k < 5; k++)
+          rod(steel, pt(0.875 + k * 0.004, h, l), pt(0.876 + k * 0.004, h, l), 0.0078)
+      }
+      function clevis(start, end, m, curved = false) {
+        const at = (t) => start.map((v, i) => v + (end[i] - v) * t)
+        const shoulder = at(0.769)
+        if (curved) {
+          const mid = at(0.39)
+          mid[1] += 0.016
+          beam(m, [start, mid, shoulder], 0.047, 0.021, [0, 0, 1])
+          for (const k of both)
+            beam(
+              m,
+              [start, mid, shoulder].map(([x, y, z]) => [x, y + 0.008, z + k * 0.019]),
+              0.008,
+              0.017,
+              [0, 0, 1],
+            )
+        } else rod(m, start, shoulder, 0.017, 0.018)
+        bushing(start, 0.035, m)
+        for (const k of both) {
+          const off = (p) => [p[0], p[1], p[2] + k * 0.033]
+          beam(m, [shoulder, off(at(0.84)), off(end)], 0.009, 0.038, [0, 0, 1])
+        }
+        bushing(end, 0.024, steel)
+        const [x, y, z] = end
+        rod(bright, [x, y, z - 0.048], [x, y, z + 0.048], 0.009)
+        rod(steel, [x, y, z - 0.049], [x, y, z - 0.039], 0.014, 0.014, 6)
+      }
+      function link(id, label, delta, desc, start, end, m = alloy) {
+        component(id + code, 4, loc + ' ' + label, delta, desc, base + 'Sub ' + kn + ' ' + lower)
+        if (!f) return clevis(start, end, id === 'upperFore' ? alloy : dark, id === 'upperFore')
+        const mid = start.map((v, i) => (v + end[i]) * 0.5)
+        mid[1] += 0.019
+        beam(m, [start, mid, end], 0.052, 0.031, [0, 0, 1])
+        rod(steel, [start[0], start[1] + 0.012, start[2]], [mid[0], mid[1] + 0.015, mid[2]], 0.006)
+        for (const [r, h, mat] of [
+          [0.05, 0.032, alloy],
+          [0.038, 0.035, rubber],
+          [0.016, 0.043, bright],
+        ]) {
+          const [x, y, z] = start
+          rod(mat, [x, y - h, z], [x, y + h, z], r, r, 24)
+        }
+        joint(end, -1)
+      }
+      component(
+        lower,
+        4,
+        loc + (f ? ' lateral link' : ' lower aft link'),
+        [s * 0.448, -0.559, d * 0.19],
+        f
+          ? 'The lateral link locates the bottom of the front knuckle and carries the damper fork. Its outer ball joint sits beside the compliance link joint.'
+          : 'This wide lower arm carries the separate rear spring and damper. Its inner end pivots on the subframe.',
+        base + 'Sub ' + kn + ' ' + damper + ' ' + spring + ' anti' + a,
+      )
+      const A = pt(0.39, 0.244, 0.109)
+      beam(
+        f ? alloy : dark,
+        [A, pt(0.491, 0.234, 0.115), pt(0.593, 0.224, 0.106), L],
+        f ? 0.077 : 0.135,
+        0.047,
+        [0, 0, 1],
+      )
+      bushing(A, 0.043)
+      if (f) joint(L, -1)
+      else bushing(L, 0.04, dark)
+      for (const k of both)
+        beam(
+          f ? alloy : dark,
+          [
+            pt(0.423, 0.265, 0.116 + k * 0.036),
+            pt(0.549, 0.264, 0.108 + k * 0.057),
+            pt(0.703, 0.269, 0.062 + k * 0.025),
+          ],
+          0.012,
+          0.034,
+          [0, 0, 1],
+        )
+      if (!f) rod(dark, pt(0.497, 0.238, 0.109), pt(0.497, 0.272, 0.109), 0.094)
+      component(
+        up,
+        4,
+        loc + (f ? ' upper wishbone' : ' upper aft link'),
+        [s * 0.542, 0.301, d * 0.13],
+        f
+          ? 'Two inner pivots on the upper mount let the wishbone swing around the coil spring. Its outer ball joint guides the top of the knuckle.'
+          : 'The upper aft link locates the top of the knuckle in conjunction with the upper fore link.',
+        kn + ' ' + damper + (f ? ' frame' : ' rearSub upperFore' + code),
+      )
+      for (const k of f ? both : []) {
+        const p = pt(0.49, U[1] + 0.011, k * 0.152)
+        beam(
+          dark,
+          [p, pt(0.601, U[1] + 0.027, k * 0.154), pt(0.71, U[1] + 0.016, k * 0.079), U],
+          0.045,
+          0.029,
+          [0, 1, 0],
+        )
+        bushing(p, 0.034, dark)
+      }
+      if (f) joint(U, -1)
+      else clevis(pt(0.49, U[1] + 0.011, 0.152), U, dark)
+      if (f) {
+        link(
+          'aft',
+          'compliance link',
+          [s * 0.338, -0.362, 0.18],
+          'This second lower link runs diagonally from its large inboard bushing to the front knuckle. It reacts fore and aft loads.',
+          pt(0.446, 0.267, 0.287),
+          pt(0.735, 0.248, -0.043),
+        )
+      } else {
+        link(
+          'fore',
+          'lower fore link',
+          [s * 0.326, -0.412, -0.213],
+          'The lower fore link reaches forward from the bottom of the rear knuckle to the subframe.',
+          pt(0.436, 0.277, -0.284),
+          pt(0.73, 0.258, -0.066),
+        )
+        link(
+          'toe',
+          'toe link',
+          [s * 0.532, -0.201, 0.59],
+          'The toe link controls the angle of the rear wheel when viewed from above.',
+          pt(0.419, 0.338, 0.238),
+          pt(0.746, 0.351, 0.119),
+          dark,
+        )
+        link(
+          'upperFore',
+          'upper fore link',
+          [s * 0.382, 0.151, -0.227],
+          'The forward upper link and its rear counterpart constrain the top of the wheel carrier as the suspension travels.',
+          pt(0.453, 0.46, -0.212),
+          pt(0.723, 0.494, -0.048),
+          dark,
+        )
+      }
+      const x = 0.607 * s,
+        l = z + (f ? 0.067 : 0.104)
+      component(
+        damper,
+        4,
+        loc + ' adaptive damper',
+        [s * 0.625, 0.492, d * 0.552],
+        'An electronically controlled valve varies the damping force. ' +
+          (f
+            ? 'The front damper runs through the coil. Its fork bridges the half-shaft.'
+            : 'The rear damper stands outboard of the separate spring on the lower aft link.'),
+        lower + ' ' + spring + ' ' + up + ' frame',
+      )
+      section(
+        f ? 'Lower fork' : 'Lower eye',
+        [0, -0.222, 0],
+        'The lower mounting point transfers damper force to the suspension link.',
+        'Fe',
+      )
+      const shaft = (y1, y2, r, m, r2 = r) => rod(m, [x, y1, l], [x, y2, l], r, r2, 24)
+      if (f) {
+        for (const k of both)
+          beam(
+            alloy,
+            [
+              [x, 0.265, l + k * 0.069],
+              [x, 0.401, l + k * 0.076],
+              [x, 0.457, l],
+            ],
+            0.028,
+            0.029,
+            [1, 0, 0],
+          )
+        bushing([x, 0.265, l])
+      } else bushing([x, 0.264, l])
+      section(
+        'Damper body',
+        [0, -0.082, 0],
+        'The cylinder contains the hydraulic fluid. Damping resists the velocity of the suspension movement.',
+        'Fe',
+      )
+      shaft(f ? 0.441 : 0.266, 0.619, 0.034, dark)
+      shaft(0.591, 0.623, 0.038, steel)
+      section(
+        'Piston rod',
+        [0, 0.061, 0],
+        'The polished rod moves through the seal at the upper end of the cylinder.',
+        'Fe',
+      )
+      shaft(0.615, 0.823, 0.015, bright)
+      section(
+        'Dust boot',
+        [s * 0.14, 0.089, 0],
+        'The pleated boot shields the exposed rod and seal from road debris.',
+      )
+      for (let j = 0; j < 8; j++) shaft(0.695 + j * 0.014, 0.706 + j * 0.014, 0.028, rubber, 0.034)
+      section(
+        'Upper mount',
+        [0, 0.252, 0],
+        'An elastomer isolator limits the vibration passing into the body.',
+      )
+      shaft(0.805, 0.837, 0.052, rubber)
+      shaft(0.837, 0.854, 0.081, alloy)
+      shaft(0.854, 0.871, 0.04, steel)
+      for (let j = 0; j < 3; j++)
+        bolt(x + 0.062 * Math.cos(j * 2.094), 0.853, l + 0.062 * Math.sin(j * 2.094))
+      section(
+        'Valve & lead',
+        [-s * 0.167, 0, 0],
+        'An electrical signal changes the restriction to fluid flow and therefore the damping force.',
+      )
+      box(steel, x - 0.034 * s, 0.549, l, 0.045, 0.067, 0.044)
+      pipe(
+        rubber,
+        0.005,
+        [x - 0.047 * s, 0.548, l],
+        [x - 0.066 * s, 0.56, l - 0.046],
+        [x - 0.055 * s, 0.638, l - 0.087],
+        [x - 0.05 * s, 0.757, l - 0.121],
+      )
+      component(
+        spring,
+        4,
+        loc + ' coil spring',
+        [s * (f ? 0.814 : 0.286), f ? 0.694 : 0.211, d * (f ? 0.664 : 0.34)],
+        f
+          ? 'The front spring sits concentrically around the damper between its lower perch and the top mount.'
+          : 'The rear spring sits inboard of the damper. Its lower seat is formed into the wide aft link.',
+        damper + ' ' + lower + ' frame',
+      )
+      section(
+        'Helical spring',
+        [0, 0, 0],
+        'The coil stores energy as the suspension compresses. Spring steel is an iron-based alloy.',
+        'Fe',
+      )
+      const sx = f ? x : s * 0.497,
+        sz = f ? l : z + 0.109,
+        b = f ? 0.501 : 0.272,
+        t = f ? 0.819 : 0.537,
+        r = f ? 0.066 : 0.073
+      const pts = []
+      for (let j = 0; j <= 112; j++) {
+        const q = j / 112,
+          ang = q * Math.PI * (f ? 12.5 : 10.75),
+          radius = r * (0.88 + 0.12 * Math.sin(q * Math.PI))
+        pts.push([
+          sx + radius * Math.cos(ang),
+          b + (t - b) * (q - 0.032 * Math.sin(q * 2 * Math.PI)),
+          sz + radius * Math.sin(ang),
+        ])
+      }
+      pipe(dark, 0.0095, ...pts)
+      for (const yy of [b, t]) {
+        section(
+          (yy === b ? 'Lower' : 'Upper') + ' spring seat',
+          [0, yy === b ? -0.127 : 0.127, 0],
+          'The contoured seat and isolator support the end of the coil.',
+        )
+        rod(steel, [sx, yy - 0.014, sz], [sx, yy, sz], r + 0.008, r + 0.015, 32)
+        add(new T.TorusGeometry(r, 0.007, 8, 36).rotateX(Math.PI / 2).translate(sx, yy, sz), rubber)
+      }
+    }
+  }
+}

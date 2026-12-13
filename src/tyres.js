@@ -1,0 +1,191 @@
+import * as T from 'three'
+import { finish, tau } from './surfaces.js'
+
+// A developed tread pattern. The circumferential channels are also in the
+// section, so they retain their depth when viewed along the wheel axis.
+function tread(width) {
+  if (typeof document === 'undefined') return {}
+  const c = document.createElement('canvas'),
+    g = c.getContext('2d')
+  c.width = 4096
+  c.height = 1024
+  g.fillStyle = '#bcbcbc'
+  g.fillRect(0, 0, c.width, c.height)
+  g.lineCap = 'round'
+  for (let i = -1; i <= 72; i++) {
+    const x = (i * 4096) / 72
+    for (const s of [-1, 1]) {
+      g.save()
+      g.translate(x + (s > 0 ? 0 : 24), 512)
+      g.scale(s, s)
+      g.strokeStyle = '#252525'
+      g.lineWidth = 7
+      g.beginPath()
+      g.moveTo(1, 139)
+      g.quadraticCurveTo(12, 182, 13, 262)
+      g.stroke()
+      g.lineWidth = 2
+      g.beginPath()
+      g.moveTo(27, 164)
+      g.lineTo(34, 242)
+      g.stroke()
+      g.beginPath()
+      g.moveTo(-3, 48)
+      g.lineTo(12, 91)
+      g.lineTo(12, 126)
+      g.stroke()
+      g.lineWidth = 1.6
+      g.beginPath()
+      g.moveTo(-6, 2)
+      g.lineTo(6, 36)
+      g.stroke()
+      g.strokeStyle = '#969696'
+      for (let j = 0; j < 7; j++) ((g.fillStyle = '#969696'), g.fillRect(j * 8, 301, 2, 83))
+      g.restore()
+    }
+  }
+  for (const s of [-1, 1]) {
+    g.save()
+    g.translate(2048, 512)
+    g.scale(-s, -s)
+    g.strokeStyle = '#686868'
+    for (const y of [-288, -293, -391, -413, -450]) {
+      g.beginPath()
+      g.moveTo(-2048, y)
+      g.lineTo(2048, y)
+      g.stroke()
+    }
+    g.textAlign = 'center'
+    g.textBaseline = 'middle'
+    g.fillStyle = '#353535'
+    for (const x of [-1024, 1024]) {
+      g.fillRect(x - 341, -381, 682, 74)
+      g.fillStyle = '#c0c0c0'
+      g.fillRect(x - 340, -380, 680, 72)
+      g.fillStyle = '#fdfdfd'
+      g.font = 'bold italic 54px Arial'
+      g.fillText(width + ' / 35 R 21', x, -342)
+      g.font = 'bold 22px Arial'
+      g.fillText('RADIAL    •    TUBELESS', x + 525, -341)
+      g.fillStyle = '#353535'
+    }
+    g.restore()
+  }
+  const tex = new T.CanvasTexture(c)
+  tex.anisotropy = 8
+  tex.wrapS = T.RepeatWrapping
+  return { map: tex, bumpMap: tex, bumpScale: 0.00095 }
+}
+
+export function wheels(parts) {
+  const lip = finish(0x5e6169, 0.84, 0.23),
+    stem = finish(0x15171a, 0.3, 0.35),
+    metal = finish(0xa2a4aa, 0.63, 0.34)
+  const dark = finish(0x55565b, 0.72, 0.39)
+  for (const front of [true, false]) {
+    const width = front ? 255 : 275,
+      w = width / 2,
+      r = 266.7 + width * 0.35
+    const compound = finish(0x25272b, 0.04, 0.62, tread(width))
+    const outline = [
+      [267, w - 13],
+      [273, w - 7],
+      [277, w - 5],
+      [280, w - 2],
+      [284, w - 0.9],
+      [289, w - 1.5],
+      [296, w - 0.3],
+      [305, w],
+      [315, w - 0.5],
+      [r - 32, w - 1.6],
+      [r - 24, w - 3],
+      [r - 17, w - 5],
+      [r - 11, w - 8],
+      [r - 7, w - 12],
+      [r - 4, w - 17],
+      [r - 2.8, w - 23],
+    ]
+    for (const k of [0.57, 0.19]) {
+      const x = k * w,
+        d = 2.6 * k * k
+      outline.push(
+        [r - d - 0.47, x + 8],
+        [r - d - 0.25, x + 5.5],
+        [r - d - 1, x + 4.6],
+        [r - d - 7, x + 3.2],
+        [r - d - 8, x + 2],
+        [r - d - 8, x - 2],
+        [r - d - 7, x - 3.1],
+        [r - d - 0.8, x - 4.6],
+        [r - d, x - 5.4],
+      )
+    }
+    const reflect = (points) =>
+      points
+        .slice()
+        .reverse()
+        .map(([a, b]) => [a, -b])
+    const curve = [...reflect(outline), [r, 0], ...outline.slice().reverse()]
+    const inner = [
+      [267, w - 20],
+      [272, w - 21],
+      [291, w - 13],
+      [314, w - 12],
+      [r - 33, w - 17],
+      [r - 22, w - 24],
+      [r - 18, w - 37],
+    ]
+    const section = [...curve, ...inner, [r - 17, 0], ...reflect(inner), curve[0]]
+    for (const sign of [-1, 1]) {
+      const key = (front ? 'f' : 'r') + (sign < 0 ? 'l' : 'r'),
+        cx = sign * (front ? 0.818 : 0.811),
+        cy = front ? 0.356 : 0.363,
+        cz = front ? -1.503 : 1.387
+      function put(id, mat, geo) {
+        geo.translate(cx, cy, cz)
+        parts.get(id + key).group.add(new T.Mesh(geo, mat))
+      }
+      const geo = new T.LatheGeometry(
+        section.map(([a, b]) => new T.Vector2(a * 0.001, b * 0.001)),
+        160,
+      ).rotateZ(-Math.PI / 2)
+      const uv = geo.attributes.uv
+      for (let j = 0; j < uv.count; j++) {
+        const i = j % section.length,
+          [radius, x] = section[i]
+        const d = radius < r - 15 ? 265 + (r - 15 - radius) * 2.83 : (Math.abs(x) * 241) / (w - 7)
+        uv.setY(j, i < curve.length ? 0.5 + (Math.sign(x) * d) / 1024 : 0.985)
+      }
+      put('tyre', compound, geo)
+      const rimX = sign * (front ? 0.132 : 0.142)
+      put(
+        'rim',
+        lip,
+        new T.TorusGeometry(0.2735, 0.0023, 8, 160).rotateY(Math.PI / 2).translate(rimX, 0, 0),
+      )
+      const valve = (a, b, l, d, n, m) =>
+        put(
+          'rim',
+          m,
+          new T.CylinderGeometry(a, b, l, n)
+            .rotateZ((-sign * Math.PI) / 2)
+            .translate(sign * d, -0.222, 0.109),
+        )
+      valve(0.005, 0.008, 0.014, 0.106, 16, stem)
+      valve(0.0047, 0.0047, 0.01, 0.117, 12, lip)
+      const disc = front ? 0.1775 : 0.1675
+      const dx = (sign < 0 ? -0.859 : 0.863) + sign * (front ? 0.0128 : 0.0103) - cx
+      for (const [r0, r1, x, mat] of [
+        [0.107, disc - 0.001, 0, metal],
+        [0.108, 0.109, 0.00022, dark],
+        [disc - 0.004, disc - 0.003, 0.00022, dark],
+      ]) {
+        put(
+          'rotor',
+          mat,
+          new T.RingGeometry(r0, r1, 144).rotateY(Math.PI / 2).translate(dx + sign * x, 0, 0),
+        )
+      }
+    }
+  }
+}

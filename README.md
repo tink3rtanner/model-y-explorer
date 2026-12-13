@@ -1,0 +1,34 @@
+# model y performance · 2026
+
+[launch the interactive viewer](https://tink3rtanner.github.io/model-y-explorer/) or download and open [model-y.html](https://github.com/tink3rtanner/model-y-explorer/raw/main/model-y.html) in a browser with webgl 2. everything needed for the viewer is embedded. the links under the info button open external references.
+
+drag to orbit, right-drag to pan, and scroll or pinch to zoom. the slider first opens the outer panels, then separates whole assemblies, then their components. space plays the sequence. dashed guides connect parts to their mounting locations. **fit view** frames both ends of the motion. the orthographic camera holds scale steady as the slider moves. drag the edge of the inspector or the top of the mobile sheet to resize it.
+
+select a part in the scene or search **parts**. use **see how they fit** for a short assembly sequence with related parts. choose **isolate** to see the selected part alone. a layers icon marks assemblies. zooming only moves the camera. click the highlighted part again or use its explore button to reveal components in place. the rest of the car fades and the slider moves just those components. click a component to inspect it. step back with escape or the breadcrumb trail.
+
+**x-ray** fades covers without moving parts. **assembled** and **exploded** act on the current level. the winding and crystal illustrations have their own magnification. open them explicitly with **wound electrodes** or a material link. the scale bar switches to nanometres in a crystal and is hidden for the exaggerated electrode stack.
+
+## paths to try
+
+- **parts → battery → module → group → cell → wound electrodes**. choose a negative coating to see lithium in graphite. the copper and aluminium foils lead to their crystal lattices.
+- **parts → gears → run drive**. the input, intermediate and output shafts rotate at relative speeds of 9, −3 and 1. tesla lists a [9∶1 fixed ratio](https://www.tesla.com/ownersmanual/modely/en_us/GUID-E414862C-CFA1-4A0B-9548-BE21C32CAA58.html). the two helical stages, centre distances and tooth counts are illustrative.
+- **parts → motor → rotor**. compare the rear permanent magnet motor with the front induction motor. **parts → brake** opens a working-scale section through the front disc, pads and hub.
+- choose **only parts with a deeper view** for the sport seats, dashboard, steering wheel, fascia, door hardware, body structure, wheel inserts, dampers, springs, half-shafts, inverters and cooling system.
+
+## fidelity
+
+the scene uses metres and places the origin on the ground. x increases towards the right side of the car, y upwards and z towards the rear. the model depicts the us left-hand-drive variant. the 146 vehicle-level items include both parts and assemblies. nested components use local coordinates transformed to the mounting position in the same scene. fasteners, wiring and many internal details are simplified or omitted. the component paths are for inspection. they can intersect and do not describe service sequences.
+
+the scale checks in `verify.mjs` cover length, both widths, height, wheelbase, track, tyre widths, brake disc diameters and the pack's ground clearance. additional checks cover nested cell alignment and electrode spacing. the dimensional checks compare mesh extents to nominal values within 2.5 mm. that tolerance applies only to these overall measurements. the pb00 appearance, lights, tread pattern, upholstery, emblem and trim are approximations. the mechanical shapes and internal positions are illustrative.
+
+the [inl teardown, p. 36](https://www.nhtsa.gov/sites/nhtsa.gov/files/2024-02/16180-NSR-231214-003_SAE_Teardown%20Analysis%20of%20Flood-damaged%20Evs-tag.pdf#page=36) documents an earlier model 3/y pack. 23 + 25 + 25 + 23 groups of 46 cells give 4,416 cells. the 2026 performance pack layout and supplier remain unverified. the rows, group boundaries and wire paths are schematic. numbers are local to the viewer. [sandia’s 21700 scans](https://ecn.sandia.gov/battery-safety/21700-m50lt/) and a [tomography study](https://iopscience.iop.org/article/10.1149/1945-7111/acf412) illustrate cylindrical cell construction. [lithium in graphite](https://pmc.ncbi.nlm.nih.gov/articles/PMC3475991/) and pure-metal lattices illustrate ideal materials. the viewer makes no claim about the exact composition of a production battery or alloy.
+
+## references and licensing
+
+the [original performance mesh by bloxbloger](https://sketchfab.com/3d-models/2026-tesla-model-y-performance-8a0bc252f9da4015a02a7bd99efd4847) came from [james almeida’s panel split](https://github.com/jamesalmeida/Tesla-Infotainment). the adapted model is for noncommercial use under [cc by-nc 4.0](https://creativecommons.org/licenses/by-nc/4.0/). modifications include further mesh separation, dimensional adjustments, materials and added mechanical assemblies. this is an independent study. software and font licence notices are embedded in the html.
+
+the viewer's info panel includes tesla's sources for [vehicle dimensions](https://www.tesla.com/ownersmanual/modely/en_us/GUID-1E76B638-7B12-4D9A-8767-94B7F1E92A0E.html), [subsystems](https://www.tesla.com/ownersmanual/modely/en_us/GUID-E414862C-CFA1-4A0B-9548-BE21C32CAA58.html), [wheel fitments](https://www.tesla.com/ownersmanual/modely/en_us/GUID-FDDB10EF-FFA9-46EB-B8CC-03614AE92B6B.html), [performance features](https://www.tesla.com/en_gb/blog/introducing-new-model-y-performance), [paint](https://service.tesla.com/docs/ModelY/ServiceManual/2025/en-us/GUID-769C9625-76EE-467B-B756-C9032AC2B99A.html) and component layouts.
+
+## development
+
+run `npm ci` and `npm run build` to regenerate the html. `npm start` serves only the built page at http://127.0.0.1:4176. run `npx playwright install chromium` once, then `npm test` for the geometry and browser checks. set the environment variable `BROWSER` to use an existing chromium executable instead.

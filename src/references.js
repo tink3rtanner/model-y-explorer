@@ -1,0 +1,94 @@
+const service = (id) =>
+  'https://service.tesla.com/docs/ModelY/ServiceManual/2025/en-us/GUID-' + id + '.html'
+export const sources = {
+  cabin: ['Performance design', 'https://www.tesla.com/en_gb/blog/introducing-new-model-y-performance'],
+  Cu: ['Copper crystal', 'https://webelements.com/copper/crystal_structure.html'],
+  Al: ['Aluminium crystal', 'https://webelements.com/aluminium/crystal_structure.html'],
+  Fe: ['Iron crystal', 'https://webelements.com/iron/crystal_structure.html'],
+  graphite: ['LiC₆ diffraction study', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC3475991/'],
+  structure: [
+    'Body structure',
+    'https://service.tesla.com/docs/BodyRepair/Body_Repair_Procedures/Model_Y_2025/en-us/GUID-B4A61C9E-4CE2-4D9A-B9B3-B6D74EEFE038.html',
+  ],
+  specs: [
+    'Motor and brake specifications',
+    'https://www.tesla.com/ownersmanual/modely/en_us/GUID-E414862C-CFA1-4A0B-9548-BE21C32CAA58.html',
+  ],
+  teardown: [
+    'INL pack teardown, p. 36',
+    'https://www.nhtsa.gov/sites/nhtsa.gov/files/2024-02/16180-NSR-231214-003_SAE_Teardown%20Analysis%20of%20Flood-damaged%20Evs-tag.pdf#page=36',
+  ],
+  module: [
+    'A2Mac1 module study, p. 2',
+    'https://pub-mediabox-storage.rxweb-prd.com/exhibitor/document/exh-29fd9350-53fd-4686-8141-f2bac48b47f4/6c57433c-bbcf-49d8-b73a-ffc3ce65580d.pdf#page=2',
+  ],
+  cell: ['Sandia 21700 CT scans', 'https://ecn.sandia.gov/battery-safety/21700-m50lt/'],
+  roll: ['Electrode tomography', 'https://iopscience.iop.org/article/10.1149/1945-7111/acf412'],
+  ...Object.fromEntries(
+    Object.entries({
+      frontMotor: ['Front drive unit', '17E465FB-B1BF-47D6-8977-D0F256D9A993'],
+      rearMotor: ['Rear drive unit', 'A57DE24B-9CA8-466B-86FF-FED329F238D7'],
+      frontCooler: ['Front oil cooler connections', 'F943B159-D1DB-42D7-B300-447AEF61C575'],
+      rearCooler: ['Rear oil cooler connections', '7948B849-94C1-4051-839C-4FF52CA00187'],
+      frontDoor: ['Front window regulator', '3CE068E7-FC1E-423F-BEB2-28672DEF4E9A'],
+      rearDoor: ['Rear window regulator', 'C59053F3-0E0B-4F6B-BDF2-121050DDC23A'],
+      speaker: ['Front speaker', 'DE263888-BB55-422F-90AE-DEF656F839E1'],
+      frontShield: ['Front aero shield', '1FF2298A-36EA-482F-9DD7-AA78B48F7753'],
+      rearShield: ['Rear aero shield', '6818D8D7-8A2E-4CA4-BA81-C2CA742CA5D5'],
+      pack: ['AWD battery', '0D709989-B5D5-4CAC-ACCD-B6A1450394E0'],
+      cover: ['Ancillary bay', '4CC9FE5A-DBA4-48FB-89B2-65118F8601CE'],
+      pcs: ['Power conversion', 'BDE1BE54-57EB-4FBD-934C-DC047B6142F8'],
+      frunk: ['Front luggage tub', '8A49FC8A-21C0-45E5-8276-18782501C011'],
+      filter: ['HEPA filter', '9991557E-7CF5-459A-82EF-66D002CDE0C7'],
+      lv: ['Low-voltage battery', 'CF689974-69E6-4883-949F-3ECC686C1C32'],
+      thermal: ['Heat pump', 'D2B8014D-B077-436A-B6F0-943EB05E8A78'],
+      fan: ['Cooling fan module', 'D08E6D98-A8BF-4788-A965-49B7AAF9D419'],
+      wheels: ['Performance wheel trim', '45F3A5FC-222C-4166-A997-4E21641612DC'],
+      suspension: ['Suspension layout', 'BA800B7D-F837-4F86-9D4B-DC0CC96B13E4'],
+      rearLinks: ['Rear suspension links', '6EF6767A-033E-47C4-856C-11098C8D1B9F'],
+    }).map(([k, [n, id]]) => [k, [n, service(id)]]),
+  ),
+}
+export function reference(keys) {
+  return (
+    '<div class="citations">' +
+    keys
+      .map(
+        (k) =>
+          '<a target="_blank" rel="noopener noreferrer" href="' +
+          sources[k][1] +
+          '">' +
+          sources[k][0] +
+          ' ↗</a>',
+      )
+      .join('') +
+    '</div>'
+  )
+}
+export function partSource(p) {
+  const key =
+    p.cat === 2 || ['bar', 'tail', 'rear', 'bumper', 'hatch', 'spoiler'].includes(p.id)
+      ? 'cabin'
+      : sources[p.id]
+        ? p.id
+        : /^(cap|rim|aero|tyre)/.test(p.id)
+          ? 'wheels'
+          : /^(fan|shutter|radiator)/.test(p.id)
+            ? 'fan'
+            : /^flDoor/.test(p.id)
+              ? 'frontDoor'
+              : /^rlDoor/.test(p.id)
+                ? 'rearDoor'
+                : /^(upperFore|fore|toe|linksr|upperr)/.test(p.id)
+                  ? 'rearLinks'
+                  : p.cat === 4
+                    ? 'suspension'
+                    : p.cat === 0
+                      ? 'structure'
+                      : p.cat === 3 || p.cat === 5
+                        ? 'specs'
+                        : p.cat === 7
+                          ? 'thermal'
+                          : null
+  return key ? reference([key]) : ''
+}

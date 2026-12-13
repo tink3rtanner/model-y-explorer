@@ -1,0 +1,768 @@
+import { doorHardware } from './doors.js'
+import { buildThermal } from './thermal.js'
+import { runningGear } from './runningGear.js'
+import { buildStructure } from './structure.js'
+import * as T from 'three'
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+const vec = (...a) => new T.Vector3(...a)
+const metal = (color, metalness = 0.65, roughness = 0.38) =>
+  new T.MeshStandardMaterial({ color, metalness, roughness, side: T.DoubleSide })
+const alloy = metal(0xa9b3bf),
+  bright = metal(0xe3e8ed, 0.77, 0.23),
+  steel = metal(0x515967),
+  dark = metal(0x282c32, 0.4),
+  rubber = metal(0x16191d, 0.06, 0.57),
+  orange = metal(0xff5907, 0.1),
+  blue = metal(0x4486ad, 0.24),
+  red = metal(0xb81922, 0.26)
+let batch = new Map(),
+  current,
+  sectionInfo
+function flush() {
+  for (const [mat, gs] of batch) {
+    const mesh = new T.Mesh(mergeGeometries(gs), mat)
+    mesh.userData.section = sectionInfo
+    current.add(mesh)
+  }
+  batch.clear()
+}
+function add(geo, mat) {
+  if (!batch.has(mat)) batch.set(mat, [])
+  batch.get(mat).push(geo.index ? geo.toNonIndexed() : geo)
+}
+function box(m, x, y, z, w, h, l, r = 0.01) {
+  const g = r ? new RoundedBoxGeometry(w, h, l, 1, r) : new T.BoxGeometry(w, h, l)
+  add(g.translate(x, y, z), m)
+}
+function rod(m, a, b, r, t = r, n = 16) {
+  const d = vec(...b).sub(vec(...a)),
+    p = vec(...a).lerp(vec(...b), 0.5)
+  const g = new T.CylinderGeometry(t, r, d.length(), n)
+  g.applyQuaternion(new T.Quaternion().setFromUnitVectors(vec(0, 1, 0), d.normalize())).translate(
+    p.x,
+    p.y,
+    p.z,
+  )
+  add(g, m)
+}
+function pipe(m, r, ...pts) {
+  add(
+    new T.TubeGeometry(
+      new T.CatmullRomCurve3(pts.map((p) => vec(...p))),
+      Math.max(18, pts.length * 3),
+      r,
+      9,
+    ),
+    m,
+  )
+}
+function bolt(x, y, z) {
+  rod(bright, [x, y, z], [x, y + 0.012, z], 0.009, 0.009, 6)
+}
+const both = [-1, 1]
+// Sweep a chamfered rectangular channel along a formed member. Keep the
+// broad side aligned to the reference axis, including on the curved arches.
+function beam(m, points, width, height, axis = [0, 1, 0]) {
+  const pts = points.map((p) => vec(...p)),
+    a = width / 2,
+    b = height / 2,
+    r = Math.min(0.009, a * 0.34, b * 0.34)
+  const section = [
+    [-a + r, b],
+    [a - r, b],
+    [a, b - r],
+    [a, -b + r],
+    [a - r, -b],
+    [-a + r, -b],
+    [-a, -b + r],
+    [-a, b - r],
+  ]
+  const corners = pts.map((p, i) => {
+    const tangent = pts[Math.min(i + 1, pts.length - 1)]
+      .clone()
+      .sub(pts[Math.max(0, i - 1)])
+      .normalize()
+    const n = tangent
+        .clone()
+        .cross(vec(...axis))
+        .normalize(),
+      u = n.clone().cross(tangent)
+    return section.map(([x, y]) => p.clone().addScaledVector(u, x).addScaledVector(n, y))
+  })
+  const vertices = []
+  const tri = (a, b, c) => vertices.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z)
+  for (let j = 0; j < 8; j++) {
+    const k = (j + 1) % 8,
+      last = corners.at(-1)
+    tri(pts[0], corners[0][j], corners[0][k])
+    tri(pts.at(-1), last[k], last[j])
+    for (let i = 1; i < pts.length; i++) {
+      const p = corners[i - 1],
+        q = corners[i]
+      tri(p[j], q[j], q[k])
+      tri(p[j], q[k], p[k])
+    }
+  }
+  const g = new T.BufferGeometry()
+  g.setAttribute('position', new T.Float32BufferAttribute(vertices, 3))
+  g.setAttribute('uv', new T.Float32BufferAttribute(new Float32Array((vertices.length / 3) * 2), 2))
+  g.computeVertexNormals()
+  add(g, m)
+}
+
+export function mechanics(part, parts) {
+  function section(name, delta, description, material) {
+    flush()
+    sectionInfo = { name, delta, description, material }
+  }
+  function component(...args) {
+    flush()
+    sectionInfo = null
+    current = part(...args, 'schematic').group
+  }
+  function attach(id) {
+    flush()
+    sectionInfo = null
+    current = parts.get(id).group
+  }
+  buildStructure({
+    section,
+    component,
+    add,
+    attach,
+    box,
+    rod,
+    pipe,
+    bolt,
+    beam,
+    metal,
+    alloy,
+    steel,
+    dark,
+    rubber,
+    bright,
+  })
+  component(
+    'pack',
+    6,
+    'High-voltage battery',
+    [0, -1.22, 0],
+    'The pack spans the floor between the two axles. Raised side flanges meet the sills. The rear opening in the body gives access to the power electronics above the sealed cell enclosure.',
+    'cover pcs coolant ski cables frame',
+  )
+  box(dark, 0, 0.219, -0.03, 1.452, 0.119, 2.22, 0.042)
+  box(steel, 0, 0.278, -0.03, 1.412, 0.024, 2.194, 0.012)
+  box(steel, 0, 0.158, -0.03, 1.424, 0.014, 2.152, 0.006)
+  box(rubber, 0, 0.295, 0.786, 1.191, 0.021, 0.485)
+  for (const s of both) {
+    box(dark, s * 0.737, 0.218, -0.03, 0.066, 0.08, 2.18)
+    box(steel, s * 0.733, 0.259, -0.03, 0.039, 0.004, 2.15)
+    box(dark, s * 0.285, 0.342, 0.61, 0.556, 0.101, 0.04)
+    box(dark, s * 0.285, 0.342, 0.97, 0.556, 0.101, 0.04)
+    box(dark, s * 0.563, 0.342, 0.792, 0.045, 0.101, 0.386)
+    for (let j = 0; j < 10; j++) box(steel, s * 0.586, 0.341, 0.618 + j * 0.037, 0.014, 0.082, 0.009, 0.003)
+    for (let j = 0; j < 8; j++) {
+      const z = -1.044 + j * 0.294
+      box(dark, s * 0.756, 0.215, z, 0.076, 0.013, 0.075, 0.006)
+      bolt(s * 0.736, 0.26, z)
+      rod(steel, [s * 0.779, 0.214, z], [s * 0.779, 0.224, z], 0.011, 0.011, 12)
+    }
+    for (let j = 0; j < 9; j++) box(dark, s * 0.348, 0.288, -1.015 + j * 0.173, 0.655, 0.012, 0.008, 0.003)
+    for (let j = 0; j < 3; j++)
+      rod(
+        j === 0 ? orange : dark,
+        [s * (0.29 + j * 0.056), 0.219, -1.135],
+        [s * (0.29 + j * 0.056), 0.219, -1.19],
+        0.021,
+      )
+  }
+  component(
+    'cover',
+    6,
+    'Ancillary bay cover',
+    [0, -0.351, 0.389],
+    'The pressed cover sits above the power conversion system beneath the rear seat. The stepped perimeter follows the bay and the raised stampings clear the electronics below.',
+    'pack pcs bench controller',
+  )
+  const outline = [
+    [-0.571, 0.626],
+    [-0.473, 0.574],
+    [-0.428, 0.591],
+    [-0.249, 0.587],
+    [-0.198, 0.57],
+    [0.165, 0.571],
+    [0.218, 0.588],
+    [0.392, 0.592],
+    [0.446, 0.58],
+    [0.56, 0.643],
+    [0.547, 0.783],
+    [0.595, 0.804],
+    [0.566, 0.894],
+    [0.469, 0.938],
+    [0.392, 0.99],
+    [-0.345, 0.99],
+    [-0.476, 0.945],
+    [-0.556, 0.869],
+  ]
+  const shape = new T.Shape(outline.map(([x, z]) => new T.Vector2(x, -z)))
+  add(
+    new T.ExtrudeGeometry(shape, {
+      depth: 0.016,
+      bevelSegments: 2,
+      bevelThickness: 0.005,
+      bevelSize: 0.005,
+    })
+      .rotateX(-Math.PI / 2)
+      .translate(0, 0.395, 0),
+    bright,
+  )
+  for (const s of both) {
+    box(alloy, s * 0.234, 0.412, 0.793, 0.289, 0.058, 0.323, 0.028)
+    for (const z of [0.685, 0.89])
+      rod(bright, [s * 0.172, 0.437, z], [s * 0.172, 0.452, z], 0.039, 0.024, 24)
+    for (let j = 0; j < 5; j++) bolt((j * 0.097 + 0.066) * s, 0.414, 0.617)
+    for (let j = 0; j < 3; j++) bolt((j * 0.137 + 0.063) * s, 0.414, 0.965)
+    for (const z of [0.685, 0.861]) bolt(s * 0.506, 0.414, z)
+  }
+  box(alloy, 0, 0.431, 0.792, 0.175, 0.048, 0.327, 0.021)
+  for (let j = 0; j < 4; j++) box(bright, 0, 0.454, 0.791 + j * 0.041, 0.132, 0.022, 0.023)
+  box(orange, -0.334, 0.449, 0.881, 0.066, 0.012, 0.064, 0.005)
+  box(dark, 0.468, 0.418, 0.689, 0.051, 0.02, 0.062)
+  box(red, 0.468, 0.436, 0.689, 0.038, 0.018, 0.04)
+  box(orange, 0.32, 0.444, 0.89, 0.079, 0.004, 0.031)
+  component(
+    'pcs',
+    6,
+    'Power conversion system',
+    [0, -0.636, 0.153],
+    'The onboard charger converts AC into DC for the pack. A DC converter also supplies the car’s low-voltage network. The assembly fits under the stamped ancillary bay cover.',
+    'pack cover controller cables port',
+  )
+  box(alloy, 0.087, 0.342, 0.791, 0.572, 0.081, 0.317, 0.024)
+  for (let i = -9; i <= 9; i++) box(steel, 0.087 + i * 0.027, 0.383, 0.79, 0.009, 0.011, 0.27, 0.003)
+  box(orange, 0.087, 0.349, 0.959, 0.115, 0.051, 0.037)
+  for (const s of both) {
+    for (let j = 0; j < 4; j++) bolt(0.087 + s * 0.272, 0.382, 0.67 + j * 0.082)
+    rod(dark, [0.087 + s * 0.147, 0.34, 0.643], [0.087 + s * 0.147, 0.34, 0.59], 0.021)
+  }
+  component(
+    'controller',
+    6,
+    'High-voltage controller',
+    [-0.239, -0.688, 0.239],
+    'The controller monitors pack conditions and coordinates the contactors that connect the battery to the rest of the vehicle. It shares the ancillary bay with the charger.',
+    'cover pack pcs',
+  )
+  box(dark, -0.382, 0.339, 0.791, 0.298, 0.064, 0.286)
+  box(alloy, -0.382, 0.375, 0.791, 0.267, 0.015, 0.267)
+  for (let j = 0; j < 3; j++) {
+    box(steel, -0.276 - 0.084 * j, 0.388, 0.69, 0.069, 0.034, 0.051)
+    box(rubber, -0.276 - 0.084 * j, 0.391, 0.667, 0.056, 0.023, 0.014)
+  }
+  component(
+    'coolant',
+    7,
+    'Battery coolant pipes',
+    [-0.184, -0.997, -0.085],
+    'Two coolant lines run alongside the battery. They connect the pack cooling circuit to the front thermal system. The pipe bends and clamp positions are approximate.',
+    'pack thermal radiator',
+  )
+  for (const s of both) {
+    for (const j of [0, 1]) {
+      const x = 0.712 * s,
+        y = 0.265 + j * 0.026
+      pipe(
+        rubber,
+        0.012,
+        [s * 0.346, 0.226, -1.164],
+        [s * 0.671, 0.232, -1.136],
+        [x, y, -1.02],
+        [x, y, 0.804],
+        [s * 0.681, y, 0.998],
+        [s * 0.551, 0.295, 1.037],
+      )
+      for (const z of [-0.906, -0.283, 0.357, 0.926]) box(steel, x, y, z, 0.032, 0.031, 0.021, 0.004)
+    }
+  }
+  component(
+    'ski',
+    6,
+    'Centre ski cover',
+    [0, -1.52, 0],
+    'The narrow underside cover runs down the centre of the pack. Recessed fasteners sit along its length.',
+    'pack frame',
+  )
+  box(dark, 0, 0.156, -0.054, 0.178, 0.01, 2.084, 0.005)
+  for (const s of both) box(steel, s * 0.077, 0.158, -0.054, 0.011, 0.013, 2.059, 0.004)
+  for (let j = 0; j < 6; j++) {
+    const z = -1 + j * 0.381
+    rod(steel, [0, 0.155, z], [0, 0.153, z], 0.023)
+    rod(bright, [0, 0.153, z], [0, 0.151, z], 0.009, 0.009, 6)
+  }
+  component(
+    'cables',
+    6,
+    'High-voltage harness',
+    [0, -0.68, -0.13],
+    'Orange insulated conductors route power between the battery and the inverters. The paths here illustrate the connections.',
+    'pack frontInverter rearInverter',
+  )
+  for (let j = 0; j < 2; j++) {
+    const x = -0.29 - j * 0.05
+    pipe(
+      orange,
+      0.014,
+      [x, 0.21, -1.13],
+      [x, 0.206, -1.23],
+      [-0.394, 0.28, -1.3],
+      [-0.395, 0.37 + j * 0.036, -1.237],
+      [-0.364, 0.406 + j * 0.028, -1.239],
+    )
+    pipe(
+      orange,
+      0.016,
+      [j * 0.038, 0.37, 0.98],
+      [-0.27, 0.385 + j * 0.042, 1.11],
+      [-0.399, 0.38 + j * 0.044, 1.19],
+      [-0.39, 0.405 + j * 0.031, 1.12],
+      [-0.364, 0.411 + j * 0.026, 1.123],
+    )
+  }
+  component(
+    'port',
+    6,
+    'Charge port',
+    [-1.13, 0.06, 1.08],
+    'The North American charge inlet sits behind the left rear lamp door. The charging busbar links it to the high-voltage pack.',
+    'cornerl pcs pack',
+  )
+  box(dark, -0.722, 1.03, 1.942, 0.09, 0.113, 0.148, 0.03)
+  rod(rubber, [-0.73, 1.03, 1.942], [-0.777, 1.03, 1.942], 0.055, 0.055, 32)
+  for (const [oy, oz, r] of [
+    [0.016, 0.022, 0.014],
+    [0.016, -0.022, 0.014],
+    [-0.011, 0, 0.008],
+    [-0.023, 0.022, 0.006],
+    [-0.023, -0.022, 0.006],
+  ]) {
+    rod(steel, [-0.777, 1.03 + oy, 1.942 + oz], [-0.783, 1.03 + oy, 1.942 + oz], r)
+    rod(rubber, [-0.783, 1.03 + oy, 1.942 + oz], [-0.784, 1.03 + oy, 1.942 + oz], r * 0.72)
+  }
+  pipe(
+    orange,
+    0.019,
+    [-0.68, 1.022, 1.938],
+    [-0.57, 0.868, 1.75],
+    [-0.53, 0.67, 1.283],
+    [-0.449, 0.42, 0.997],
+    [-0.209, 0.39, 0.936],
+  )
+  component(
+    'beam',
+    0,
+    'Front bumper beam',
+    [0, -0.08, -1.14],
+    'The cross-car beam sits behind the fascia. Short energy-absorbing boxes connect it to the front rails.',
+    'bumper radiator frame',
+  )
+  box(alloy, 0, 0.464, -2.167, 1.212, 0.11, 0.073)
+  for (const s of both) {
+    box(steel, s * 0.51, 0.464, -2.04, 0.117, 0.118, 0.205)
+    for (let i = 0; i < 3; i++) box(alloy, s * 0.51, 0.464, -2.1 + i * 0.059, 0.125, 0.126, 0.01)
+  }
+  buildThermal({
+    section,
+    component,
+    box,
+    rod,
+    pipe,
+    bolt,
+    beam,
+    add,
+    metal,
+    alloy,
+    steel,
+    dark,
+    rubber,
+    bright,
+    blue,
+    orange,
+    red,
+  })
+  flush()
+  for (const id of ['radiator', 'fan', 'shutter'])
+    for (const m of parts.get(id).group.children)
+      m.geometry.translate(0, -0.413, 2.019).rotateX(1.46).translate(0, 0.306, -1.979)
+  for (const front of [true, false]) {
+    const key = front ? 'front' : 'rear',
+      d = front ? -1 : 1
+    component(
+      key + 'Shield',
+      0,
+      (front ? 'Front' : 'Rear') + ' aero shield',
+      [0, -0.832, d * 0.78],
+      'A shaped undertray closes the area below the subframe. Its perimeter steps around the suspension and meets the battery shield.',
+      key + 'Sub pack ski',
+    )
+    const points = front
+      ? [
+          [0, 1.124],
+          [0.626, 1.124],
+          [0.677, 1.25],
+          [0.547, 1.394],
+          [0.556, 1.752],
+          [0.759, 1.984],
+          [0.687, 2.205],
+          [0.412, 2.262],
+          [0, 2.29],
+        ]
+      : [
+          [0, 1.052],
+          [0.63, 1.052],
+          [0.649, 1.193],
+          [0.494, 1.312],
+          [0.512, 1.573],
+          [0.705, 1.794],
+          [0.676, 2.024],
+          [0.409, 2.127],
+          [0, 2.143],
+        ]
+    // Upswept ends meet the lower valances. Slice at longitudinal
+    // stations so the shield follows the approach and departure angles.
+    const width = points.slice(1).map(([x, z]) => [z, x])
+    const height = (z) =>
+      0.161 + (front ? 0.114 : 0.15) * T.MathUtils.smoothstep(z, front ? 1.64 : 1.54, front ? 2.29 : 2.143)
+    const z0 = points[0][1],
+      z1 = points.at(-1)[1]
+    const depth = front ? 0.015 : 0.016
+    for (const s of both) {
+      const lip = []
+      for (let i = 0; i < width.length - 1; i++) {
+        const [a, x] = width[i],
+          [b, X] = width[i + 1]
+        for (let j = 0; j < 6; j++) {
+          const t = j / 6,
+            z = a + (b - a) * t
+          lip.push([s * (x + (X - x) * t), height(z) + 0.01, d * z])
+        }
+      }
+      lip.push([0, height(z1) + 0.01, d * z1])
+      beam(rubber, lip, 0.028, 0.019, [0, 1, 0])
+      for (const [x, z] of points.slice(1, -1))
+        rod(
+          steel,
+          [s * (x - 0.038), height(z) - 0.005, d * z],
+          [s * (x - 0.038), height(z) + 0.004, d * z],
+          0.013,
+        )
+      for (let i = 0; i < 5; i++) {
+        beam(
+          dark,
+          Array.from({ length: 21 }, (_, j) => {
+            const z = z0 + 0.082 + ((z1 - z0 - 0.266) * j) / 20
+            return [s * (0.085 + i * 0.08), height(z), d * z]
+          }),
+          0.012,
+          0.032,
+        )
+      }
+    }
+    const verts = []
+    for (let i = 0; i < width.length - 1; i++) {
+      const [a, x] = width[i],
+        [b, X] = width[i + 1]
+      for (let j = 0; j < 6; j++) {
+        const station = (k, s, h) => {
+          const t = k / 6,
+            z = a + (b - a) * t
+          return [s * (x + (X - x) * t), height(z) + h, d * z]
+        }
+        for (const h of [0, depth]) {
+          const A = station(j, -1, h),
+            B = station(j, 1, h),
+            C = station(j + 1, 1, h),
+            D = station(j + 1, -1, h)
+          verts.push(...A, ...B, ...C, ...A, ...C, ...D)
+        }
+      }
+    }
+    const panel = new T.BufferGeometry()
+    panel.setAttribute('position', new T.Float32BufferAttribute(verts, 3))
+    panel.setAttribute('uv', new T.Float32BufferAttribute(new Float32Array((verts.length * 2) / 3), 2))
+    panel.computeVertexNormals()
+    add(panel, rubber)
+  }
+  component(
+    'rack',
+    4,
+    'Electric steering rack',
+    [0, -0.38, -0.74],
+    'The electrically assisted rack spans the front subframe. A tie rod at each end steers the corresponding front knuckle.',
+    'wheel frontSub hubfl hubfr',
+  )
+  rod(alloy, [-0.485, 0.325, -1.721], [0.485, 0.325, -1.721], 0.041)
+  rod(steel, [-0.125, 0.393, -1.723], [0.174, 0.393, -1.723], 0.055)
+  for (const s of both) {
+    rod(steel, [s * 0.49, 0.325, -1.721], [s * 0.765, 0.357, -1.626], 0.016)
+    for (let j = 0; j < 8; j++)
+      rod(
+        rubber,
+        [s * (0.43 + j * 0.016), 0.325, -1.721],
+        [s * (0.44 + j * 0.016), 0.325, -1.721],
+        0.046 - j * 0.002,
+      )
+  }
+  for (const a of ['f', 'r']) {
+    const f = a === 'f',
+      z = f ? -1.503 : 1.387,
+      d = f ? -1 : 1,
+      name = f ? 'Front' : 'Rear',
+      key = f ? 'front' : 'rear',
+      y = f ? 0.356 : 0.363
+    const mz = z - d * 0.193,
+      my = y + 0.032,
+      r = f ? 0.121 : 0.139
+    component(
+      key + 'Motor',
+      5,
+      f ? 'Front induction motor' : 'Rear permanent magnet motor',
+      [0.54, -0.12, d * 0.86],
+      (f
+        ? 'The front drive unit uses a liquid-cooled AC induction motor.'
+        : 'The Performance 4DU uses a liquid-cooled permanent magnet synchronous motor at the rear.') +
+        ' Its shaft turns the reduction gear, which feeds the differential. The end housing and cooling ribs are illustrative.',
+      key + 'Gear ' + key + 'Inverter ' + key + 'Sub',
+    )
+    rod(alloy, [0.077, my, mz], [0.334, my, mz], r, r, 48)
+    for (let j = 0; j < 9; j++) {
+      const x = 0.082 + j * 0.031
+      rod(j === 1 ? steel : alloy, [x, my, mz], [x + 0.006, my, mz], r + 0.006, r + 0.006, 40)
+    }
+    rod(alloy, [0.334, my, mz], [0.36, my, mz], r + 0.004, r - 0.023, 44)
+    rod(steel, [0.36, my, mz], [0.372, my, mz], 0.046, 0.041, 32)
+    rod(bright, [0.02, my, mz], [0.09, my, mz], 0.029)
+    for (let j = 0; j < 12; j++) {
+      const c = Math.cos((j * Math.PI) / 6),
+        sn = Math.sin((j * Math.PI) / 6)
+      rod(steel, [0.326, my + r * c, mz + r * sn], [0.352, my + r * c, mz + r * sn], 0.009, 0.009, 6)
+      rod(alloy, [0.357, my + 0.037 * c, mz + 0.037 * sn], [0.343, my + r * c, mz + r * sn], 0.005)
+    }
+    box(steel, 0.237, my + r, mz, 0.079, 0.046, 0.066)
+    for (const s of both) rod(bright, [0.24, my + r, mz + s * 0.02], [0.34, my + r, mz + s * 0.02], 0.012)
+    component(
+      key + 'Gear',
+      5,
+      name + ' reduction gearbox',
+      [0, -0.34, d * 0.55],
+      'A single reduction ratio converts motor speed into torque at the axle. The differential allows the two wheels to rotate at different speeds in a turn. The ribbed housing carries the motor and inverter.',
+      key + 'Motor ' + key + 'Cooler ' + key + 'Inverter shaft' + a + 'l shaft' + a + 'r',
+    )
+    rod(alloy, [-0.088, y, z], [0.092, y, z], 0.127, 0.127, 44)
+    rod(alloy, [-0.087, my, mz], [0.091, my, mz], r + 0.014, r + 0.014, 44)
+    box(alloy, 0, y + 0.012, z - d * 0.095, 0.171, 0.224, 0.194, 0.033)
+    for (const s of both) {
+      for (const radius of [0.044, 0.082, 0.108, 0.125])
+        add(
+          new T.TorusGeometry(radius, 0.004, 6, 42).rotateY(Math.PI / 2).translate(0.094 * s, y, z),
+          alloy,
+        )
+      for (let j = 0; j < 16; j++) {
+        const c = Math.cos((j * Math.PI) / 8),
+          sn = Math.sin((j * Math.PI) / 8)
+        rod(
+          alloy,
+          [s * 0.092, y + 0.039 * c, z + 0.039 * sn],
+          [s * 0.092, y + 0.127 * c, z + 0.127 * sn],
+          0.004,
+        )
+        if (j % 2 === 0)
+          rod(
+            steel,
+            [s * 0.085, y + 0.119 * c, z + 0.119 * sn],
+            [s * 0.102, y + 0.119 * c, z + 0.119 * sn],
+            0.009,
+            0.009,
+            6,
+          )
+      }
+      rod(alloy, [0.089 * s, y, z], [0.147 * s, y, z], 0.052, 0.043)
+      rod(dark, [0.134 * s, y, z], [0.149 * s, y, z], 0.035)
+      rod(alloy, [0.072 * s, y - 0.061, z - d * 0.095], [0.072 * s, y - 0.069, z - d * 0.166], 0.043, 0.032)
+      rod(dark, [0.051 * s, y - 0.069, z - d * 0.166], [0.099 * s, y - 0.069, z - d * 0.166], 0.024)
+    }
+    component(
+      key + 'Cooler',
+      5,
+      name + ' drive oil cooler',
+      [0.22, 0.265, d * 0.654],
+      'A compact plate heat exchanger transfers heat from the drive unit oil to the coolant loop. The plates and piping show the principle of the stack.',
+      key + 'Gear ' + key + 'Motor thermal',
+    )
+    box(steel, 0.158, y + 0.079, z, 0.118, 0.024, 0.103)
+    for (let j = 0; j < 12; j++)
+      box(j % 2 ? bright : alloy, 0.158, y + 0.094 + j * 0.0048, z, 0.109, 0.0037, 0.094, 0.002)
+    for (const s of both) {
+      const x = 0.158 + s * 0.029
+      rod(alloy, [x, y + 0.149, z], [x, y + 0.183, z], 0.014)
+      rod(dark, [x, y + 0.17, z], [x, y + 0.178, z], 0.016)
+    }
+    component(
+      key + 'Inverter',
+      5,
+      name + ' drive inverter',
+      [-0.51, 0.07, d * 0.83],
+      'The inverter bolts to the gearbox housing. It switches DC from the high-voltage pack into three-phase AC for the motor. During regeneration, power flows back to the pack.',
+      key + 'Gear ' + key + 'Motor cables',
+    )
+    section(
+      'Inverter housing',
+      [0.126, 0, 0],
+      'The casting positions the inverter alongside the gearbox.',
+      'Al',
+    )
+    box(alloy, -0.193, my, mz, 0.205, 0.274, 0.191, 0.04)
+    section('End cover', [-0.169, 0, 0], 'The perimeter fasteners hold this plate to the housing.', 'Al')
+    box(steel, -0.289, my, mz, 0.014, 0.288, 0.2, 0.007)
+    box(alloy, -0.304, my, mz, 0.028, 0.28, 0.195, 0.014)
+    box(alloy, -0.32, my, mz, 0.021, 0.249, 0.17, 0.01)
+    section(
+      'Fasteners & ports',
+      [-0.221, 0.098, 0],
+      'The outer bosses and ports sit at the drive unit end plate.',
+    )
+    for (const s of both) {
+      for (let j = -1; j <= 1; j++) {
+        rod(alloy, [-0.248, my + j * 0.106, mz + 0.095 * s], [-0.32, my + j * 0.106, mz + 0.095 * s], 0.016)
+        rod(
+          steel,
+          [-0.32, my + j * 0.106, mz + 0.095 * s],
+          [-0.329, my + j * 0.106, mz + 0.095 * s],
+          0.008,
+          0.008,
+          6,
+        )
+      }
+      rod(steel, [-0.314, my + s * 0.098, mz + 0.051 * d], [-0.357, my + s * 0.098, mz + 0.051 * d], 0.019)
+      rod(dark, [-0.357, my + s * 0.098, mz + 0.051 * d], [-0.36, my + s * 0.098, mz + 0.051 * d], 0.013)
+    }
+    for (let j = -1; j <= 1; j++)
+      rod(steel, [-0.309, my + 0.13, mz + j * 0.054], [-0.329, my + 0.13, mz + j * 0.054], 0.008, 0.008, 6)
+    section(
+      'Connector block',
+      [-0.089, 0, -d * 0.194],
+      'The high-voltage harness plugs into the orange connector.',
+    )
+    box(steel, -0.338, my + 0.033, mz - 0.071 * d, 0.04, 0.066, 0.052)
+    box(orange, -0.36, my + 0.033, mz - 0.071 * d, 0.014, 0.05, 0.037)
+    box(dark, -0.343, my - 0.043, mz - 0.071 * d, 0.029, 0.044, 0.033)
+    for (let j = -1; j <= 1; j++)
+      box(bright, -0.359, my + 0.033 + j * 0.014, mz - 0.071 * d, 0.008, 0.005, 0.022)
+    component(
+      key + 'Sub',
+      4,
+      name + ' subframe',
+      [0, -0.76, d * 0.42],
+      'A bolted cradle supports the ' +
+        key +
+        ' drive unit and locates the inboard pivots of the suspension links. Rubber bushings limit vibration transmitted to the body.',
+      key + 'Motor frame links' + a + 'l links' + a + 'r',
+    )
+    for (const s of both) {
+      rod(steel, [s * 0.432, 0.265, z + d * 0.189], [s * 0.31, my, mz], 0.032, 0.042)
+      rod(rubber, [s * 0.324, my, mz], [s * 0.298, my, mz], 0.044)
+      rod(steel, [s * 0.106, 0.236, z - d * 0.285], [s * 0.072, y - 0.069, z - d * 0.166], 0.028)
+      pipe(
+        dark,
+        0.049,
+        [0.53 * s, 0.396, z - 0.368],
+        [0.453 * s, 0.248, z - 0.287],
+        [0.433 * s, 0.214, z],
+        [0.453 * s, 0.248, z + 0.287],
+        [0.53 * s, 0.396, z + 0.368],
+      )
+      box(steel, 0, 0.24, z + s * 0.294, 0.92, 0.082, 0.101, 0.032)
+      for (const k of both) {
+        const x = 0.53 * s,
+          l = z + k * 0.368
+        rod(dark, [x, 0.34, l], [x, 0.433, l], 0.059)
+        rod(alloy, [x, 0.392, l], [x, 0.441, l], 0.033)
+        bolt(x, 0.44, l)
+      }
+    }
+    for (const s of both) {
+      const code = a + (s < 0 ? 'l' : 'r'),
+        loc = name + (s < 0 ? ' left' : ' right')
+      component(
+        'shaft' + code,
+        5,
+        loc + ' half-shaft',
+        [s * 0.42, -0.335, d * 0.51],
+        'Constant-velocity joints at both ends let the shaft transmit torque from the differential to the hub as the suspension moves.',
+        key + 'Gear hub' + code,
+      )
+      section(
+        'Shaft',
+        [0, 0, 0],
+        'The central bar carries torque between the two constant-velocity joints.',
+        'Fe',
+      )
+      rod(steel, [s * 0.136, y, z], [s * 0.808, y, z], 0.021)
+      for (const k of both) {
+        const x = k < 0 ? 0.328 : 0.739
+        section(
+          (k < 0 ? 'Inboard' : 'Outboard') + ' joint',
+          [s * k * 0.29, 0, 0],
+          k < 0 ? 'The inner joint connects to the gearbox.' : 'The outer joint drives the wheel hub.',
+          'Fe',
+        )
+        rod(alloy, [s * (x - 0.053), y, z], [s * (x + 0.053), y, z], 0.059)
+        section(
+          (k < 0 ? 'Inner' : 'Outer') + ' boot',
+          [s * k * 0.153, 0, 0],
+          'The flexible bellows keep grease inside the joint as it articulates.',
+        )
+        for (let i = 0; i < 6; i++)
+          rod(
+            rubber,
+            [s * (x - k * (0.044 + i * 0.014)), y, z],
+            [s * (x - k * (0.054 + i * 0.014)), y, z],
+            0.065 - i * 0.006,
+          )
+      }
+    }
+  }
+  doorHardware({
+    box,
+    rod,
+    beam,
+    pipe,
+    add,
+    section,
+    attach,
+    parts,
+    metal,
+    steel,
+    alloy,
+    dark,
+    rubber,
+    bright,
+  })
+  runningGear({
+    section,
+    component,
+    attach,
+    box,
+    rod,
+    pipe,
+    bolt,
+    beam,
+    add,
+    alloy,
+    steel,
+    bright,
+    dark,
+    rubber,
+  })
+  flush()
+}

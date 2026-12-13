@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>2026 Model Y Performance · Assembly explorer</title>
+<style>/*CSS*/</style>
+</head>
+<body>
+<main id="stage">
+ <div id="loading">Loading assembly…</div>
+ <svg id="lines" aria-hidden="true"></svg><div id="labels"></div><div id="tip" hidden></div>
+</main>
+<header>
+ <div class="identity">
+  <svg viewBox="0 0 342 350" aria-label="Tesla" role="img"><path d="M171 350l47-265c45 0 59 5 61 25 0 0 30-11 45-34-59-27-119-28-119-28l-34 42-34-42S77 49 18 76c15 23 45 34 45 34 2-20 16-25 61-25zM171 35c47 0 104 7 160 32l11-29C285 14 227 5 171 5S57 14 0 38l11 29c56-25 113-32 160-32"/></svg>
+  <div><h1>Model Y <span>Performance</span></h1><div class="sub">2026 <b>·</b> <i></i> Frost Blue Metallic</div></div>
+ </div>
+ <nav class="surface" aria-label="View mode">
+  <button id="assembled" class="active" data-ico="Box">Assembled</button>
+  <button id="exploded" data-ico="Layers">Exploded</button>
+  <button id="xray" data-ico="Scan">X-ray</button>
+ </nav>
+ <div class="actions">
+  <button class="icon" data-ico="Info" id="info" aria-label="About and sources"></button>
+  <button class="icon" data-ico="Maximize" id="full" aria-label="Full screen"></button>
+  <button id="parts" class="solid" data-ico="ListTree">Parts <span></span></button>
+ </div>
+</header>
+<div id="scale" hidden></div>
+<div id="tools" class="surface">
+ <button class="icon" data-ico="Plus" id="plus" aria-label="Zoom in"></button>
+ <button class="icon" data-ico="Minus" id="minus" aria-label="Zoom out"></button>
+ <hr>
+ <button class="icon" data-ico="Focus" id="fit" aria-label="Fit view"></button>
+ <button class="icon" data-ico="Rotate3d" id="orbit" aria-label="Auto-rotate"></button>
+</div>
+<div id="bottom">
+ <div class="view-wrap">
+  <div class="surface" id="views" hidden></div>
+  <button class="secondary" id="view" data-ico="Cuboid"><span>Three-quarter</span><i data-ico="ChevronDown"></i></button>
+ </div>
+ <section class="transport surface">
+   <button class="solid icon" id="play" data-ico="Play" aria-label="Play assembly animation"></button>
+   <div class="range">
+    <div><label for="amount">Explosion<span id="phase"></span></label><output id="percent"></output></div>
+    <input id="amount" type="range" min="0" max="100" value="0" step="1">
+   </div>
+   <button class="icon" id="refitMobile" aria-label="Fit view" data-ico="Focus"></button>
+   <button class="icon" data-ico="RotateCcw" id="reset" aria-label="Reset explorer"></button>
+ </section>
+ <button class="secondary" id="toggle" data-ico="Tags" aria-pressed="true"><b id="guideLabel">Labels</b> <span></span></button>
+</div>
+<aside id="panel" class="surface" hidden></aside>
+<dialog id="about"><div class="row"><h2>About this model</h2><button class="icon" data-ico="X" id="close" aria-label="Close"></button></div>
+<p>Independent 3D study of the 2026 Model Y Performance. Drag to orbit, scroll or pinch to zoom, and right-drag or use two fingers to pan. Select a part to inspect its connections. Zooming keeps your selection. Select a part with layers again or use Explore to reveal its components in place. Use the breadcrumbs or Escape to go back. Winding and crystal diagrams use enlarged scales. The orthographic camera keeps scale fixed while parts move. Fit view frames the full motion. Space plays the sequence. Escape steps back.</p>
+<h3>Scale &amp; fidelity</h3>
+<p>The body is scaled to a 4,796 × 1,920 × 1,611 mm reference envelope with a 2,890 mm wheelbase. Frost Blue Metallic (PB00) is a screen approximation.</p>
+<p>Body, cabin and wheel meshes are artistic reconstructions. Mechanical parts marked “Illustrative” show the layout, with simplified shapes and mounting points. The animation separates groups for visibility. It does not specify repair steps, clearances or fasteners.</p>
+<p>Use Parts to open the battery, motor and brake studies. The 4,416-cell cutaway illustrates an earlier Model 3/Y pack studied by INL. Exact 2026 Performance pack internals are unverified. The cylindrical cell uses published 21700 studies as a reference. The crystal views show ideal materials, including fully lithiated graphite as an example. Alloy grades and electrode formulas are unverified. Individual positions, cell numbers and the exploded electrode stack are illustrative.</p>
+<h3>Manuals &amp; teardown references</h3>
+<div class="refs"></div>
+<h3>Model credit</h3>
+<p><a href="https://sketchfab.com/3d-models/2026-tesla-model-y-performance-8a0bc252f9da4015a02a7bd99efd4847">2026 Tesla Model Y Performance by BloxBloger</a>, via <a href="https://github.com/jamesalmeida/Tesla-Infotainment">James Almeida’s panel split</a>. Further segmented, rescaled, recoloured and extended with mechanical models for this viewer. <a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0 · Noncommercial use only</a>.</p>
+</dialog>
+<script>/*JS*/</script>
+</body></html>
