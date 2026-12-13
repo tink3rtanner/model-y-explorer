@@ -8,6 +8,7 @@ const code = (
     bundle: true,
     write: false,
     format: 'esm',
+    target: 'es2022',
     loader: { '.glb': 'binary' },
     plugins: [
       {
@@ -63,7 +64,17 @@ checkLength(
   Math.max(...[...parts.values()].filter((p) => !p.id.startsWith('flDoor')).map((p) => p.box.max.x)) * 2,
   1920,
 )
-console.log('Scale checks passed.')
+// Keep the underside of the cooling module above the rising front
+// undertray. The bottom of the fan motor is particularly close to it.
+for (const mesh of parts.get('fan').group.children) {
+  const pos = mesh.geometry.attributes.position
+  for (let i = 0; i < pos.count; i++) {
+    const t = Math.max(0, Math.min(1, (-pos.getZ(i) - 1.64) / 0.65))
+    const tray = 0.161 + 0.114 * t * t * (3 - 2 * t) + 0.015
+    assert(pos.getY(i) > tray, 'Fan protrudes through the front aero shield')
+  }
+}
+console.log('Scale and fan clearance checks passed.')
 
 import { detailFor, buildDetail, layoutCells } from './src/detailModels.js'
 import { materialFor } from './src/materials.js'

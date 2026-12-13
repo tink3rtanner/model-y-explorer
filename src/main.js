@@ -108,7 +108,7 @@ let t = 0,
   motion = null,
   flight = null,
   prev = 0
-const home = vec(-0.907, 0.305, -0.61).normalize()
+const home = vec(-0.907, 0.235, -0.61).normalize()
 function layout() {
   w = stage.clientWidth
   h = stage.clientHeight
@@ -284,8 +284,8 @@ function syncView(snap = false) {
   const xEnd = !panel.hidden && !sheet ? pr.left : w
   const yEnd = !panel.hidden && sheet ? pr.top - 66 : bottom
   const top = header + 7
-  const width = xEnd * (panel.hidden ? (w > 960 ? 0.824 : w > 650 ? 0.894 : 0.96) : 0.898)
-  const height = Math.max(110, yEnd - top - 10) * (panel.hidden ? 0.93 : 0.883)
+  const width = xEnd * (panel.hidden ? (w > 650 ? 0.92 : 0.97) : 0.898)
+  const height = Math.max(110, yEnd - top - 10) * (panel.hidden ? 0.975 : 0.883)
   room = { width, height, x: (w - xEnd) / 2, y: (h - yEnd - top) / 2 }
   if (snap) {
     offsetX = room.x
@@ -453,8 +453,15 @@ function step(dt) {
     const f = flight,
       q = Math.min(1, (f.age += dt) / 0.58),
       v = q * q * (3 - 2 * q)
-    const rot = new T.Quaternion().setFromUnitVectors(f.start, f.dir)
-    const direction = f.start.clone().applyQuaternion(new T.Quaternion().slerp(rot, v))
+    const from = new T.Spherical().setFromVector3(f.start),
+      to = new T.Spherical().setFromVector3(f.dir)
+    const delta = to.theta - from.theta
+    // Orbit around the car when changing sides. Keep the horizon level.
+    const direction = vec().setFromSphericalCoords(
+      1,
+      T.MathUtils.lerp(from.phi, to.phi, v),
+      from.theta + v * Math.atan2(Math.sin(delta), Math.cos(delta)),
+    )
     // Blend in projected space, especially when one click crosses several
     // orders of magnitude. A linear world pan would leave the subject offscreen.
     const span = f.was * (f.dist / f.was) ** v
@@ -504,19 +511,20 @@ function context() {
   shadeAssembly(deep, inspecting, near, mode === 'xray')
 }
 const cache = new Map()
-function accent(m) {
-  if (!cache.has(m.uuid)) {
+function accent(m, preview) {
+  const key = preview ? 'preview' + m.uuid : m.uuid
+  if (!cache.has(key)) {
     const high = m.clone()
-    high.color.lerp(new T.Color(0x227bff), 0.29)
+    high.color.lerp(new T.Color(0x227bff), preview ? 0.14 : 0.29)
     high.emissive.setHex(0x065aff)
-    high.emissiveIntensity = 0.2
+    high.emissiveIntensity = preview ? 0.045 : 0.2
     high.opacity = 1
     high.transparent = true
     high.forceSinglePass = true
     high.depthWrite = true
-    cache.set(m.uuid, high)
+    cache.set(key, high)
   }
-  return cache.get(m.uuid)
+  return cache.get(key)
 }
 function refresh() {
   if (deep) return
@@ -529,7 +537,7 @@ function refresh() {
       const xr = mode === 'xray' && (p.cat <= 2 || p.id.startsWith('tyre'))
       o.material =
         (hover === p || selected === p) && !isolated
-          ? accent(m)
+          ? accent(m, p !== selected)
           : isolated || related
             ? m
             : selected
@@ -1453,6 +1461,11 @@ const marks = [
   ['roof', 'Glass roof', [-0.11, 1.602, 0.3], 0.24, -0.343],
   ['rlDoorl', 'Rear door', [-0.935, 0.816, 0.727], 0.395, -0.143],
   ['pack', 'Battery pack', [-0.622, 0.292, 0.213], 0.31, 0.266],
+  ['hatch', 'Liftgate', [-0.34, 1.027, 2.24], 0.33, -0.2],
+  ['rear', 'Rear fascia', [-0.446, 0.56, 2.31], 0.41, 0.08],
+  ['frontShield', 'Front aero shield', [-0.18, 0.16, -1.68], -0.32, -0.17],
+  ['rearShield', 'Rear aero shield', [0.14, 0.17, 1.52], 0.32, 0.16],
+  ['ski', 'Battery shield', [-0.28, 0.151, -0.04], -0.36, 0.12],
 ]
 const annotations = []
 function makeLabels() {
@@ -1480,54 +1493,93 @@ function makeLabels() {
 function labels() {
   const mobile = w <= 650
   const bound = Math.min(w, h * 1.58)
-  const clear = showLabels && panel.hidden && mode !== 'xray' && !controls.autoRotate
   const dir = look(),
-    other = dir.x > 0
-  const front = dir.z < 0,
+    other = dir.x > 0,
     vertical = Math.abs(dir.y) > 0.76
-  const positions = annotations.map((mark, i) => {
-    if (i === 2 || i === 4) mark.p = parts.get((i === 2 ? 'rimf' : 'rlDoor') + (other ? 'r' : 'l'))
-    const point = mark.point.clone()
-    if (other) point.x *= -1
-    return point.add(mark.p.group.position).project(camera)
-  })
-  annotations.forEach(({ p, el, path, dot, x, y }, i) => {
-    const a = positions[i],
-      px = ((a.x + 1) * w) / 2,
+  const below = dir.y < -0.28,
+    end = Math.abs(dir.x) < 0.32 && !vertical
+  const rear = dir.z > 0.36 && !vertical
+  const clear =
+    showLabels &&
+    panel.hidden &&
+    mode !== 'xray' &&
+    !controls.autoRotate &&
+    h >= 520 &&
+    camera.zoom * h < Math.min(w / (end ? 2.45 : 4.45), h / 1.99)
+  const tools = $('tools').getBoundingClientRect()
+  const top = Math.max(101, document.querySelector('nav').getBoundingClientRect().bottom + 25)
+  const bottom = mobile ? tools.top - 25 : h - 119
+  const placed = []
+  annotations.forEach(({ el, path, dot, point, x, y }, i) => {
+    const mark = annotations[i]
+    if (i === 2 || i === 4)
+      mark.p = parts.get((i === 2 ? (rear ? 'rimr' : 'rimf') : 'rlDoor') + (other ? 'r' : 'l'))
+    const p = mark.p
+    const a = point.clone()
+    if (other) a.x *= -1
+    if (i === 2 && rear) a.set(a.x, 0.363, 1.387)
+    a.add(p.group.position).project(camera)
+    const px = ((a.x + 1) * w) / 2,
       py = ((1 - a.y) * h) / 2
-    const disabled =
-      (i === 5 && (t < 0.19 || (vertical && dir.y > 0))) ||
-      (vertical && dir.y < 0 && [0, 3].includes(i)) ||
+    const enabled = [
+      !below && !rear,
+      !below && !rear && !mobile,
+      !below && !end && !vertical,
+      !below && !end,
+      !below && !end && !vertical && !mobile,
+      t > 0.19 && !vertical && !below,
+      rear && !below,
+      rear && !below && !mobile,
+      below,
+      below,
+      below,
+    ]
+    const hide = () => {
+      el.hidden = true
+      path.style.display = dot.style.display = 'none'
+    }
+    if (
       !clear ||
+      !enabled[i] ||
       !p.group.visible ||
       Math.abs(a.x) > 0.98 ||
       Math.abs(a.y) > 0.93 ||
-      a.z > 1 ||
-      a.z < -1 ||
-      (mobile && (i === 1 || i === 4)) ||
-      h < 520
-    el.hidden = disabled
-    path.style.display = dot.style.display = disabled ? 'none' : ''
-    if (disabled) return
-    if (front === other) x *= -1
-    if (mobile) {
-      x = [-0.31, 0, -0.29, 0.24, 0, 0.28][i] * (front !== other ? 1 : -1)
-      y = [-0.345, 0, 0.36, -0.38, 0, 0.315][i]
+      Math.abs(a.z) > 1
+    )
+      return hide()
+    el.hidden = false
+    if (mobile && !below) {
+      x = [-0.31, 0, -0.29, 0.24, 0, 0.28, 0.31, 0][i]
+      y = [-0.345, 0, 0.36, -0.38, 0, 0.315, -0.345, 0][i]
     }
-    if (vertical) {
-      x = (a.x < 0 ? -1 : 1) * (mobile ? 0.36 : 0.31)
-      y = T.MathUtils.clamp(-a.y * 0.48, -0.32, 0.32)
-      if (i === 0 || i === 1) x = i === 0 ? -0.3 : 0.3
-      if (i === 3) x = 0.31
-      if (i === 5) x = -0.31
+    if (rear && (i === 2 || i === 3 || i === 4)) x *= -1
+    if (other) x *= -1
+    if (end) x = (i === 0 || i === 6 ? -1 : 1) * 0.33
+    if (vertical || below) {
+      x = ([0, 8, 10].includes(i) ? -1 : 1) * (mobile ? 0.32 : 0.31)
+      if (!below && i === 1) x = 0.31
+      if (!below && i === 3) x = -0.32
+      y = T.MathUtils.clamp(-a.y * 0.51, -0.32, 0.32)
     }
     const half = el.offsetWidth / 2
-    const tx = T.MathUtils.clamp(w / 2 + x * bound, half + 12, w - half - 12)
-    const ty = T.MathUtils.clamp(
-      h / 2 + y * (mobile ? bound : h),
-      w <= 850 && h > 620 ? 151 : 101,
-      h - (mobile ? 222 : 122),
-    )
+    const ty0 = T.MathUtils.clamp(h / 2 + y * (mobile ? bound : h), top, bottom)
+    let tx,
+      ty,
+      found = false
+    const gap = mobile ? 33 : 41
+    // Try nearby rows in the same column before dropping a label.
+    for (const delta of [0, -1, 1, -2, 2, -3, 3]) {
+      ty = ty0 + delta * gap
+      if (ty < top || ty > bottom) continue
+      const right = !mobile && ty > tools.top - 24 && ty < tools.bottom + 24 ? tools.left : w
+      tx = T.MathUtils.clamp(w / 2 + x * bound, half + 12, right - half - 12)
+      if (placed.some((m) => Math.abs(tx - m.tx) < half + m.half + 8 && Math.abs(ty - m.ty) < gap)) continue
+      found = true
+      placed.push({ tx, ty, half })
+      break
+    }
+    if (!found) return hide()
+    path.style.display = dot.style.display = ''
     el.style.left = tx + 'px'
     el.style.top = ty + 'px'
     el.classList.toggle('over', hover === p)

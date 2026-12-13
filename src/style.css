@@ -1234,6 +1234,16 @@ a:hover {
   width: 12px;
 }
 @media (max-width: 345px) {
+  .identity > svg {
+    display: none;
+  }
+  .identity > div {
+    padding: 0;
+    border: none;
+  }
+  .sub {
+    white-space: nowrap;
+  }
   .shortcuts svg {
     display: none;
   }

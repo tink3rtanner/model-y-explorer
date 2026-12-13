@@ -8,11 +8,12 @@ permissions:
   pages: write
   id-token: write
 concurrency:
-  group: pages
+  group: deploy-viewer
   cancel-in-progress: false
 jobs:
   publish:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}

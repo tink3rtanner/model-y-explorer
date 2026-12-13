@@ -7,6 +7,23 @@ const browser = await chromium.launch({
 })
 try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
+  // Sample the actual multisample framebuffer while a drag is held.
+  // Ignore shadow maps and the single-sample screen composite.
+  await page.addInitScript(() => {
+    const api = WebGL2RenderingContext.prototype
+    const clear = api.clear
+    api.clear = function (mask) {
+      if (
+        window.frameProbe &&
+        mask & this.COLOR_BUFFER_BIT &&
+        this.getParameter(this.DRAW_FRAMEBUFFER_BINDING)
+      ) {
+        const [, , w, h] = this.getParameter(this.VIEWPORT)
+        if (w !== h) window.frameProbe.push([w, h, this.getParameter(this.SAMPLES)])
+      }
+      return clear.call(this, mask)
+    }
+  })
   const errors = []
   page.on('pageerror', (err) => {
     console.error(err)
@@ -40,6 +57,26 @@ try {
   }
   await checkAssembled()
   await shot('initial')
+  await page.mouse.move(456, 349)
+  await page.mouse.down()
+  await page.evaluate(() => {
+    window.frameProbe = []
+  })
+  await page.mouse.move(514, 376, { steps: 3 })
+  await page.waitForFunction(() => window.frameProbe.length > 0)
+  const frames = await page.evaluate(() => {
+    const result = window.frameProbe
+    window.frameProbe = null
+    return result
+  })
+  await page.mouse.up()
+  for (const [w, h, samples] of frames) {
+    assert.deepEqual([w, h], [1280, 800])
+    assert(samples >= 2, 'Camera motion disabled multisampling')
+  }
+  console.log('Drag render target checked', frames.at(-1))
+  await click('#reset')
+  await wait(1800)
   const px = () => page.locator('#scale').getAttribute('data-pixels-per-mm')
   const initialScale = await px()
   for (const n of [0, 50, 100, 44]) {
