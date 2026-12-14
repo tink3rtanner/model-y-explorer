@@ -48,8 +48,10 @@ window.ready = buildCar().then(() => {
     renderer.setSize(1920, 1080)
     renderer.setViewport(0, 0, 1920, 1080)
     renderer.clear()
-    const whole = ['exterior', 'rear-view', 'exploded'].includes(name)
+    const whole = ['bonnet', 'exterior', 'rear-view', 'exploded'].includes(name)
     const angle = {
+      projectors: [-0.21, 0.32, -1],
+      bonnet: [-0.24, 0.52, -1],
       exterior: [-0.86, 0.226, -0.77],
       'rear-view': [0.86, 0.29, 0.81],
       exploded: [-1, 0.53, -0.5],
@@ -63,6 +65,7 @@ window.ready = buildCar().then(() => {
     }[name]
     const dir = new T.Vector3(...angle).normalize()
     const select = {
+      projectors: (p) => p.id === 'lampr',
       chassis: (p) => p.cat >= 3,
       interior: (p) => p.cat === 2 && !['mirror', 'cargo', 'frunk'].includes(p.id),
       console: (p) => p.id === 'console',
@@ -82,8 +85,12 @@ window.ready = buildCar().then(() => {
       if (name === 'drive') p.group.position.x = { rearMotor: 0.145, rearInverter: -0.145 }[p.id] || 0
       if (name === 'drive' && p.id === 'rearCooler') p.group.position.y = 0.14
     }
+    for (const m of parts.get('lampr').group.children)
+      m.visible = name !== 'projectors' || m.userData.section?.name === 'Projector study'
     const [target, span] = frameFor(subset, dir, { width: 1700, height: 900 }, 1080)
-    const onGround = whole && name !== 'exploded'
+    if (name === 'projectors') target.set(0.741, 0.624, -2.148)
+    if (name === 'bonnet') target.set(-0.315, 1.058, -1.367)
+    const onGround = whole && name !== 'exploded' && name !== 'bonnet'
     floor.forEach((m, i) => {
       m.visible = onGround
       if (i < 2) {
@@ -107,7 +114,7 @@ window.ready = buildCar().then(() => {
       .copy(target)
       .addScaledVector(dir, onGround ? (1.17 * span) / (2 * Math.tan((19 * Math.PI) / 360)) : 15)
     if (onGround) cam.setViewOffset(1920, 1080, -78, 16, 1920, 1080)
-    if (!onGround) cam.zoom = 1 / span
+    if (!onGround) cam.zoom = name === 'projectors' ? 1 / 0.086 : name === 'bonnet' ? 1 / 0.345 : 1 / span
     cam.lookAt(target)
     cam.updateProjectionMatrix()
     focus(target, span, dir.y)

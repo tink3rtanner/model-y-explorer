@@ -1,3 +1,7 @@
+import { checkOptics } from './checks/optics.mjs'
+import { checkMatches } from './checks/matches.mjs'
+import { checkExterior } from './checks/exterior.mjs'
+import { checkSkins } from './checks/skins.mjs'
 import { checkClearances } from './checks/clearance.mjs'
 import assert from 'node:assert/strict'
 import { parts } from './checks/assembly.mjs'
@@ -12,6 +16,11 @@ for (const [id, { box, group }] of parts) {
   assert.ok(box.min.toArray().every(Number.isFinite) && box.max.toArray().every(Number.isFinite))
 }
 console.log(parts.size, 'assemblies checked')
+checkOptics(parts)
+checkSkins(parts)
+checkExterior(parts)
+const report = checkMatches(parts)
+console.log(Object.values(report).flat().length, 'measurements across', Object.keys(report).length, 'parts')
 const span = (id, axis) => parts.get(id).box.max[axis] - parts.get(id).box.min[axis]
 function checkLength(actual, mm) {
   assert.ok(Math.abs(actual * 1000 - mm) < 2.5, 'Expected ' + mm + ' mm, found ' + actual * 1000)
@@ -193,7 +202,14 @@ checkClearances(parts)
 // Validate catalogue bindings offline. Live access to some documents
 // depends on the reader's market, login and the publisher's redirects.
 import { records } from './src/evidence.js'
-import { links } from './checks/sources.mjs'
+import { links, checkCatalogue } from './checks/sources.mjs'
+checkCatalogue()
+for (const [id, values] of Object.entries(report))
+  for (const { ref } of values)
+    assert(
+      records.get(id).some((row) => row.refs.includes(ref)),
+      id + ' lacks measurement reference ' + ref,
+    )
 for (const id of parts.keys()) assert(records.has(id), 'Missing design note for ' + id)
 for (const [id, rows] of records) {
   assert(parts.has(id), id)

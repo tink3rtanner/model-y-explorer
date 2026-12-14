@@ -1,3 +1,4 @@
+import { projector, cameraLens } from './optics.js'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { batch, finish, patch, profile } from './surfaces.js'
@@ -6,13 +7,13 @@ import { batch, finish, patch, profile } from './surfaces.js'
 // original light housings, bumper covers and liftgate.
 export function fascias(parts) {
   const { push, flush } = batch(parts)
+  const sheets = new Map()
   const rubber = finish(0x0d1015, 0.09, 0.55),
     piano = finish(0x111318, 0.43, 0.19),
     al = finish(0xadb3b8, 0.74, 0.29)
   const red = finish(0x990011, 0.22, 0.23, { emissive: 0xfc0610, emissiveIntensity: 0.66 })
   const white = finish(0xe3f7ff, 0.05, 0.15, { emissive: 0xd3ecff, emissiveIntensity: 2 })
-  const optic = finish(0x204474, 0.62, 0.093),
-    edge = finish(0x46484e, 0.55, 0.33)
+  const edge = finish(0x46484e, 0.55, 0.33)
   const tag = (id, name, delta, description, material) => {
     flush()
     for (const m of parts.get(id).group.children)
@@ -43,13 +44,7 @@ export function fascias(parts) {
     [0, -0.108, 0.227],
     'The narrow ribs span the opening ahead of the shutter and cooling stack.',
   )
-  for (const [m, r, z, d] of [
-    [piano, 15, -2354, 10],
-    [edge, 11, -2359, 4],
-    [optic, 9, -2361, 3],
-    [rubber, 5, -2363, 2],
-  ])
-    circle('bumper', m, 0, 412, z, r, d)
+  cameraLens((m, g) => put('bumper', m, g.translate(0, 412, -2354)))
   tag(
     'bumper',
     'Front camera',
@@ -210,16 +205,9 @@ export function fascias(parts) {
     [0.107, 0, 0.12],
     'The liftgate carries the model-specific accent badge. The relief here is illustrative.',
   )
-  // Pressings follow the crown of the imported bonnet at measured stations.
+  // Project the folded channels onto the actual paint surface. The old
+  // interpolated crown overshot the skin near the cowl and outer corners.
   tag('hood', 'Outer panel', [0, 0.2, 0], 'The painted outer sheet defines the bonnet crown.')
-  const crown = profile([
-    [-2200, 808],
-    [-2050, 875],
-    [-1800, 962],
-    [-1600, 1011],
-    [-1400, 1054],
-    [-1300, 1087],
-  ])
   function channel(x0, z0, x1, z1, width) {
     const length = Math.hypot(x1 - x0, z1 - z0)
     const offsets = [
@@ -239,7 +227,7 @@ export function fascias(parts) {
         const [k, h] = offsets[Math.round(v * 7)]
         const x = x0 + u * (x1 - x0) + (width * k * (z1 - z0)) / length
         const z = z0 + u * (z1 - z0) - (width * k * (x1 - x0)) / length
-        return [x, crown(z) - 0.000048 * x * x - h - 3, z]
+        return [x, surface('hood', x, z).y - h - 3, z]
       }),
     )
   }
@@ -297,13 +285,20 @@ export function fascias(parts) {
     [1150, 2260],
     [1195, 2272],
   ])
+  // The shoulder turns forward faster above the light bar. Carry
+  // that return into the backing panel and its pressed ribs together.
+  const carrier = (x, y) =>
+    inner(y) -
+    0.00015 * x * x -
+    8 * Math.cos(x * 0.022) * Math.sin(((y - 678) / 503) * Math.PI) -
+    20 * T.MathUtils.smoothstep(Math.abs(x), 420, 536) * T.MathUtils.smoothstep(y, 1050, 1160)
   put(
     'hatch',
     edge,
     patch(84, 68, (u, v) => {
       const y = 678 + v * 503,
         x = (2 * u - 1) * 536
-      return [x, y, inner(y) - 0.00015 * x * x - 8 * Math.cos(x * 0.022) * Math.sin(v * Math.PI)]
+      return [x, y, carrier(x, y)]
     }),
   )
   for (const side of [-1, 1]) {
@@ -314,22 +309,15 @@ export function fascias(parts) {
         patch(12, 52, (u, v) => {
           const y = 698 + v * 457,
             dx = side * (x + (u - 0.5) * 58)
-          return [
-            dx,
-            y,
-            inner(y) -
-              0.00015 * dx * dx -
-              18 * Math.sin(u * Math.PI) -
-              8 * Math.cos(dx * 0.022) * Math.sin(((y - 678) / 503) * Math.PI),
-          ]
+          return [dx, y, carrier(dx, y) - 18 * Math.sin(u * Math.PI)]
         }),
       )
     }
     block('hatch', piano, side * 371, 798, 2234, 132, 52, 33, 14, -0.24)
     block('hatch', edge, side * 371, 801, 2216, 99, 25, 8, 4, -0.24)
   }
-  block('hatch', rubber, 0, 697, 2307, 105, 61, 41, 11)
-  block('hatch', al, 0, 686, 2284, 44, 31, 11, 5)
+  block('hatch', rubber, 0, 697, 2303, 105, 61, 41, 11)
+  block('hatch', al, 0, 686, 2280, 44, 31, 11, 5)
   tag(
     'hatch',
     'Inner carrier & latch',
@@ -359,33 +347,18 @@ export function fascias(parts) {
       [0, 0, -0.11],
       'The dark lens sits low in the fascia below the running light.',
     )
-    for (const [x, z] of [
-      [698, -2182],
-      [743, -2134],
-      [788, -2087],
+    for (const [x, y, z] of [
+      [696, 622, -2172],
+      [738, 624, -2141],
+      [777, 625, -2108],
     ]) {
-      for (const [m, r, d] of [
-        [piano, 24, 0],
-        [al, 21, -4],
-        [rubber, 18, -6],
-        [optic, 15, -8],
-      ]) {
-        put(
-          lamp,
-          m,
-          new T.CylinderGeometry(r, r, 7, 48)
-            .rotateX(Math.PI / 2)
-            .rotateY(-side * 0.58)
-            .translate(side * x, 626, z + d),
-        )
-      }
-      put(lamp, optic, new T.SphereGeometry(14, 28, 20).scale(1, 1, 0.6).translate(side * x, 626, z - 10))
+      projector((m, g) => put(lamp, m, g.rotateY(-side * 0.58).translate(side * x, y, z)))
     }
     tag(
       lamp,
       'Projector study',
       [0, 0, 0.089],
-      'Illustrative reflector cups, bezels and lenses. Optical layout and count are unverified.',
+      'Curved glass, retaining rings, segmented reflectors and cooling fins. Internal layout, dimensions and module count are illustrative.',
     )
     // The supplier mesh includes a detached end face inside the rear bar.
     // Keep it with that bar so the body-mounted lens isolates cleanly.
@@ -413,13 +386,49 @@ export function fascias(parts) {
   // Locate fine details on the curved outer sheets. Cast against the
   // original panel alone so a neighbouring trim piece cannot catch a ray.
   function surface(id, x, z) {
-    const ray = new T.Raycaster(new T.Vector3(x * 0.001, 2, z * 0.001), new T.Vector3(0, -1, 0))
-    const hit = ray.intersectObject(parts.get(id).group.children[0])[0]
-    if (!hit) throw Error('Missing surface ' + id + ' ' + x + ' ' + z)
-    return hit.point.multiplyScalar(1000)
+    // Thousands of rays follow the bonnet channels. Bin each triangle
+    // by its footprint once, then probe just the local 50 mm cell.
+    const cell = (v) => Math.floor(v * 20)
+    if (!sheets.has(id)) {
+      const bins = new Map()
+      const { index, attributes } = parts.get(id).group.children[0].geometry
+      const vertices = Array.from({ length: attributes.position.count }, (_, i) =>
+        new T.Vector3().fromBufferAttribute(attributes.position, i),
+      )
+      for (let i = 0; i < index.count; i += 3) {
+        const tri = [vertices[index.getX(i)], vertices[index.getX(i + 1)], vertices[index.getX(i + 2)]]
+        const { min, max } = new T.Box3().setFromPoints(tri)
+        for (let u = cell(min.x); u <= cell(max.x); u++)
+          for (let v = cell(min.z); v <= cell(max.z); v++) {
+            const key = u + ',' + v
+            if (!bins.has(key)) bins.set(key, [])
+            bins.get(key).push(tri)
+          }
+      }
+      sheets.set(id, bins)
+    }
+    const ray = new T.Ray(new T.Vector3(x * 0.001, 2, z * 0.001), new T.Vector3(0, -1, 0))
+    const hit = new T.Vector3()
+    let top = -Infinity
+    for (const tri of sheets.get(id).get(cell(ray.origin.x) + ',' + cell(ray.origin.z)) || []) {
+      if (ray.intersectTriangle(...tri, false, hit)) top = Math.max(top, hit.y)
+    }
+    if (!Number.isFinite(top)) throw Error('Missing surface ' + id + ' ' + x + ' ' + z)
+    return new T.Vector3(x, top * 1000, z)
   }
   function trace(id, m, r, points) {
     put(id, m, new T.TubeGeometry(new T.CatmullRomCurve3(points), points.length * 2, r, 8))
+  }
+  // Keep the imported skins distinct from the hardware added behind them.
+  for (const id of ['fenderl', 'fenderr', 'quarterl', 'quarterr', 'roof', 'wind']) {
+    const [outer, ...trim] = parts.get(id).group.children
+    outer.userData.section = { name: 'Outer skin', delta: [0, 0, 0], description: parts.get(id).description }
+    for (const m of trim)
+      m.userData.section = {
+        name: 'Edge trim',
+        delta: [0, 0.09, 0],
+        description: 'The perimeter trim follows the edge of the outer sheet.',
+      }
   }
   // Rear defogger conductors, bus strips and their two connector pads.
   const copper = finish(0x664339, 0.42, 0.38)
@@ -448,7 +457,7 @@ export function fascias(parts) {
       4,
       Array.from({ length: 32 }, (_, i) => {
         const p = surface('roof', s * (596 - i * 1.69), -155 + i * 43)
-        p.y -= 6
+        p.y -= 10
         return p
       }),
     )
@@ -457,10 +466,27 @@ export function fascias(parts) {
       const pts = []
       for (let j = 0; j <= 22; j++) {
         const z = isFront ? -1750 + 24 * j : 1320 + 21 * j
-        const y = isFront ? 881 + j * 2.3 : 994 - j * 1.7
+        const y = isFront ? 892 + j * 1.8 : 994 - j * 1.7
         const ray = new T.Raycaster(new T.Vector3(2 * s, y * 0.001, z * 0.001), new T.Vector3(-s, 0, 0))
         const p = ray.intersectObject(parts.get(id).group.children[0])[0].point.multiplyScalar(1000)
         pts.push(p)
+      }
+      // The light-bar ends leave a narrow sight line into the front
+      // compartment. Follow the wing's rolled seam with a recessed seal.
+      if (isFront) {
+        trace(
+          id,
+          rubber,
+          6,
+          [
+            [511, 766, -2241],
+            [524, 789, -2198],
+            [546, 829, -2132],
+            [565, 860, -2064],
+            [585, 892, -1985],
+          ].map(([x, y, z]) => new T.Vector3(s * x, y, z)),
+        )
+        tag(id, 'Edge trim', [0, 0.09, 0], 'The recessed seal closes the joint beside the front light bar.')
       }
       // Return flange on the reverse of each side panel.
       put(
@@ -468,7 +494,7 @@ export function fascias(parts) {
         edge,
         patch(22, 6, (u, v) => {
           const p = pts[Math.round(22 * u)]
-          return [p.x - s * (1 + 17 * Math.sin(v * Math.PI)), p.y - 28 * v, p.z]
+          return [p.x - s * (2 + 17 * Math.sin(v * Math.PI)), p.y - 28 * v, p.z]
         }),
       )
       for (const j of [2, 11, 20]) {
@@ -492,11 +518,25 @@ export function fascias(parts) {
     put('wipers', edge, new T.CylinderGeometry(3, 3, 4, 12).translate(x, y + 5, z))
   }
   // Three optical apertures behind the top band of the windscreen.
-  block('wind', rubber, 0, 1489, -389, 181, 33, 83, 12, -0.32)
+  block('wind', rubber, 0, 1475, -389, 181, 33, 83, 12, -0.32)
   for (let i = -1; i <= 1; i++) {
-    circle('wind', edge, i * 46, 1480, -429, 15, 17)
-    circle('wind', optic, i * 46, 1480, -438, 11, 4)
-    circle('wind', piano, i * 46, 1480, -441, 6, 3)
+    cameraLens((m, g) => put('wind', m, g.translate(i * 46, 1466, -433)))
   }
   flush()
+  for (const s of [-1, 1])
+    for (const panel of ['fender', 'quarter']) {
+      tag(
+        panel + (s < 0 ? 'l' : 'r'),
+        'Inner flange',
+        [-s * 0.12, 0, 0],
+        'The folded return and fasteners sit inboard of the painted skin. Locations are estimated.',
+      )
+    }
+  tag('roof', 'Bonding strips', [0, -0.12, 0], 'The two strips follow the underside of the curved roof.')
+  tag(
+    'wind',
+    'Camera shroud',
+    [0, -0.1, 0.15],
+    'The camera housing and apertures sit behind the windscreen. Their positions are illustrative.',
+  )
 }

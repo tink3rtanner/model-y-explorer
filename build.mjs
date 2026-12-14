@@ -2,12 +2,15 @@ import { build } from 'esbuild'
 import { readFileSync as read, writeFileSync } from 'node:fs'
 // Only the first two columns (unquoted source id and URL) enter the app.
 import { links } from './checks/sources.mjs'
+import { parts } from './checks/assembly.mjs'
+import { checkMatches } from './checks/matches.mjs'
+const measurements = checkMatches(parts)
 const bundle = async (file) =>
   (
     await build({
       entryPoints: ['src/' + file],
       bundle: true,
-      define: { SOURCE_LINKS: JSON.stringify(links) },
+      define: { MODEL_MEASUREMENTS: JSON.stringify(measurements), SOURCE_LINKS: JSON.stringify(links) },
       write: false,
       minify: true,
       target: 'es2022',

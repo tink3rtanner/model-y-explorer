@@ -253,6 +253,53 @@ export function wheels(parts) {
           )
       }
       put('cap', stem, mergeGeometries(retainers))
+      // PF-C01..03: the offset is measured from the wheel centre
+      // plane to the back face of the wheel, not to the centre cap.
+      const offset = front ? 0.04 : 0.048,
+        seatWidth = (front ? 9.5 : 10.5) * 0.0254
+      for (const side of [-1, 1]) {
+        const bead = (side * seatWidth) / 2
+        const profile = [
+          [0.259, bead - side * 0.018],
+          [0.264, bead - side * 0.014],
+          [0.2667, bead],
+          [0.272, bead + side * 0.002],
+          [0.276, bead + side * 0.006],
+          [0.259, bead + side * 0.006],
+          [0.259, bead - side * 0.018],
+        ]
+        put(
+          'rim',
+          barrel,
+          new T.LatheGeometry(
+            profile.map(([r, x]) => new T.Vector2(r, x)),
+            192,
+          ).rotateZ(-Math.PI / 2),
+        )
+      }
+      // Use the same five hole axes as the wheel bearing. The boss
+      // radius, central clearance and hat web are reconstructed.
+      function flange(radius, bore, start, end) {
+        const plate = new T.Shape()
+        plate.absarc(0, 0, radius, 0, tau)
+        for (let i = -1; i < 5; i++) {
+          const a = (i * tau) / 5,
+            path = new T.Path()
+          path.absarc(
+            i < 0 ? 0 : -sign * 0.057 * Math.sin(a),
+            i < 0 ? 0 : 0.057 * Math.cos(a),
+            i < 0 ? bore : 0.0085,
+            0,
+            tau,
+            true,
+          )
+          plate.holes.push(path)
+        }
+        return new T.ExtrudeGeometry(plate, { depth: end - start, curveSegments: 40, bevelEnabled: false })
+          .rotateY((sign * Math.PI) / 2)
+          .translate(start * sign, 0, 0)
+      }
+      put('rim', barrel, flange(0.082, 0.0335, offset, 0.894 - Math.abs(cx)))
       const liner = [
         [0.256, front ? 0.684 : 0.667],
         [0.253, front ? 0.696 : 0.679],
@@ -313,12 +360,11 @@ export function wheels(parts) {
         )
       }
       put('cal', lip, mergeGeometries(fasteners))
-      // Keep the supplied hat. Replace the friction band with two separate
-      // faces and a ring of angled vanes like the nested brake study.
+      // The disc hat sits flush against the wheel mounting plane.
       const disc = front ? 0.1775 : 0.1675,
         half = front ? 0.0125 : 0.01,
         thickness = front ? 0.01 : 0.009
-      const center = (sign < 0 ? -0.859 : 0.863) - cx
+      const center = sign * 0.859 - cx
       // Widen only the caliper throat around the new backing plates.
       // Fade out before the outside of the casting and bridge.
       for (const m of parts.get('cal' + key).group.children) {
@@ -334,16 +380,24 @@ export function wheels(parts) {
         m.geometry.computeVertexNormals()
       }
       const discGroup = parts.get('rotor' + key).group
-      const hat = discGroup.children[1]
-      // Stop the original hat flange inside the pad sweep.
-      const hp = hat.geometry.attributes.position
-      for (let i = 0; i < hp.count; i++) {
-        const y = hp.getY(i) - cy,
-          z = hp.getZ(i) - cz
-        const k = Math.min(1, 0.113 / Math.hypot(y, z))
-        hp.setXYZ(i, hp.getX(i), cy + y * k, cz + z * k)
-      }
-      discGroup.clear().add(hat)
+      discGroup.clear()
+      put('rotor', barrel, flange(0.099, 0.0335, 0.8495 - Math.abs(cx), offset))
+      put(
+        'rotor',
+        dark,
+        new T.LatheGeometry(
+          [
+            [0.096, -half],
+            [0.107, -half],
+            [0.107, half],
+            [0.096, half],
+            [0.096, -half],
+          ].map(([r, x]) => new T.Vector2(r, x)),
+          160,
+        )
+          .rotateZ(-Math.PI / 2)
+          .translate(center, 0, 0),
+      )
       const gap = half - 0.0068
       const vanes = []
       for (let i = 0; i < 48; i++) {

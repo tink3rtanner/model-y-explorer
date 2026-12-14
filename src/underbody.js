@@ -141,7 +141,50 @@ export function underbody({ component, attach, section, add, rod, beam, box, ste
       0.006,
     )
   }
-  for (const x of [-0.32, -0.16, 0, 0.16, 0.32]) fastening(x, -1.939, nose(1.939))
+  // OR-S03 steps 2–8. Separate the five interfaces. Coordinates are
+  // fitted to the apron contour, not measured from an orthographic drawing.
+  function torx(x, z) {
+    const y = nose(-z)
+    rod(dark, [x, y + 0.002, z], [x, y - 0.003, z], 0.014)
+    rod(steel, [x, y - 0.003, z], [x, y - 0.007, z], 0.009, 0.008)
+    for (let j = 0; j < 3; j++) {
+      const a = (j * Math.PI) / 3,
+        u = 0.003 * Math.cos(a),
+        v = 0.003 * Math.sin(a)
+      rod(rubber, [x - u, y - 0.007, z - v], [x + u, y - 0.007, z + v], 0.0012)
+    }
+  }
+  section('Corner bolts', [0, -0.054, 0], 'Two fasteners sit at the outer corners behind the liners.', 'Fe')
+  for (const s of sides) torx(s * 0.586, -2.063)
+  section('Fascia bolts', [0, -0.102, 0], 'Three hex-head bolts secure the apron to the fascia.', 'Fe')
+  for (const x of [-0.298, 0, 0.298]) fastening(x, -1.939, nose(1.939))
+  section('Torx bolts', [0, -0.151, 0], 'A second set of four fasteners joins the apron and fascia.', 'Fe')
+  for (const x of [-0.405, -0.144, 0.144, 0.405]) torx(x, -2.139)
+  section('Liner clips', [0, 0.072, 0], 'Six push clips join the sides of the valance to the liners.')
+  for (const s of sides)
+    for (const [dx, z] of [
+      [0.56, -1.964],
+      [0.612, -2.015],
+      [0.541, -2.112],
+    ]) {
+      const x = dx * s,
+        y = nose(-z)
+      rod(dark, [x, y - 0.003, z], [x, y + 0.014, z], 0.006)
+      rod(rubber, [x, y - 0.003, z], [x, y - 0.006, z], 0.013)
+      rod(steel, [x, y - 0.006, z], [x, y - 0.008, z], 0.005)
+    }
+  section('Locating tabs', [0, 0.105, -0.061], 'Six moulded tabs locate the apron on the fascia.')
+  for (const s of sides)
+    for (const [dx, z] of [
+      [0.074, -2.151],
+      [0.221, -2.147],
+      [0.346, -2.137],
+    ]) {
+      const x = dx * s,
+        y = nose(-z)
+      box(dark, x, y + 0.012, z, 0.028, 0.017, 0.007, 0.002)
+      box(dark, x, y + 0.02, z - 0.003, 0.028, 0.006, 0.012, 0.002)
+    }
   section(
     'Pedestrian warning speaker',
     [0, 0.18, 0],
@@ -188,7 +231,19 @@ export function underbody({ component, attach, section, add, rod, beam, box, ste
   for (const s of sides) {
     for (let i = 0; i < 4; i++)
       box(rubber, s * (0.143 + i * 0.089), 0.166, 1.355, 0.029, 0.012, 0.398 - i * 0.03, 0.006)
-    box(steel, s * 0.612, 0.168, 1.112, 0.042, 0.01, 0.046, 0.004)
+  }
+  section(
+    'Locating tabs',
+    [0, 0.06, 0],
+    'One wing tab per side. The outline is estimated from the service photo.',
+  )
+  for (const s of sides) box(dark, s * 0.612, 0.168, 1.112, 0.042, 0.01, 0.046, 0.004)
+  section('Liner clips', [0, -0.09, 0], 'One push clip at each rear liner. Hole positions are estimated.')
+  for (const s of sides) {
+    const x = s * 0.62
+    rod(rubber, [x, 0.163, 1.112], [x, 0.159, 1.112], 0.011)
+    rod(dark, [x, 0.159, 1.112], [x, 0.157, 1.112], 0.005)
+    rod(dark, [x, 0.163, 1.112], [x, 0.176, 1.112], 0.004)
   }
   section(
     'Eleven shield bolts',

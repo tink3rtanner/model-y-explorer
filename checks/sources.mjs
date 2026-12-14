@@ -6,3 +6,35 @@ export const links = Object.fromEntries(
 
 import { sources } from '../src/references.js'
 for (const key of ['surface', 'storage', 'charging']) links[key] = sources[key][1]
+
+// Tie handed and variant-dependent records to the specific catalogue
+// claim, including its sources. Do not accept an unrelated valid SKU.
+import assert from 'node:assert/strict'
+import { records } from '../src/evidence.js'
+export function checkCatalogue() {
+  const ledger = readFileSync(new URL('../research/parts.csv', import.meta.url), 'utf8')
+  const claims = new Map(ledger.split(/\r?\n/).map((line) => [line.split(',')[0], line]))
+  for (const [ids, key] of [
+    ['rotorfl rotorfr', 'PF-C09'],
+    ['rotorrl rotorrr', 'PF-C10'],
+    ['calfl calfr', 'PF-C11'],
+    ['calrl calrr', 'PF-C12'],
+    ['frontGear rearGear', 'DU-C20'],
+  ]) {
+    const claim = claims.get(key)
+    const numbers = claim.match(/\b\d{7}-\d{2}-[A-Z]\b/g)
+    for (const [index, id] of ids.split(' ').entries()) {
+      const number = numbers[id.startsWith('cal') ? index : 0]
+      const row = records.get(id).find((row) => row.number === number)
+      assert(row, id + ' missing ' + number + ' from ' + key)
+      assert(
+        row.refs.some((ref) => claim.includes(ref)),
+        key + ' missing reference',
+      )
+    }
+  }
+  assert(
+    !records.get('lines').some((row) => row.number === '1501256-98-M'),
+    'Compressor SKU on refrigerant lines',
+  )
+}

@@ -73,6 +73,8 @@ try {
   await click('.evidence summary')
   assert.match(await page.innerText('.evidence'), /52 mm/)
   assert.equal(await page.locator('.evidence a').count(), 3)
+  const dimensions = await page.locator('.evidence tbody tr').allTextContents()
+  assert.deepEqual(dimensions, ['Offset4848', 'Seat width266.7266.7', 'Seat diameter533.4533.4'])
   await click('#reset')
   await page.waitForFunction(() => document.querySelector('#studio').ariaPressed === 'false')
   await wait(1200)

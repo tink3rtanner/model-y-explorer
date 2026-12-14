@@ -844,8 +844,25 @@ export function mechanics(part, parts) {
             6,
           )
       }
-      rod(alloy, [0.089 * s, y, z], [0.147 * s, y, z], 0.052, 0.043)
-      rod(dark, [0.134 * s, y, z], [0.149 * s, y, z], 0.035)
+      // Mirror the section winding as well as the axial stations.
+      const sleeve = (mat, profile) =>
+        add(turned('x', [0, y, z], s < 0 ? profile.reverse() : profile, 72), mat)
+      sleeve(alloy, [
+        [0.089 * s, 0.0335],
+        [0.147 * s, 0.0335],
+        [0.147 * s, 0.043],
+        [0.089 * s, 0.052],
+      ])
+      sleeve(dark, [
+        [0.134 * s, 0.02],
+        [0.149 * s, 0.02],
+        [0.149 * s, 0.023],
+        [0.146 * s, 0.025],
+        [0.146 * s, 0.029],
+        [0.149 * s, 0.031],
+        [0.149 * s, 0.0335],
+        [0.134 * s, 0.0335],
+      ])
       rod(alloy, [0.072 * s, y - 0.061, z - d * 0.095], [0.072 * s, y - 0.069, z - d * 0.166], 0.043, 0.032)
       rod(dark, [0.051 * s, y - 0.069, z - d * 0.166], [0.099 * s, y - 0.069, z - d * 0.166], 0.024)
     }

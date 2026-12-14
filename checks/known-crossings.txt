@@ -136,10 +136,6 @@ hatch rearGlass
 hatch spoiler
 hatch tail
 hood wipers
-hubfl rotorfl
-hubfr rotorfr
-hubrl rotorrl
-hubrr rotorrr
 knucklefl linksfl
 knucklefl rack
 knucklefl upperfl

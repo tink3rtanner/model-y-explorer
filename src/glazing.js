@@ -1,10 +1,10 @@
+import { cameraLens } from './optics.js'
 import * as T from 'three'
 import { profile, patch, batch, finish, vec, tau } from './surfaces.js'
 const gloss = finish(0x10151d, 0.34, 0.172),
   gasket = finish(0x11151c, 0.08, 0.55)
 const pillar = finish(0x0d141a, 0.36, 0.112)
 const mirror = finish(0xd7e0e6, 0.95, 0.065)
-const camera = finish(0x0a2435, 0.72, 0.09)
 const frontPane = finish(0x20313c, 0.27, 0.125, {
   transparent: true,
   opacity: 0.83,
@@ -158,15 +158,17 @@ export function glazing(parts) {
         0.5,
       )
     const p = vec(...at(331, 0.825, 2.1))
-    for (const [r, d, m] of [
-      [0.018, 0, gloss],
-      [0.013, 0.0004, gasket],
-      [0.009, 0.0008, camera],
-      [0.004, 0.001, gasket],
-    ]) {
-      const g = new T.CylinderGeometry(r, r, 0.001, 48).rotateZ(-s * 1.185)
-      push('frame', m, g.translate(p.x + s * d, p.y + 0.4 * d, p.z))
-    }
+    cameraLens((m, g) =>
+      push(
+        'frame',
+        m,
+        g
+          .scale(0.00118, 0.00118, 0.00018)
+          .rotateX(Math.PI / 2)
+          .rotateZ(-s * 1.185)
+          .translate(p.x, p.y, p.z),
+      ),
+    )
     // Continuous black upper reveal and weatherstrip behind the roof flange.
     for (const [id, start, end] of [['rails', -945, 1618]]) {
       for (const [m, low, high, dx] of [

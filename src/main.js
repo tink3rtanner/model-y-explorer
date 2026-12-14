@@ -535,7 +535,7 @@ function accent(m, preview) {
     high.color.lerp(new T.Color(0x227bff), preview ? 0.14 : 0.29)
     high.emissive.setHex(0x065aff)
     high.emissiveIntensity = preview ? 0.045 : 0.2
-    high.opacity = 1
+    high.opacity = m.name?.endsWith('glass') ? m.opacity : 1
     high.transparent = true
     high.forceSinglePass = true
     high.depthWrite = true

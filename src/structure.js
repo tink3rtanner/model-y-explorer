@@ -103,7 +103,7 @@ export function buildStructure({
     [0, 0, 1],
   )
   section('Roof bows', [0, 0.64, 0], 'These transverse supports bridge the two roof rails.', 'Fe')
-  cross(-0.218, 1.516, 0.628, 0.096)
+  cross(-0.218, 1.499, 0.628, 0.096)
   cross(0.337, 1.548, 0.598, 0.12)
   cross(1.246, 1.441, 0.57, 0.142)
   for (const s of sides) {

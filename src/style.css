@@ -1418,3 +1418,21 @@ body.studio {
     display: none;
   }
 }
+.evidence table {
+  width: 100%;
+  padding: 0 10px 10px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.evidence caption {
+  text-align: left;
+  padding: 0 13px 6px;
+  font-size: 11px;
+}
+.evidence :is(th, td):first-child {
+  text-align: left;
+}
+.evidence td {
+  padding: 3px 1px;
+  border-top: 1px solid #dce4ef;
+}

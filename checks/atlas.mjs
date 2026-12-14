@@ -35,6 +35,8 @@ try {
   const photos = [
     'exterior',
     'rear-view',
+    'bonnet',
+    'projectors',
     'exploded',
     'chassis',
     'interior',

@@ -48,9 +48,16 @@ run `npm run scan` to list pairs of assembled parts whose triangle surfaces cros
 
 the scan uses bounding boxes to skip separated parts, then triangle intersection tests on the assembled surfaces. it ignores coplanar contacts, tangencies and intersection segments under 0.05 mm. it cannot detect fully enclosed solids without crossing surfaces. internal meshes within one part, magnified detail views, suspension travel and animation paths are outside this check.
 
+### close-up checks
+
+- [skin checks](checks/skins.mjs) compare concealed meshes with the actual outer triangles. the bonnet reinforcement follows the sampled surface. checks require 1 mm clearance at sampled vertices and reject crossings. the hatch has an intentional opening.
+- [exterior checks](checks/exterior.mjs) cast rays through selected painted and glazed regions from five directions on a 4–5 mm grid. they can miss narrow defects between samples and outside those regions.
+- [optics checks](checks/optics.mjs) probe curved transparent faces, centring and cavity depth in both projector banks and check six camera apertures. the projector internals are a reconstruction. their layout and optical performance are unverified.
+- [part checks](checks/matches.mjs) measure the assembled meshes during the build. open design references to compare dimensions and hardware counts. nominal tyre diameters are calculated from tyre sizes. the wheel offsets follow the service table. matching these features does not establish fitment, casting shape or manufacturing tolerances.
+
 ## development
 
 run `npm ci` and `npm run build` to regenerate the html. `npm start` serves only the built page at http://127.0.0.1:4176. run `npx playwright install chromium` once, then `npm test` for the geometry and browser checks. set the environment variable `BROWSER` to use an existing chromium executable instead.
 
 
-run `npm run atlas` to render ten full-size studies and five labelled sheets into `dist/review/index.html`. the sheets fit each part separately. run `node preview.mjs console openConsole hood rearMotor` after building to capture the actual inspector in the same directory.
+run `npm run atlas` to render twelve full-size studies and five labelled sheets into `dist/review/index.html`. the sheets fit each part separately. run `node preview.mjs console openConsole hood rearMotor` after building to capture the actual inspector in the same directory.

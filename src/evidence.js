@@ -104,7 +104,13 @@ record(
   'FR-S13 FR-S14',
 )
 record(
-  'compressor lines',
+  'lines',
+  'Refrigerant lines',
+  'Routes and end fittings are schematic. The compressor is listed separately.',
+  'BD-S09',
+)
+record(
+  'compressor',
   '41 cm³ displacement',
   'The catalogue separates the compressor, blanket and bracket. No case dimensions are published.',
   'BD-S17 BD-S09',
@@ -234,13 +240,15 @@ record(
   'rotorfl rotorfr',
   'Ø355 × 25 mm',
   'New front friction ring. Thickness excludes the raised central hat.',
-  'PF-S02 PF-S11',
+  'PF-S02 PF-S11 PF-S34',
+  '1188611-00-A',
 )
 record(
   'rotorrl rotorrr',
   'Ø335 × 20 mm',
   'New rear friction ring. Thickness excludes the raised central hat.',
-  'PF-S02 PF-S11',
+  'PF-S02 PF-S11 PF-S35',
+  '1188631-00-A',
 )
 record(
   'calrl calrr',
@@ -284,7 +292,7 @@ record(
 )
 record(
   'rearSub',
-  'Rear cross brace',
+  'Cross brace only · subframe revision unknown',
   'A flat brace ties the aft bushing pair together. The bolt pattern follows the layout in the catalogue.',
   'RR-S04 RR-S15',
   '2188575-00-A',
@@ -303,7 +311,7 @@ record(
 )
 record(
   'controller',
-  'Hinged carrier',
+  'Hinge tray only · controller revision unknown',
   'The catalogue places the controller on a hinge tray in the ancillary bay. Position and contact pattern are estimates.',
   'PK-S07',
   '1101626-00-H',
@@ -559,6 +567,32 @@ record(
   'PF-S42',
 )
 
+record(
+  'frontGear rearGear',
+  'Output seal · generic catalogue',
+  'The seal has a 40 mm bore and 67 mm outer diameter. Lip shape and depth are estimated.',
+  'DU-S15 DU-S16',
+  '1108557-00-A',
+)
+for (const [side, front, rear] of [
+  ['l', '8008361-01-A', '8008311-01-A'],
+  ['r', '8008362-01-A', '8008312-01-A'],
+]) {
+  record(
+    'calf' + side,
+    'Sport · fitment unconfirmed',
+    'The catalogue lists a Sport casting. Its use on this trim is inferred.',
+    'PF-S34 PF-S14',
+    front,
+  )
+  record(
+    'calr' + side,
+    'Performance casting',
+    'The catalogue separates the caliper from its removable logo plate.',
+    'PF-S35',
+    rear,
+  )
+}
 export const partNumbers = (id) => (records.get(id) || []).map((r) => r.number).join(' ')
 export function evidence(p) {
   const rows = records.get(p.id)
@@ -577,8 +611,19 @@ export function evidence(p) {
         return '<a href="' + url.href + '" target="_blank" rel="noopener noreferrer">' + name + ' ↗</a>'
       })
       .join(' ')
+  const measures = MODEL_MEASUREMENTS[p.id] || []
+  const table = measures.length
+    ? '<table><caption>Mesh checks · dimensions in mm or counts</caption><thead><tr><th>Feature</th><th>Source</th><th>Model</th></tr></thead><tbody>' +
+      measures
+        .map((m) => '<tr><td>' + m.feature + '</td><td>' + m.nominal + '</td><td>' + m.actual + '</td></tr>')
+        .join('') +
+      '</tbody></table>'
+    : ''
   return (
-    '<details class="evidence"><summary>Design references</summary>' +
+    '<details class="evidence"><summary>Design references' +
+    (measures.length ? ' · ' + measures.length + ' checks' : '') +
+    '</summary>' +
+    table +
     rows
       .map(
         (r) =>
