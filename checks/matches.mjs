@@ -4,7 +4,7 @@ import { links } from './sources.mjs'
 
 // Count physical sites after material batching, not the strings in the
 // inspector. A washer, screw body and head can occupy one fastener site.
-function sites(meshes) {
+function sites(meshes, axis = 'x') {
   const found = []
   for (const { geometry } of meshes) {
     const ids = geometry.index.array,
@@ -34,7 +34,7 @@ function sites(meshes) {
     }
     for (const box of boxes.values()) {
       const c = box.getCenter(new Vector3())
-      if (!found.some((p) => Math.hypot(c.x - p.x, c.z - p.z) < 0.012)) found.push(c)
+      if (!found.some((p) => Math.hypot(c[axis] - p[axis], c.z - p.z) < 0.012)) found.push(c)
     }
   }
   return found
@@ -198,6 +198,17 @@ export function checkMatches(parts) {
     ['spoiler', 'Five tabs', 5, 'PF-S06'],
   ])
     expect(id, name, sites(section(id, name)).length, n, ref)
+  for (const id of ['seatL', 'seatR']) {
+    expect(id, 'Body bolts', sites(section(id, 'Mounting bolts')).length, 4, 'ST-S01')
+    expect(
+      id,
+      'Extension switch screws',
+      sites(section(id, 'Extension switch screws'), 'y').length,
+      2,
+      'ST-S02',
+    )
+    expect(id, 'Shield clips', sites(section(id, 'Upper shield clips'), 'y').length, 3, 'ST-S02')
+  }
   assert.equal(problems.length, 0, problems.join('\n'))
   return report
 }

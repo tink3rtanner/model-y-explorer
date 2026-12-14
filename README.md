@@ -10,6 +10,7 @@ select a part in the scene or search **parts**. use **see how they fit** for a s
 
 ## paths to try
 
+- **parts → sport seat** opens a 15-piece study. scrub the first third to move the thigh cushion and carriage together. **parts → rear seats** lowers the centre armrest and reveals two lined cupholders. the stroke, hinge geometry and passenger-side hardware are reconstructions.
 - **parts → console** opens the two bins. scrub through the first third to move the lid and armrest, then continue to separate all nine components.
 - **parts → motor → spin rotor** animates the rotor inside the stator at demonstration speed. explore the rotor to pull the conductors or magnets out of the slotted core.
 - **parts → search** accepts catalogue numbers such as `2188229`. expand **design references** for sources, variant differences and estimated features.
@@ -50,6 +51,7 @@ the scan uses bounding boxes to skip separated parts, then triangle intersection
 
 ### close-up checks
 
+- [seat checks](checks/seats.mjs) test rail contact, fastener clearance, cushion topology, perforation boundaries and extension travel. [console checks](checks/consoleTravel.mjs) sample 13 positions of the sliding cover and armrests against selected neighbours and probe the socket and cupholder recesses. these are sampled tests of the use positions, excluding subsequent exploded views.
 - [skin checks](checks/skins.mjs) compare concealed meshes with the actual outer triangles. the bonnet reinforcement follows the sampled surface. checks require 1 mm clearance at sampled vertices and reject crossings. the hatch has an intentional opening.
 - [exterior checks](checks/exterior.mjs) cast rays through selected painted and glazed regions from five directions on a 4–5 mm grid. they can miss narrow defects between samples and outside those regions.
 - [optics checks](checks/optics.mjs) probe curved transparent faces, centring and cavity depth in both projector banks and check six camera apertures. the projector internals are a reconstruction. their layout and optical performance are unverified.
@@ -60,4 +62,4 @@ the scan uses bounding boxes to skip separated parts, then triangle intersection
 run `npm ci` and `npm run build` to regenerate the html. `npm start` serves only the built page at http://127.0.0.1:4176. run `npx playwright install chromium` once, then `npm test` for the geometry and browser checks. set the environment variable `BROWSER` to use an existing chromium executable instead.
 
 
-run `npm run atlas` to render twelve full-size studies and five labelled sheets into `dist/review/index.html`. the sheets fit each part separately. run `node preview.mjs console openConsole hood rearMotor` after building to capture the actual inspector in the same directory.
+run `npm run atlas` to render seventeen full-size studies and five labelled sheets into `dist/review/index.html`. the sheets fit each part separately. run `node preview.mjs console openConsole hood rearMotor` after building to capture the actual inspector in the same directory.

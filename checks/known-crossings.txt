@@ -23,7 +23,6 @@ bar bumper
 bar fenderl
 bar fenderr
 bar hood
-bench frame
 bottle thermal
 brace frame
 bumper fenderl
@@ -107,8 +106,6 @@ frame rgr
 frame rlDoorl
 frame rlDoorr
 frame roof
-frame seatL
-frame seatR
 frame silll
 frame sillr
 frame springfl

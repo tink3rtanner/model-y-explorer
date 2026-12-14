@@ -7,6 +7,12 @@ export const links = Object.fromEntries(
 import { sources } from '../src/references.js'
 for (const key of ['surface', 'storage', 'charging']) links[key] = sources[key][1]
 
+// Supplemental service pages beyond the original research branch.
+links['ST-S01'] =
+  'https://service.tesla.com/docs/ModelY/ServiceManual/2025/en-us/GUID-3F9833FE-DE38-440F-866F-761B76F5924C.html'
+links['ST-S02'] =
+  'https://service.tesla.com/docs/ModelY/ServiceManual/2025/en-us/GUID-A419C971-3658-4377-8E02-88D270328490.html'
+
 // Tie handed and variant-dependent records to the specific catalogue
 // claim, including its sources. Do not accept an unrelated valid SKU.
 import assert from 'node:assert/strict'

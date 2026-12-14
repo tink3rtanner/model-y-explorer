@@ -1,3 +1,4 @@
+import { sectionModel } from '../src/sections.js'
 import * as T from 'three'
 import { buildCar, parts } from '../src/car.js'
 import { positionOnPath } from '../src/travel.js'
@@ -50,6 +51,11 @@ window.ready = buildCar().then(() => {
     renderer.clear()
     const whole = ['bonnet', 'exterior', 'rear-view', 'exploded'].includes(name)
     const angle = {
+      'rear-console': [-0.55, 0.94, -1],
+      'front-console': [0.54, 1.3, -0.58],
+      ports: [0.32, 0.03, 1],
+      seat: [-0.76, 0.42, -1],
+      controls: [-1, 0.19, -0.28],
       projectors: [-0.21, 0.32, -1],
       bonnet: [-0.24, 0.52, -1],
       exterior: [-0.86, 0.226, -0.77],
@@ -65,6 +71,11 @@ window.ready = buildCar().then(() => {
     }[name]
     const dir = new T.Vector3(...angle).normalize()
     const select = {
+      'rear-console': (p) => p.id === 'bench',
+      'front-console': (p) => p.id === 'console',
+      ports: (p) => p.id === 'console',
+      seat: (p) => p.id === 'seatL',
+      controls: (p) => p.id === 'seatL',
       projectors: (p) => p.id === 'lampr',
       chassis: (p) => p.cat >= 3,
       interior: (p) => p.cat === 2 && !['mirror', 'cargo', 'frunk'].includes(p.id),
@@ -88,8 +99,23 @@ window.ready = buildCar().then(() => {
     for (const m of parts.get('lampr').group.children)
       m.visible = name !== 'projectors' || m.userData.section?.name === 'Projector study'
     const [target, span] = frameFor(subset, dir, { width: 1700, height: 900 }, 1080)
-    if (name === 'projectors') target.set(0.741, 0.624, -2.148)
-    if (name === 'bonnet') target.set(-0.315, 1.058, -1.367)
+    let study
+    const crop = {
+      'front-console': [0, 0.7, -0.215, 0.68],
+      'rear-console': [0, 0.852, 0.65, 0.52],
+      ports: [0, 0.519, 0.26, 0.137],
+      controls: [-0.66, 0.56, -0.177, 0.405],
+      projectors: [0.741, 0.624, -2.148, 0.086],
+      bonnet: [-0.315, 1.058, -1.367, 0.345],
+    }[name]
+    if (crop) target.fromArray(crop)
+    if (name.endsWith('-console')) {
+      const [part] = subset.values()
+      study = sectionModel({ part, parts })
+      study.arrange(0.33)
+      scene.remove(part.group)
+      scene.add(study.root)
+    }
     const onGround = whole && name !== 'exploded' && name !== 'bonnet'
     floor.forEach((m, i) => {
       m.visible = onGround
@@ -114,12 +140,13 @@ window.ready = buildCar().then(() => {
       .copy(target)
       .addScaledVector(dir, onGround ? (1.17 * span) / (2 * Math.tan((19 * Math.PI) / 360)) : 15)
     if (onGround) cam.setViewOffset(1920, 1080, -78, 16, 1920, 1080)
-    if (!onGround) cam.zoom = name === 'projectors' ? 1 / 0.086 : name === 'bonnet' ? 1 / 0.345 : 1 / span
+    if (!onGround) cam.zoom = 1 / (crop?.[3] ?? span)
     cam.lookAt(target)
     cam.updateProjectionMatrix()
     focus(target, span, dir.y)
     renderer.shadowMap.needsUpdate = true
     renderer.render(scene, cam)
+    study?.dispose()
   }
   return { count: rows.length, size: 30 }
 })

@@ -1,3 +1,4 @@
+import { rearPivot, stowAngle } from './console.js'
 import { studyReferences } from './references.js'
 import { inspectionAngle } from './inspection.js'
 import * as T from 'three'
@@ -5,6 +6,9 @@ const vec = (...v) => new T.Vector3(...v)
 export const hasSections = (p) => p?.group.children.some((m) => m.userData.section)
 export function sectionModel({ part, parts }) {
   const consoleStudy = part.id === 'console'
+  const rearStudy = part.id === 'bench'
+  const seatStudy = /^seat[LR]$/.test(part.id)
+  const moving = consoleStudy || seatStudy || rearStudy
   const door = /^[fr]lDoor/.test(part.id)
   const left = part.id.endsWith('l') ? -1 : 1
   const front = part.id.startsWith('f')
@@ -96,13 +100,17 @@ export function sectionModel({ part, parts }) {
             ? 'Seat'
             : part.name.split(' & ')[0],
     meta: items.size + ' components',
-    text: consoleStudy
-      ? 'The first third of the slider opens both compartments. Continue to separate the carrier, charging pads and rear controls. Shapes, hinges and display graphics are illustrative.'
-      : door
-        ? 'The guides, motor and panel follow Tesla’s left door photos. Hardware is enlarged and mirrored for the right side.'
-        : wheel
-          ? 'Select the tyre, cap, rim or any of the ten individual trim inserts.'
-          : 'Select a component to see its role in the assembly. The separation paths illustrate how these pieces relate.',
+    text: rearStudy
+      ? 'Lower the centre armrest with the first third of the slider to reveal the cupholders. Continue to separate the rear seats.'
+      : seatStudy
+        ? 'The first third of the slider extends the thigh support. Continue to separate the upholstery, switches, carriage and base. Travel and internal geometry are illustrative.'
+        : consoleStudy
+          ? 'The first third of the slider opens both compartments. Continue to separate the carrier, charging pads and rear controls. Shapes, hinges and display graphics are illustrative.'
+          : door
+            ? 'The guides, motor and panel follow Tesla’s left door photos. Hardware is enlarged and mirrored for the right side.'
+            : wheel
+              ? 'Select the tyre, cap, rim or any of the ten individual trim inserts.'
+              : 'Select a component to see its role in the assembly. The separation paths illustrate how these pieces relate.',
     refs: consoleStudy
       ? ['storage', 'charging', 'cupholders']
       : door
@@ -110,20 +118,23 @@ export function sectionModel({ part, parts }) {
         : wheel
           ? ['wheels']
           : studyReferences(part),
-    spread: consoleStudy ? 0.32 : 0.83,
+    spread: moving ? 0.32 : 0.83,
     arrange(t) {
       for (const p of items.values()) {
-        const split = consoleStudy ? T.MathUtils.smoothstep(t, 0.33, 1) : t
+        const split = moving ? T.MathUtils.smoothstep(t, 0.33, 1) : t
         p.group.position.copy(p.delta).multiplyScalar(split)
-        if (!consoleStudy) continue
+        if (seatStudy && (p.name === 'Thigh extension' || p.name === 'Sliding carriage')) {
+          p.group.position.z -= 0.052 * T.MathUtils.smoothstep(t, 0, 0.33) * (1 - split)
+        }
+        if (!moving) continue
         const open = T.MathUtils.smoothstep(t, 0, 0.33) * (1 - split)
         if (p.name === 'Sliding cover') p.group.position.z -= 0.184 * open
-        if (p.name === 'Padded armrest') {
+        if (p.name === 'Padded armrest' || p.name === 'Folding centre armrest') {
           // The front edge lifts about the fixed rear hinge. Move each
           // child around that datum without mutating shared car geometry.
           for (const m of p.group.children) {
-            const pivot = vec(0, 0.74, 0.192)
-            m.rotation.x = open * 1.08
+            const pivot = rearStudy ? vec(...rearPivot) : vec(0, 0.747, 0.205)
+            m.rotation.x = open ? open * (rearStudy ? -stowAngle : 1.08) : 0
             m.position.copy(pivot).negate().applyQuaternion(m.quaternion).add(pivot)
           }
         }

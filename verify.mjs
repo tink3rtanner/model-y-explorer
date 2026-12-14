@@ -1,3 +1,5 @@
+import { checkSeats, checkExtension } from './checks/seats.mjs'
+import { checkConsoleTravel, checkRearConsole, checkSockets } from './checks/consoleTravel.mjs'
 import { checkOptics } from './checks/optics.mjs'
 import { checkMatches } from './checks/matches.mjs'
 import { checkExterior } from './checks/exterior.mjs'
@@ -16,6 +18,8 @@ for (const [id, { box, group }] of parts) {
   assert.ok(box.min.toArray().every(Number.isFinite) && box.max.toArray().every(Number.isFinite))
 }
 console.log(parts.size, 'assemblies checked')
+checkSeats(parts)
+checkSockets(parts)
 checkOptics(parts)
 checkSkins(parts)
 checkExterior(parts)
@@ -83,6 +87,8 @@ function verifyStudy(config) {
   if (seen.has(key)) return
   seen.add(key)
   const model = buildDetail(config)
+  if (config.type === 'sections' && config.part.id === 'bench') checkRearConsole(model)
+  if (config.type === 'sections' && /^seat[LR]$/.test(config.part.id)) checkExtension(model)
   levels++
   const children = []
   for (const p of model.items.values()) {
@@ -150,6 +156,8 @@ positionOnPath(battery, 0.44)
 const nested = []
 function mount(config, source, parent, spread) {
   const model = buildDetail(config)
+  if (config.type === 'sections' && config.part.id === 'bench') checkRearConsole(model)
+  if (config.type === 'sections' && /^seat[LR]$/.test(config.part.id)) checkExtension(model)
   locate(model, source, parent)
   model.arrange(spread)
   nested.push(model)
@@ -273,6 +281,7 @@ for (const [id, name, n] of [
   )
 }
 const consoleStudy = buildDetail(detailFor('console', parts))
+checkConsoleTravel(consoleStudy)
 const armrest = [...consoleStudy.items.values()].find((item) => item.name === 'Padded armrest')
 consoleStudy.arrange(0.33)
 assert(armrest.group.children[0].rotation.x > 1)

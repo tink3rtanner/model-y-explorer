@@ -1,3 +1,4 @@
+import { drilledPlate, mountingStations } from './seatHardware.js'
 import { patch, profile } from './surfaces.js'
 import * as T from 'three'
 // Reconstructed body-in-white. Sections are in metres, in vehicle coordinates.
@@ -59,12 +60,12 @@ export function buildStructure({
     'The two transverse members carry the front seat mounting points.',
     'Fe',
   )
-  for (const z of [-0.437, 0.141]) {
+  for (const station of mountingStations) {
+    const z = station * 0.001
     box(steel, 0, 0.353, z, 1.58, 0.022, 0.158)
     box(primer, 0, 0.392, z, 1.567, 0.078, 0.116, 0.021)
-    for (const x of [-0.63, -0.19, 0.19, 0.63]) {
-      box(edge, x, 0.431, z, 0.098, 0.018, 0.122)
-      bolt(x, 0.44, z)
+    for (const x of [-0.608, -0.184, 0.184, 0.608]) {
+      add(drilledPlate(98, 122, 9, [0]).scale(0.001, 0.001, 0.001).translate(x, 0.44, z), edge)
     }
     for (let j = -4; j <= 4; j++) box(steel, j * 0.135, 0.431, z, 0.077, 0.002, 0.022, 0.001)
   }

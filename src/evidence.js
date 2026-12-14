@@ -507,15 +507,40 @@ record(
   'surface',
 )
 record(
+  'seatL seatR',
+  'Seat mounting feet',
+  'The service table specifies four body bolts for the driver. The passenger side uses the same layout here. The hole positions are estimates.',
+  'ST-S01',
+  '1458818-00-A',
+)
+record(
+  'seatL seatR',
+  'Thigh support',
+  'The Performance catalogue separates the extender from the cushion frame. The guide and actuator geometry is illustrative.',
+  'BD-S17 PF-S48',
+  '2121811-00-C',
+)
+for (const [id, number] of [
+  ['seatL', '2042243-00-C'],
+  ['seatR', '2042244-00-C'],
+])
+  record(
+    id,
+    'Extension control',
+    'The driver procedure identifies two switch screws and three upper shield clips. The passenger hardware is mirrored by inference.',
+    'ST-S02 BD-S17',
+    number,
+  )
+record(
   'bench',
   'Five-seat layout',
-  'The second row is modelled as a three-place bench. Cushion profiles and restraint routing are estimated.',
-  'BD-S16',
+  'The rear centre console folds out of the seatback with two cup recesses. Pivot position and restraint routing are estimated.',
+  'BD-S16 storage',
 )
 record(
   'console',
   'Storage and charging',
-  'The sliding cover, lift-up armrest and dual charging positions follow the owner manual. Display graphics and compartment dimensions are illustrative.',
+  'The front bin has a low voltage outlet. One USB-C port sits inside the rear bin and two below the vents. Connector shapes and positions are illustrative.',
   'storage charging',
 )
 record(

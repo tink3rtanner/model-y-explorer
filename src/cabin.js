@@ -1,6 +1,8 @@
+import { upholstery, topstitch, VentedTrim, limitPerforations } from './upholstery.js'
+import { seatTracks, seatControls } from './seatHardware.js'
 import { instruments, steering } from './instruments.js'
 import { screenGlass } from './screens.js'
-import { centreConsole } from './console.js'
+import { centreConsole, rearConsole } from './console.js'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
@@ -27,11 +29,12 @@ function textile(carbon = false) {
   map.minFilter = T.LinearMipmapLinearFilter
   map.magFilter = T.LinearFilter
   map.needsUpdate = true
-  return finish(carbon ? 0x363940 : 0x393c43, carbon ? 0.44 : 0.015, carbon ? 0.24 : 0.59, {
+  const material = finish(carbon ? 0x363940 : 0x393c43, carbon ? 0.44 : 0.015, carbon ? 0.24 : 0.59, {
     map,
     bumpMap: map,
     bumpScale: 0.0004,
   })
+  return carbon ? material : new VentedTrim().copy(material)
 }
 function planar(geo, axis, period) {
   const p = geo.attributes.position,
@@ -103,24 +106,18 @@ export function cabin(parts) {
   // Sweep an upholstered superellipse through sections measured along the
   // backrest or squab. Rounded closing stations give a sewn return at each end.
   function pad(m, x, rows, horizontal = false, welt = false) {
-    const shape = profile(rows),
-      start = rows[0][0],
-      end = rows.at(-1)[0]
-    const power = (t) => Math.sign(t) * Math.abs(t) ** 0.61
-    function point(u, v) {
-      const z = start + v * (end - start),
-        [a, b, c, d] = shape(z)
-      const lateral = x + a + b * power(Math.cos(u * tau))
-      const depth = c + d * power(Math.sin(u * tau))
-      return horizontal ? [lateral, depth, z] : [lateral, z, depth]
+    const { geometry: g, point } = upholstery(x, rows, horizontal)
+    if (m.map) {
+      planar(g, horizontal ? 'z' : 'y', 4.7)
+      limitPerforations(g, horizontal)
     }
-    const g = patch(72, 54, point)
-    if (m.map) planar(g, horizontal ? 'z' : 'y', 4.7)
     put(m, g)
     if (welt)
       for (const u of horizontal ? [0.111, 0.389] : [0.607, 0.893]) {
-        const pts = Array.from({ length: 31 }, (_, i) => point(u, 0.067 + (0.868 * i) / 30))
-        line(seam, 1.19, pts, 40)
+        const pts = Array.from({ length: 61 }, (_, i) => point(u, 0.04 + (0.92 * i) / 60))
+        line(polymer, 1.15, pts, 80)
+        put(seam, topstitch(point, u + 0.007))
+        put(seam, topstitch(point, u - 0.007))
       }
   }
   function head(x, y, z, w, tilt) {
@@ -144,29 +141,23 @@ export function cabin(parts) {
   for (const side of sides) {
     const x = side * 396
     part(side < 0 ? 'seatL' : 'seatR')
-    section('Slide rails', [0, -246, 0], 'Two tracks carry the seat on the floor crossmembers.', 'Fe')
-    for (const s of sides) {
-      const a = x + s * 212
-      box(frame, a, 451, -141, 42, 21, 677, 4)
-      box(black, a, 463, -141, 14, 4, 625, 1)
-      box(polymer, a, 478, -138, 35, 26, 490)
-      for (const z of [-437, 141]) rod(alloy, 9, [a, 455, z], [a, 469, z], 6)
-    }
+    seatTracks({ x, section, put, box, rod, frame, black, polymer, alloy })
     section(
       'Power base',
       [0, -90, 0],
       'The lift links span the tracks and cushion pan. The side switches adjust the seat.',
     )
-    box(polymer, x, 546, -190, 498, 72, 440, 29)
+    // Leave a well ahead of the pan for the actuator and slide guides.
+    box(polymer, x, 553, -149, 478, 54, 347, 21)
+    for (const s of sides) box(frame, x + s * 174, 545, -363, 36, 37, 119, 6)
     for (const s of sides) {
       for (const k of [-300, 9]) rod(frame, 17, [x + s * 208, 484, k], [x + s * 208, 552, k + 73])
-      box(polymer, x + s * 244, 564, -162, 44, 92, 466, 20)
+      if (s !== side) box(polymer, x + s * 244, 564, -162, 44, 92, 466, 20)
     }
-    box(frame, x + side * 269, 560, -247, 11, 19, 76, 6)
-    box(frame, x + side * 269, 574, -179, 12, 52, 18, 5, 0.29)
     rod(black, 18, [x - side * 263, 519, 52], [x - side * 275, 688, -44])
     box(polymer, x - side * 273, 680, -48, 37, 61, 56, 7, 0.38)
     box(red, x - side * 273, 708, -36, 27, 8, 33, 2, 0.38)
+    seatControls({ side, x, section, put, box, rod, line, frame, black, polymer, alloy, piano })
     section(
       'Seat cushion',
       [0, 45, -105],
@@ -214,10 +205,10 @@ export function cabin(parts) {
       [
         [-567, 0, 0, 627, 0],
         [-556, 0, 138, 627, 42],
-        [-523, 0, 159, 630, 65],
-        [-470, 0, 153, 633, 64],
-        [-439, 0, 138, 630, 50],
-        [-428, 0, 0, 630, 0],
+        [-523, 0, 141, 630, 65],
+        [-470, 0, 139, 633, 64],
+        [-455, 0, 127, 630, 50],
+        [-445, 0, 0, 630, 0],
       ],
       true,
       true,
@@ -290,7 +281,22 @@ export function cabin(parts) {
     [0, -184, -86],
     'A common base spans the second row above the power electronics bay.',
   )
-  box(polymer, 0, 571, 716, 1278, 153, 507, 57)
+  // Tuck the pan inboard of the two rising cheeks of the rear casting.
+  pad(
+    polymer,
+    0,
+    [
+      [464, 0, 0, 570, 0],
+      [487, 0, 577, 570, 65],
+      [555, 0, 638, 570, 75],
+      [787, 0, 631, 570, 75],
+      [850, 0, 590, 576, 68],
+      [883, 0, 535, 580, 61],
+      [898, 0, 409, 590, 55],
+      [916, 0, 0, 599, 0],
+    ],
+    true,
+  )
   for (const s of [-1, 0, 1]) {
     const x = s * 445
     pad(
@@ -301,7 +307,8 @@ export function cabin(parts) {
         [444, 0, 185, 675, 70],
         [523, 0, 219, 677, 81],
         [808, 0, 217, 648, 64],
-        [945, 0, 193, 660, 45],
+        [899, 0, 203, 667, 45],
+        [940, 0, 183, 675, 33],
         [969, 0, 0, 668, 0],
       ],
       true,
@@ -310,33 +317,44 @@ export function cabin(parts) {
   }
   for (const s of [-1, 0, 1]) {
     const x = s * 445,
-      w = s === 0 ? 203 : 222
+      w = s === 0 ? 203 : 207
     section(
       ['Left seatback', 'Centre seatback', 'Right seatback'][s + 1],
       [s * 179, 94, s ? 30 : 264],
       'The split seatbacks sit behind the shared lower cushion.',
     )
-    pad(
-      leather,
-      x,
-      [
-        [638, 0, 0, 899, 0],
-        [696, 0, w, 900, 87],
-        [1011, 0, w, 1018, 82],
-        [1175, 0, w - 7, 1088, 75],
-        [1210, 0, w - 37, 1109, 52],
-        [1218, 0, 0, 1111, 0],
-      ],
-      false,
-      true,
-    )
-    pad(perforated, x, [
-      [697, 0, 0, 844, 0],
-      [769, 0, w - 71, 834, 50],
-      [982, 0, w - 63, 917, 57],
-      [1120, 0, w - 58, 983, 49],
-      [1174, 0, 0, 1037, 0],
-    ])
+    if (!s) {
+      // Recess the central backing between two padded hinge cheeks.
+      box(polymer, 0, 968, 1013, 352, 446, 76, 27, 0.349)
+      for (const sign of sides) {
+        box(leather, sign * 194, 946, 913, 65, 482, 145, 24, 0.349)
+        // Recessed returns bridge the shadow gap behind each split.
+        box(polymer, sign * 225, 944, 986, 92, 469, 33, 15, 0.349)
+      }
+    } else {
+      pad(
+        leather,
+        x,
+        [
+          [638, 0, 0, 899, 0],
+          [696, 0, w, 900, 87],
+          [934, 0, w, 986, 80],
+          [1050, -s * 17, w - 17, 1031, 79],
+          [1175, -s * 23, w - 25, 1088, 75],
+          [1210, -s * 29, w - 45, 1109, 52],
+          [1218, 0, 0, 1111, 0],
+        ],
+        false,
+        true,
+      )
+      pad(perforated, x, [
+        [697, 0, 0, 844, 0],
+        [769, 0, w - 71, 834, 50],
+        [982, 0, w - 63, 917, 57],
+        [1120, 0, w - 58, 983, 49],
+        [1174, 0, 0, 1037, 0],
+      ])
+    }
     section(
       ['Left head restraint', 'Centre head restraint', 'Right head restraint'][s + 1],
       [s * 185, 345, 86],
@@ -384,28 +402,9 @@ export function cabin(parts) {
   section(
     'Folding centre armrest',
     [0, 57, -343],
-    'The centre backrest folds down as a shared armrest. A pull loop sits above the leading edge.',
+    'The console folds down from the centre seatback to expose two lined cupholders. The hinge location and recess depths are estimated.',
   )
-  pad(
-    leather,
-    0,
-    [
-      [747, 0, 0, 797, 0],
-      [776, 0, 133, 798, 24],
-      [843, 0, 151, 822, 36],
-      [1049, 0, 146, 904, 33],
-      [1108, 0, 129, 935, 21],
-      [1118, 0, 0, 952, 0],
-    ],
-    false,
-    true,
-  )
-  line(black, 5, [
-    [-22, 1119, 934],
-    [-19, 1134, 914],
-    [18, 1134, 914],
-    [22, 1119, 934],
-  ])
+  rearConsole({ put, leather, polymer, frame, black, seam })
   part('dash')
   const tools = {
     section,
