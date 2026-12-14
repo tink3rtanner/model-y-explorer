@@ -6,7 +6,8 @@
     "scan": "node checks/scan.mjs",
     "test": "node verify.mjs && node test.mjs",
     "build": "node build.mjs",
-    "start": "node serve.mjs"
+    "start": "node serve.mjs",
+    "atlas": "node checks/atlas.mjs"
   },
   "type": "module",
   "dependencies": {

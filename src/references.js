@@ -1,6 +1,18 @@
-const service = (id) =>
-  'https://service.tesla.com/docs/ModelY/ServiceManual/2025/en-us/GUID-' + id + '.html'
+const service = (id) => 'https://service.tesla.com/docs/ModelY/ServiceManual/2025/en-us/GUID-' + id + '.html'
 export const sources = {
+  surface: [
+    'Source mesh',
+    'https://sketchfab.com/3d-models/2026-tesla-model-y-performance-8a0bc252f9da4015a02a7bd99efd4847',
+  ],
+  storage: [
+    'Console storage',
+    'https://www.tesla.com/ownersmanual/modely/en_us/GUID-9132FB9A-EB20-4C5A-91B8-9FC754CB813D.html',
+  ],
+  charging: [
+    'Charging & USB',
+    'https://www.tesla.com/ownersmanual/modely/en_us/GUID-A1DF67DE-94B4-4859-98B4-B0A5D342FAB3.html',
+  ],
+  cupholders: ['Cupholder assembly', service('94291F4E-1222-4C04-A6DE-BD0BCD883FCB')],
   cabin: ['Performance design', 'https://www.tesla.com/en_gb/blog/introducing-new-model-y-performance'],
   Cu: ['Copper crystal', 'https://webelements.com/copper/crystal_structure.html'],
   Al: ['Aluminium crystal', 'https://webelements.com/aluminium/crystal_structure.html'],
@@ -33,10 +45,10 @@ export const sources = {
       frontDoor: ['Front window regulator', '3CE068E7-FC1E-423F-BEB2-28672DEF4E9A'],
       rearDoor: ['Rear window regulator', 'C59053F3-0E0B-4F6B-BDF2-121050DDC23A'],
       speaker: ['Front speaker', 'DE263888-BB55-422F-90AE-DEF656F839E1'],
-      beam:['Front bumper beam','A875F7A8-B7EF-4971-A31B-1E16F6FAA05E'],
-      rearBeam:['Rear bumper beam','7795D444-AC9C-4F57-A80F-C7BE9FE7304D'],
-      valance: ['Front valance','4EFCA66A-5248-48D4-A82D-9F8F6F6CD981'],
-      diffuser: ['Rear diffuser','966AE132-9853-46EE-B3C6-9586BEFAB50C'],
+      beam: ['Front bumper beam', 'A875F7A8-B7EF-4971-A31B-1E16F6FAA05E'],
+      rearBeam: ['Rear bumper beam', '7795D444-AC9C-4F57-A80F-C7BE9FE7304D'],
+      valance: ['Front valance', '4EFCA66A-5248-48D4-A82D-9F8F6F6CD981'],
+      diffuser: ['Rear diffuser', '966AE132-9853-46EE-B3C6-9586BEFAB50C'],
       frontShield: ['Front aero shield', '1FF2298A-36EA-482F-9DD7-AA78B48F7753'],
       rearShield: ['Rear aero shield', '6818D8D7-8A2E-4CA4-BA81-C2CA742CA5D5'],
       pack: ['AWD battery', '0D709989-B5D5-4CAC-ACCD-B6A1450394E0'],
@@ -70,6 +82,12 @@ export function reference(keys) {
   )
 }
 export function partSource(p) {
+  const refs = studyReferences(p)
+  return refs.length ? reference(refs) : ''
+}
+export function studyReferences(p) {
+  if (p.id === 'console') return ['storage', 'charging', 'cupholders']
+  if (p.cat === 6 && !sources[p.id]) return ['pack']
   const key =
     p.cat === 2 || ['bar', 'tail', 'rear', 'bumper', 'hatch', 'spoiler'].includes(p.id)
       ? 'cabin'
@@ -94,5 +112,5 @@ export function partSource(p) {
                         : p.cat === 7
                           ? 'thermal'
                           : null
-  return key ? reference([key]) : ''
+  return key ? [key] : []
 }

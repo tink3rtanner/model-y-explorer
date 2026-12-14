@@ -55,7 +55,8 @@ const paint = new T.MeshPhysicalMaterial({
 })
 const glass = std(0x142538, 0.18, 0.12, { transparent: true, opacity: 0.85, forceSinglePass: true })
 const roof = std(0x101926, 0.21, 0.14, { transparent: true, opacity: 0.946, forceSinglePass: true })
-const glossInsert=std(0x101116,.33,.168), trim = std(0x191c22, 0.28, 0.28),
+const glossInsert = std(0x101116, 0.33, 0.168),
+  trim = std(0x191c22, 0.28, 0.28),
   rubber = std(0x15171b, 0.04, 0.63),
   black = std(0x23262c, 0.13, 0.44)
 const red = std(0xd20813, 0.27, 0.27),
@@ -362,7 +363,9 @@ function catalogue() {
         loc + ' wheel',
         [k * 1.45, -0.185, z * 0.66],
         'The forged 21″ Arachnid 2.0 wheel seats on the hub over the brake disc. ' +
-          (f ? 'Front width 9.5″, offset 40 mm.' : 'Rear width 10.5″, service offset 48 mm. See the conflicting owner figure below.'),
+          (f
+            ? 'Front width 9.5″, offset 40 mm.'
+            : 'Rear width 10.5″, service offset 48 mm. See the conflicting owner figure below.'),
         'aero' + code + ' cap' + code + ' tyre' + code + ' hub' + code + ' rotor' + code,
       )
       part(
@@ -457,7 +460,7 @@ function identify(i, j, c) {
   if ([0, 4, 5].includes(n)) return ['rotor' + code, n === 0 ? alu : trim]
   if (n === 2 || n === 3) return null
   if (n === 7) return null // Raised cap detail is rebuilt in tyres.js
-  if (n === 6) return [(j >= 2 ? 'aero' : 'cap') + code, j>=2?glossInsert:trim]
+  if (n === 6) return [(j >= 2 ? 'aero' : 'cap') + code, j >= 2 ? glossInsert : trim]
   return ['rim' + code, n === 1 ? rim : trim]
 }
 export async function buildCar() {
@@ -483,8 +486,12 @@ export async function buildCar() {
         const front = tmp.z < 0,
           disc = i >= 54 && [0, 4, 5].includes((i - 54) % 8)
         // Tyre section changes the rolling radius, never the 21-inch wheel.
-        const forged = i >= 54 && [1,6,7].includes((i-54)%8)
-        const r = forged ? 0.726 / 0.736 : disc ? (front ? 0.355 : 0.335) / 0.375 : (front ? 0.712 : 0.726) / 0.736
+        const forged = i >= 54 && [1, 6, 7].includes((i - 54) % 8)
+        const r = forged
+          ? 0.726 / 0.736
+          : disc
+            ? (front ? 0.355 : 0.335) / 0.375
+            : (front ? 0.712 : 0.726) / 0.736
         tmp.z = (tmp.z - (front ? -1.481 : 1.423)) * r + (front ? -1.503 : 1.387)
         tmp.y = (tmp.y + 0.352) * r + (front ? 0.356 : 0.363)
         const axis = tmp.x < 0 ? -0.859 : 0.863
@@ -577,9 +584,9 @@ export async function buildCar() {
         levels ? refine(blank, levels, i >= 54 ? 0.35 : mat === paint ? 0.68 : 0.81, curve) : geo,
         mat,
       )
-      if(id.startsWith('aero')){
-        mesh.userData.insert=j<12?'Large':'Small'
-        mesh.geometry=insertClips(mesh.geometry,j<12,id.slice(-2))
+      if (id.startsWith('aero')) {
+        mesh.userData.insert = j < 12 ? 'Large' : 'Small'
+        mesh.geometry = insertClips(mesh.geometry, j < 12, id.slice(-2))
       }
       parts.get(id).group.add(mesh)
     }

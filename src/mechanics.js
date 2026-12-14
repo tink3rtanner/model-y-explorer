@@ -1,3 +1,4 @@
+import { turned } from './turned.js'
 import { underbody } from './underbody.js'
 import { doorHardware } from './doors.js'
 import { buildThermal } from './thermal.js'
@@ -143,6 +144,43 @@ export function mechanics(part, parts) {
     sectionInfo = null
     current = parts.get(id).group
   }
+  // PF-S05/06. Locate the four threaded fixings and five clips along
+  // the return of the scanned lip. Do not apply the carbon map to hardware.
+  attach('spoiler')
+  for (const m of current.children)
+    m.userData.section = {
+      name: 'Carbon lip',
+      delta: [0, 0.11, 0],
+      description: 'The carbon fibre lip follows the upper contour of the liftgate.',
+    }
+  section(
+    'Four bolts',
+    [0, -0.11, 0],
+    'The four threaded attachment points sit between locating tabs. Spacing is approximate.',
+  )
+  for (const sign of both)
+    for (const [x, y, z] of [
+      [0.105, 1.196, 2.325],
+      [0.41, 1.19, 2.28],
+    ]) {
+      rod(rubber, [sign * x, y + 0.003, z], [sign * x, y - 0.004, z], 0.011)
+      rod(bright, [sign * x, y, z], [sign * x, y - 0.022, z], 0.004)
+      rod(steel, [sign * x, y - 0.014, z], [sign * x, y - 0.019, z], 0.007, 0.007, 6)
+    }
+  section(
+    'Five tabs',
+    [0, -0.05, 0.08],
+    'The tabs locate the spoiler against the panel. Hook profiles are illustrative.',
+  )
+  for (const [x, y, z] of [
+    [0, 1.196, 2.326],
+    [0.2, 1.196, 2.323],
+    [0.51, 1.185, 2.231],
+  ])
+    for (const sign of x ? both : [1]) {
+      box(dark, x * sign, y - 0.005, z, 0.017, 0.018, 0.006, 0.002)
+      box(rubber, x * sign, y - 0.013, z + 0.002, 0.017, 0.005, 0.01, 0.001)
+    }
   buildStructure({
     section,
     component,
@@ -177,12 +215,15 @@ export function mechanics(part, parts) {
   box(rubber, 0, 0.295, 0.786, 1.191, 0.021, 0.485)
   for (const s of both) {
     // PK-C12: three cabin-side pairs. Photo-derived stations, not drill coordinates.
-    for (const z of [-.87,-.24,.45]) {
-      const x = s * .493
-      rod(dark,[x,.289,z],[x,.295,z],.029)
-      rod(bright,[x,.295,z],[x,.298,z],.021)
-      rod(steel,[x,.298,z],[x,.308,z],.012,.011,6)
+    for (const z of [-0.87, -0.24, 0.45]) {
+      const x = s * 0.493
+      rod(dark, [x, 0.289, z], [x, 0.295, z], 0.029)
+      rod(bright, [x, 0.295, z], [x, 0.298, z], 0.021)
+      rod(steel, [x, 0.298, z], [x, 0.308, z], 0.012, 0.011, 6)
     }
+    // PK-C14, approximate front corner bracket stations.
+    box(steel, s * 0.536, 0.293, -1.056, 0.128, 0.009, 0.109, 0.004)
+    for (const i of both) for (const j of both) bolt(s * 0.536 + i * 0.041, 0.297, -1.056 + j * 0.034)
     box(dark, s * 0.737, 0.218, -0.067, 0.066, 0.08, 2.106)
     box(steel, s * 0.733, 0.259, -0.067, 0.039, 0.004, 2.076)
     box(dark, s * 0.285, 0.342, 0.61, 0.556, 0.101, 0.04)
@@ -246,8 +287,7 @@ export function mechanics(part, parts) {
   )
   for (const s of both) {
     box(alloy, s * 0.234, 0.412, 0.793, 0.289, 0.058, 0.323, 0.028)
-    for (const z of [0.685, 0.89])
-      rod(bright, [s * 0.172, 0.437, z], [s * 0.172, 0.452, z], 0.039, 0.024, 24)
+    for (const z of [0.685, 0.89]) rod(bright, [s * 0.172, 0.437, z], [s * 0.172, 0.452, z], 0.039, 0.024, 24)
     for (let j = 0; j < 4; j++) bolt((j * 0.124 + 0.066) * s, 0.414, 0.617)
     for (let j = 0; j < 3; j++) bolt((j * 0.137 + 0.063) * s, 0.414, 0.965)
     for (const z of [0.685, 0.861]) bolt(s * 0.506, 0.414, z)
@@ -266,13 +306,78 @@ export function mechanics(part, parts) {
     'The onboard charger converts AC into DC for the pack. A DC converter also supplies the car’s low-voltage network. The assembly fits under the stamped ancillary bay cover.',
     'pack cover controller cables port',
   )
-  box(alloy, 0.087, 0.342, 0.791, 0.572, 0.081, 0.317, 0.024)
-  for (let i = -9; i <= 9; i++) box(steel, 0.087 + i * 0.027, 0.383, 0.79, 0.009, 0.011, 0.27, 0.003)
-  box(orange, 0.087, 0.349, 0.959, 0.115, 0.051, 0.037)
-  for (const s of both) {
-    for (let j = 0; j < 4; j++) bolt(0.087 + s * 0.272, 0.382, 0.67 + j * 0.082)
-    rod(dark, [0.087 + s * 0.147, 0.34, 0.643], [0.087 + s * 0.147, 0.34, 0.59], 0.021)
+  // Open shrouds with a recessed pin bed. Contacts are illustrative.
+  function header(x, y, z, w, m, n) {
+    box(m, x, y, z + 0.018, w, 0.037, 0.017, 0.004)
+    for (const sign of both) {
+      box(m, x, y + sign * 0.016, z, w, 0.005, 0.03, 0.002)
+      box(m, x + sign * (w / 2 - 0.003), y, z, 0.006, 0.032, 0.03, 0.002)
+    }
+    box(rubber, x, y, z + 0.009, w - 0.01, 0.028, 0.004, 0.001)
+    for (let i = 0; i < n; i++)
+      for (const side of both) {
+        const px = x + ((i - (n - 1) / 2) * (w - 0.014)) / n
+        rod(bright, [px, y + side * 0.006, z + 0.009], [px, y + side * 0.006, z - 0.009], 0.0016, 0.0014, 6)
+      }
+    box(dark, x, y + 0.019, z, 0.016, 0.006, 0.014, 0.001)
   }
+  section(
+    'Converter housing',
+    [0, -0.11, 0],
+    'Three mounting points secure the converter. Their positions and the connector pin patterns are illustrative.',
+    'Al',
+  )
+  box(alloy, 0.087, 0.337, 0.791, 0.572, 0.071, 0.317, 0.024)
+  for (const [x, z] of [
+    [-0.181, 0.668],
+    [-0.181, 0.916],
+    [0.354, 0.79],
+  ]) {
+    rod(alloy, [x, 0.313, z], [x, 0.383, z], 0.02)
+    bolt(x, 0.383, z)
+  }
+  for (const x of [-0.06, 0.234]) {
+    rod(steel, [x, 0.34, 0.657], [x, 0.34, 0.63], 0.024)
+    add(
+      turned(
+        'z',
+        [x, 0.34, 0],
+        [
+          [0.59, 0.014],
+          [0.63, 0.014],
+          [0.63, 0.02],
+          [0.601, 0.018],
+          [0.598, 0.021],
+          [0.59, 0.019],
+        ],
+      ),
+      bright,
+    )
+  }
+  section(
+    'Finned lid',
+    [0, 0.129, 0],
+    'Parallel ribs increase surface area and stiffen the upper plate.',
+    'Al',
+  )
+  box(rubber, 0.087, 0.371, 0.791, 0.564, 0.005, 0.312, 0.002)
+  box(alloy, 0.087, 0.378, 0.791, 0.566, 0.011, 0.312, 0.005)
+  for (let i = -9; i <= 9; i++)
+    box(alloy, 0.087 + i * 0.027, 0.385, 0.79, 0.009, 0.011, 0.27 - 0.006 * Math.abs(i), 0.003)
+  for (const sign of both)
+    for (let i = 0; i < 5; i++) bolt(0.087 + (sign * 0.246 * i) / 4, 0.383, 0.791 + sign * 0.142)
+  section(
+    'Electrical interfaces',
+    [0, 0.035, 0.167],
+    'AC, DC, low-voltage and logic connections are shown schematically.',
+  )
+  for (const [x, w, m, n] of [
+    [-0.128, 0.077, dark, 8],
+    [0.004, 0.129, orange, 3],
+    [0.153, 0.084, orange, 2],
+    [0.282, 0.067, dark, 6],
+  ])
+    header(x, 0.344, 0.942, w, m, n)
   component(
     'controller',
     6,
@@ -281,37 +386,81 @@ export function mechanics(part, parts) {
     'The controller monitors pack conditions and coordinates the contactors that connect the battery to the rest of the vehicle. It shares the ancillary bay with the charger.',
     'cover pack pcs',
   )
-  box(dark, -0.382, 0.339, 0.791, 0.298, 0.064, 0.286)
-  box(alloy, -0.382, 0.375, 0.791, 0.267, 0.015, 0.267)
-  for (let j = 0; j < 3; j++) {
-    box(steel, -0.276 - 0.084 * j, 0.388, 0.69, 0.069, 0.034, 0.051)
-    box(rubber, -0.276 - 0.084 * j, 0.391, 0.667, 0.056, 0.023, 0.014)
+  section('Carrier', [0, -0.095, 0], 'Ribs brace the base of the controller against its mounting flange.')
+  box(dark, -0.382, 0.337, 0.791, 0.298, 0.06, 0.286, 0.018)
+  for (const sign of both)
+    for (let i = 0; i < 9; i++)
+      box(steel, -0.382 + sign * 0.149, 0.341, 0.673 + i * 0.029, 0.009, 0.051, 0.008, 0.003)
+  for (let i = 0; i < 5; i++) {
+    const x = -0.5 + i * 0.048
+    rod(steel, [x, 0.344, 0.933], [x + 0.036, 0.344, 0.933], 0.009)
+    rod(bright, [x + 0.036, 0.344, 0.933], [x + 0.048, 0.344, 0.933], 0.005)
   }
+  section(
+    'Sealed cover',
+    [0, 0.115, 0],
+    'A perimeter gasket sits between the housing and the raised cover.',
+    'Al',
+  )
+  box(rubber, -0.382, 0.368, 0.791, 0.3, 0.006, 0.285, 0.003)
+  box(alloy, -0.382, 0.374, 0.791, 0.298, 0.01, 0.285, 0.005)
+  box(alloy, -0.382, 0.381, 0.82, 0.258, 0.019, 0.178, 0.009)
+  for (const sign of both) for (let j = 0; j < 4; j++) bolt(-0.382 + sign * 0.136, 0.379, 0.663 + j * 0.084)
+  for (let i = -4; i <= 4; i++)
+    box(steel, -0.382 + 0.024 * i, 0.391, 0.819, 0.006, 0.006, 0.15 - 0.012 * Math.abs(i), 0.002)
+  section(
+    'Harness headers',
+    [0, 0.055, -0.117],
+    'Keyed shrouds protect the recessed pins. The contact layout is illustrative.',
+  )
+  for (let j = -1; j <= 1; j++) header(-0.382 - 0.084 * j, 0.395, 0.682, 0.072, steel, 8)
   component(
     'coolant',
     7,
     'Battery coolant pipes',
     [-0.184, -0.997, -0.085],
-    'Two coolant lines run alongside the battery. They connect the pack cooling circuit to the front thermal system. The pipe bends and clamp positions are approximate.',
+    'The battery and drive circuits connect at the four pack corners. The short hose runs show the interfaces. Internal channels and the rest of the plumbing are omitted.',
     'pack thermal radiator',
   )
-  for (const s of both) {
-    for (const j of [0, 1]) {
-      const x = 0.712 * s,
-        y = 0.265 + j * 0.026
-      pipe(
-        rubber,
-        0.012,
-        [s * 0.346, 0.226, -1.164],
-        [s * 0.671, 0.232, -1.136],
-        [x, y, -1.02],
-        [x, y, 0.804],
-        [s * 0.681, y, 0.998],
-        [s * 0.551, 0.295, 1.037],
+  // PK-C20 describes corner assignments, not continuous exposed sill pipes.
+  for (const side of both)
+    for (const end of both) {
+      const front = end < 0,
+        z = front ? -1.14 : 1.012
+      const routes = front
+        ? side < 0
+          ? 'Battery return and manifold supply.'
+          : 'Inverter inlet and powertrain supply.'
+        : side < 0
+          ? 'Left hose and rear inverter inlet.'
+          : 'Outlet to the rear return.'
+      section(
+        (front ? 'Front ' : 'Rear ') + (side < 0 ? 'left' : 'right'),
+        [side * 0.18, 0, end * 0.18],
+        routes + ' Bends and couplings are estimated.',
       )
-      for (const z of [-0.906, -0.283, 0.357, 0.926]) box(steel, x, y, z, 0.032, 0.031, 0.021, 0.004)
+      for (let i = 0; i < (!front && side > 0 ? 1 : 2); i++) {
+        const x = side * (0.618 + i * 0.041),
+          y = 0.253 - i * 0.033
+        rod(steel, [x, y, z - end * 0.018], [x, y, z + end * 0.016], 0.019)
+        for (const t of [0.006, 0.021]) rod(bright, [x, y, z + t * end], [x, y, z + (t + 0.005) * end], 0.017)
+        rod(dark, [x, y, z], [x, y, z + 0.034 * end], 0.015)
+        pipe(
+          rubber,
+          0.012,
+          [x, y, z + 0.029 * end],
+          [x, y, z + 0.069 * end],
+          [x - side * 0.04, y + 0.025, z + 0.099 * end],
+          [x - side * 0.105, y + 0.045, z + 0.1 * end],
+        )
+        rod(
+          steel,
+          [x - side * 0.091, y + 0.041, z + 0.1 * end],
+          [x - side * 0.106, y + 0.045, z + 0.1 * end],
+          0.016,
+        )
+      }
     }
-  }
   component(
     'ski',
     6,
@@ -322,10 +471,12 @@ export function mechanics(part, parts) {
   )
   box(dark, 0, 0.156, -0.054, 0.178, 0.01, 2.084, 0.005)
   for (const s of both) box(steel, s * 0.077, 0.158, -0.054, 0.011, 0.013, 2.059, 0.004)
+  for (const sign of both)
+    for (const dx of [0.036, 0.058]) box(steel, sign * dx, 0.151, -0.054, 0.009, 0.006, 2.04, 0.003)
   for (let j = 0; j < 4; j++) {
-    const z = -.93 + j * .58
-    rod(steel, [0, 0.155, z], [0, 0.153, z], 0.023)
-    rod(bright, [0, 0.153, z], [0, 0.151, z], 0.009, 0.009, 6)
+    const z = -0.93 + j * 0.58
+    rod(steel, [0, 0.152, z], [0, 0.148, z], 0.023)
+    rod(bright, [0, 0.148, z], [0, 0.142, z], 0.009, 0.009, 6)
   }
   component(
     'cables',
@@ -337,6 +488,9 @@ export function mechanics(part, parts) {
   )
   for (let j = 0; j < 2; j++) {
     const x = -0.29 - j * 0.05
+    section('Front pair', [0, 0, -0.22], 'Insulating boots support each cable at the front pack interface.')
+    for (let i = 0; i < 5; i++)
+      rod(i === 0 ? steel : dark, [x, 0.21, -1.133 - i * 0.012], [x, 0.21, -1.14 - i * 0.012], 0.018)
     pipe(
       orange,
       0.014,
@@ -346,6 +500,13 @@ export function mechanics(part, parts) {
       [-0.395, 0.37 + j * 0.036, -1.237],
       [-0.364, 0.406 + j * 0.028, -1.239],
     )
+    section(
+      'Rear pair',
+      [0, 0, 0.22],
+      'The rear conductors route over the ancillary bay to the rear drive unit.',
+    )
+    box(orange, j * 0.038, 0.37, 0.988, 0.038, 0.044, 0.051, 0.007)
+    rod(dark, [j * 0.038, 0.37, 0.983], [j * 0.038, 0.37, 0.953], 0.017)
     pipe(
       orange,
       0.016,
@@ -364,8 +525,44 @@ export function mechanics(part, parts) {
     'The North American charge inlet sits behind the left rear lamp door. The charging busbar links it to the high-voltage pack.',
     'cornerl pcs pack',
   )
-  box(dark, -0.722, 1.03, 1.942, 0.09, 0.113, 0.148, 0.03)
+  section(
+    'Inlet housing',
+    [-0.13, 0, 0],
+    'The left rear quarter carries the inlet behind the hinged charge door.',
+  )
+  box(dark, -0.712, 1.03, 1.942, 0.09, 0.113, 0.133, 0.03)
   rod(rubber, [-0.73, 1.03, 1.942], [-0.777, 1.03, 1.942], 0.055, 0.055, 32)
+  add(
+    turned(
+      'x',
+      [0, 1.03, 1.942],
+      [
+        [-0.776, 0.047],
+        [-0.79, 0.047],
+        [-0.79, 0.051],
+        [-0.786, 0.055],
+        [-0.776, 0.055],
+      ],
+    ),
+    steel,
+  )
+  for (const sign of both)
+    for (const k of both)
+      rod(
+        bright,
+        [-0.762, 1.03 + sign * 0.036, 1.942 + k * 0.054],
+        [-0.771, 1.03 + sign * 0.036, 1.942 + k * 0.054],
+        0.005,
+        0.005,
+        6,
+      )
+  for (const gs of batch.values()) for (const g of gs) g.translate(0.009, 0, 0)
+  section(
+    'Contact carrier',
+    [-0.35, 0, 0],
+    'Two large and three smaller contacts illustrate the North American interface. Dimensions are approximate.',
+  )
+  rod(dark, [-0.777, 1.03, 1.942], [-0.78, 1.03, 1.942], 0.046)
   for (const [oy, oz, r] of [
     [0.016, 0.022, 0.014],
     [0.016, -0.022, 0.014],
@@ -373,17 +570,45 @@ export function mechanics(part, parts) {
     [-0.023, 0.022, 0.006],
     [-0.023, -0.022, 0.006],
   ]) {
-    rod(steel, [-0.777, 1.03 + oy, 1.942 + oz], [-0.783, 1.03 + oy, 1.942 + oz], r)
-    rod(rubber, [-0.783, 1.03 + oy, 1.942 + oz], [-0.784, 1.03 + oy, 1.942 + oz], r * 0.72)
+    const center = [0, 1.03 + oy, 1.942 + oz]
+    add(
+      turned('x', center, [
+        [-0.779, 0.68 * r],
+        [-0.789, 0.68 * r],
+        [-0.79, 0.82 * r],
+        [-0.789, r],
+        [-0.779, r],
+      ]),
+      rubber,
+    )
+    add(
+      turned('x', center, [
+        [-0.78, 0.48 * r],
+        [-0.787, 0.48 * r],
+        [-0.787, 0.68 * r],
+        [-0.78, 0.68 * r],
+      ]),
+      bright,
+    )
+  }
+  for (const gs of batch.values()) for (const g of gs) g.translate(0.009, 0, 0)
+  section(
+    'Insulated feed',
+    [0.14, -0.09, 0],
+    'The orange run indicates the path toward the pack. Cable bends and retainers are illustrative.',
+  )
+  for (let i = 0; i < 6; i++) {
+    const point = (t) => [-0.68 + 0.11 * t, 1.022 - 0.154 * t, 1.938 - 0.188 * t]
+    rod(i === 0 ? steel : dark, point(i * 0.05), point(i * 0.05 + 0.036), 0.029 - 0.001 * i)
   }
   pipe(
     orange,
     0.019,
     [-0.68, 1.022, 1.938],
     [-0.57, 0.868, 1.75],
-    [-0.53, 0.67, 1.283],
-    [-0.449, 0.42, 0.997],
-    [-0.209, 0.39, 0.936],
+    [-0.448, 0.67, 1.283],
+    [-0.359, 0.445, 1.041],
+    [-0.209, 0.421, 1.016],
   )
   component(
     'beam',
@@ -395,38 +620,56 @@ export function mechanics(part, parts) {
   )
   // FR-C01–06. Keep the lower member clear of the intake grille and
   // swing the ends back around the headlamp pockets.
-  section('Front crossmember',[0,0,0],'A closed section spans the ends of the two rails. The curvature is an estimate.')
-  const sweep=(height,z,bow)=>Array.from({length:37},(_,i)=>{
-    const u=i/18-1
-    return [.606*u,height,z+bow*u*u]
-  })
-  beam(alloy,sweep(.599,-2.167,.028),.069,.107)
-  for(const y of [.565,.632])beam(bright,sweep(y,-2.201,.028),.005,.008)
-  section('Foam absorber',[0,0,-.205],'The foam mounts ahead of the beam. Four retainers hold it against the front face.')
-  beam(dark,sweep(.599,-2.225,.029),.047,.092)
-  for(const x of [-.479,-.185,.185,.479]){
-    const z=-2.25+.029*(x/.606)**2
-    rod(rubber,[x,.599,z+.008],[x,.599,z-.003],.012)
-    rod(steel,[x,.599,z-.003],[x,.599,z-.005],.006)
+  section(
+    'Front crossmember',
+    [0, 0, 0],
+    'A closed section spans the ends of the two rails. The curvature is an estimate.',
+  )
+  const sweep = (height, z, bow) =>
+    Array.from({ length: 37 }, (_, i) => {
+      const u = i / 18 - 1
+      return [0.606 * u, height, z + bow * u * u]
+    })
+  beam(alloy, sweep(0.599, -2.167, 0.028), 0.069, 0.107)
+  for (const y of [0.565, 0.632]) beam(bright, sweep(y, -2.201, 0.028), 0.005, 0.008)
+  section(
+    'Foam absorber',
+    [0, 0, -0.205],
+    'The foam mounts ahead of the beam. Four retainers hold it against the front face.',
+  )
+  beam(dark, sweep(0.599, -2.225, 0.029), 0.047, 0.092)
+  for (const x of [-0.479, -0.185, 0.185, 0.479]) {
+    const z = -2.25 + 0.029 * (x / 0.606) ** 2
+    rod(rubber, [x, 0.599, z + 0.008], [x, 0.599, z - 0.003], 0.012)
+    rod(steel, [x, 0.599, z - 0.003], [x, 0.599, z - 0.005], 0.006)
   }
-  section('Lower energy absorber',[0,-.205,-.025],'The curved lower member runs beneath the bumper beam. Its end brackets flank the cooling stack.')
-  beam(steel,sweep(.297,-2.158,.028).slice(2,-2),.032,.041)
-  for(let j=-13;j<=13;j++)box(dark,.04*j,.276,-2.158+.028*(j/15.15)**2,.006,.013,.031,.002)
-  for(const s of both){
-    box(steel,s*.522,.417,-2.116,.053,.222,.062,.007)
-    box(alloy,s*.522,.529,-2.116,.082,.016,.071,.006)
-    bolt(s*.522,.518,-2.101)
+  section(
+    'Lower energy absorber',
+    [0, -0.205, -0.025],
+    'The curved lower member runs beneath the bumper beam. Its end brackets flank the cooling stack.',
+  )
+  beam(steel, sweep(0.277, -2.153, 0.088).slice(1, -1), 0.026, 0.025)
+  for (let j = -13; j <= 13; j++)
+    box(dark, 0.04 * j, 0.264, -2.153 + 0.088 * (j / 15.15) ** 2, 0.006, 0.01, 0.026, 0.002)
+  for (const s of both) {
+    box(steel, s * 0.563, 0.402, -2.075, 0.034, 0.254, 0.029, 0.007)
+    box(alloy, s * 0.542, 0.529, -2.098, 0.091, 0.016, 0.071, 0.006)
+    bolt(s * 0.522, 0.518, -2.101)
   }
-  section('Crush boxes',[0,0,.22],'Short box sections join the beam ends to the front rails. The transverse ribs and taper are schematic.')
-  for(const s of both){
-    box(steel,s*.51,.599,-2.042,.109,.104,.155,.012)
-    for(let i=0;i<3;i++)box(alloy,s*.51,.599,-2.1+i*.05,.116,.112,.011,.004)
-    box(alloy,s*.51,.599,-1.961,.132,.122,.014,.005)
-    for(const dir of both){
-      const x=s*.51+dir*.033
-      rod(steel,[x,.533,-2.128],[x,.664,-2.128],.006)
-      rod(bright,[x,.652,-2.128],[x,.656,-2.128],.015)
-      rod(steel,[x,.656,-2.128],[x,.665,-2.128],.009,.009,6)
+  section(
+    'Crush boxes',
+    [0, 0, 0.22],
+    'Short box sections join the beam ends to the front rails. The transverse ribs and taper are schematic.',
+  )
+  for (const s of both) {
+    box(steel, s * 0.51, 0.599, -2.042, 0.109, 0.104, 0.155, 0.012)
+    for (let i = 0; i < 3; i++) box(alloy, s * 0.51, 0.599, -2.1 + i * 0.05, 0.116, 0.112, 0.011, 0.004)
+    box(alloy, s * 0.51, 0.599, -1.961, 0.132, 0.122, 0.014, 0.005)
+    for (const dir of both) {
+      const x = s * 0.51 + dir * 0.033
+      rod(steel, [x, 0.533, -2.128], [x, 0.664, -2.128], 0.006)
+      rod(bright, [x, 0.652, -2.128], [x, 0.656, -2.128], 0.015)
+      rod(steel, [x, 0.656, -2.128], [x, 0.665, -2.128], 0.009, 0.009, 6)
     }
   }
   buildThermal({
@@ -463,17 +706,56 @@ export function mechanics(part, parts) {
     'The electrically assisted rack spans the front subframe. A tie rod at each end steers the corresponding front knuckle.',
     'wheel frontSub hubfl hubfr',
   )
+  section('Rack housing', [0, 0, 0], 'Two clamping collars locate the transverse housing on the subframe.')
   rod(alloy, [-0.485, 0.325, -1.683], [0.485, 0.325, -1.683], 0.034)
-  rod(steel, [-0.125, 0.393, -1.675], [0.174, 0.393, -1.675], 0.036)
   for (const s of both) {
-    rod(steel, [s * 0.49, 0.325, -1.683], [s * 0.765, 0.357, -1.626], 0.016)
-    for (let j = 0; j < 8; j++)
-      rod(
-        rubber,
-        [s * (0.43 + j * 0.016), 0.325, -1.683],
-        [s * (0.44 + j * 0.016), 0.325, -1.683],
-        0.046 - j * 0.002,
-      )
+    for (const x of [0.296, 0.374, 0.411])
+      rod(steel, [s * x, 0.325, -1.683], [s * (x + 0.013), 0.325, -1.683], 0.039)
+    box(alloy, s * 0.316, 0.325, -1.683, 0.057, 0.089, 0.083, 0.018)
+    for (const dx of [-0.018, 0.018]) bolt(s * 0.316 + dx, 0.369, -1.683)
+  }
+  section(
+    'Electric assist',
+    [0, 0.167, 0],
+    'The assist motor acts through a reduction stage beside the steering rack.',
+  )
+  rod(steel, [-0.125, 0.393, -1.675], [0.174, 0.393, -1.675], 0.036)
+  box(alloy, -0.127, 0.363, -1.67, 0.068, 0.138, 0.081, 0.028)
+  for (let i = 0; i < 9; i++) {
+    const t = (2 * Math.PI * i) / 9
+    const h = 0.393 + 0.036 * Math.cos(t),
+      z = -1.675 + 0.036 * Math.sin(t)
+    rod(alloy, [-0.095, h, z], [0.117, h, z], 0.003)
+  }
+  rod(alloy, [0.137, 0.393, -1.675], [0.167, 0.393, -1.675], 0.04, 0.038)
+  box(dark, 0.11, 0.404, -1.647, 0.045, 0.033, 0.042, 0.004)
+  for (const s of both) {
+    section(
+      (s < 0 ? 'Left' : 'Right') + ' tie rod',
+      [s * 0.21, 0, 0],
+      'A flexible boot covers the sliding joint. The outer ball stud joins the knuckle.',
+    )
+    rod(steel, [s * 0.474, 0.325, -1.683], [s * 0.765, 0.357, -1.626], 0.014)
+    rod(alloy, [s * 0.765, 0.338, -1.626], [s * 0.765, 0.373, -1.626], 0.024, 0.018)
+    const folds = [
+      [0.43, 0.024],
+      [0.43, 0.039],
+    ]
+    for (let i = 0; i < 8; i++) {
+      const x = 0.43 + 0.016 * i,
+        r = 0.046 - 0.002 * i
+      folds.push([x + 0.005, r], [x + 0.01, r], [x + 0.016, r - 0.009])
+    }
+    add(
+      turned(
+        'x',
+        [0, 0.325, -1.683],
+        [...folds, [0.558, 0.019]].map(([x, r]) => [s * x, r]),
+      ),
+      rubber,
+    )
+    rod(bright, [0.427 * s, 0.325, -1.683], [0.435 * s, 0.325, -1.683], 0.041)
+    rod(steel, [0.559 * s, 0.334, -1.667], [0.581 * s, 0.337, -1.662], 0.019, 0.019, 6)
   }
   for (const a of ['f', 'r']) {
     const f = a === 'f',
@@ -503,12 +785,27 @@ export function mechanics(part, parts) {
     }
     rod(alloy, [0.334, my, mz], [0.36, my, mz], r + 0.004, r - 0.023, 44)
     rod(steel, [0.36, my, mz], [0.372, my, mz], 0.046, 0.041, 32)
+    for (const [x, rad, mat] of [
+      [0.36, r - 0.027, alloy],
+      [0.363, 0.047, alloy],
+      [0.372, 0.034, bright],
+      [0.372, 0.026, dark],
+    ]) {
+      add(new T.TorusGeometry(rad, 0.0025, 10, 80).rotateY(Math.PI / 2).translate(x, my, mz), mat)
+    }
+    rod(bright, [0.37, my, mz], [0.374, my, mz], 0.021)
+    rod(steel, [0.374, my, mz], [0.378, my, mz], 0.013, 0.013, 6)
     rod(bright, [0.075, my, mz], [0.09, my, mz], 0.029)
     for (let j = 0; j < 12; j++) {
       const c = Math.cos((j * Math.PI) / 6),
         sn = Math.sin((j * Math.PI) / 6)
       rod(steel, [0.326, my + r * c, mz + r * sn], [0.352, my + r * c, mz + r * sn], 0.009, 0.009, 6)
-      rod(alloy, [0.357, my + 0.037 * c, mz + 0.037 * sn], [0.343, my + r * c, mz + r * sn], 0.005)
+      rod(
+        alloy,
+        [0.364, my + 0.037 * c, mz + 0.037 * sn],
+        [0.356, my + (r - 0.026) * c, mz + (r - 0.026) * sn],
+        0.005,
+      )
     }
     box(steel, 0.237, my + r, mz, 0.079, 0.046, 0.066)
     for (const s of both) rod(bright, [0.24, my + r, mz + s * 0.02], [0.34, my + r, mz + s * 0.02], 0.012)
@@ -527,10 +824,7 @@ export function mechanics(part, parts) {
     box(alloy, 0, y + 0.012, z - d * 0.095, 0.171, 0.224, 0.194, 0.033)
     for (const s of both) {
       for (const radius of [0.044, 0.082, 0.108, 0.125])
-        add(
-          new T.TorusGeometry(radius, 0.004, 6, 42).rotateY(Math.PI / 2).translate(0.094 * s, y, z),
-          alloy,
-        )
+        add(new T.TorusGeometry(radius, 0.004, 6, 42).rotateY(Math.PI / 2).translate(0.094 * s, y, z), alloy)
       for (let j = 0; j < 16; j++) {
         const c = Math.cos((j * Math.PI) / 8),
           sn = Math.sin((j * Math.PI) / 8)
@@ -557,13 +851,55 @@ export function mechanics(part, parts) {
     }
     // Scale about the inverter interface, then add the machined mating
     // shoulder separately. A linear transform preserves circular ribs.
-    for (const geometries of batch.values()) for (const g of geometries)
-      g.translate(.09,0,0).scale(.696,1,1).translate(-.09,0,0)
-    rod(alloy,[.035,my,mz],[.075,my,mz],r+.006,r,64)
-    for(let i=0;i<12;i++){
-      const angle=i*Math.PI/6
-      const dy=(r-.012)*Math.cos(angle),dz=(r-.012)*Math.sin(angle)
-      rod(steel,[.06,my+dy,mz+dz],[.075,my+dy,mz+dz],.008,.008,6)
+    for (const geometries of batch.values())
+      for (const g of geometries) g.translate(0.09, 0, 0).scale(0.696, 1, 1).translate(-0.09, 0, 0)
+    const axis = [0, my, mz]
+    add(
+      turned(
+        'x',
+        axis,
+        [
+          [0.033, 0.035],
+          [0.064, 0.035],
+          [0.064, r - 0.018],
+          [0.075, r - 0.016],
+          [0.075, r],
+          [0.035, r + 0.006],
+        ],
+        96,
+      ),
+      alloy,
+    )
+    add(
+      turned('x', axis, [
+        [0.036, 0.021],
+        [0.072, 0.021],
+        [0.072, 0.035],
+        [0.036, 0.035],
+      ]),
+      steel,
+    )
+    add(
+      turned('x', axis, [
+        [0.06, 0.016],
+        [0.073, 0.016],
+        [0.073, 0.023],
+        [0.06, 0.023],
+      ]),
+      bright,
+    )
+    rod(dark, [0.034, my, mz], [0.037, my, mz], 0.027)
+    for (let i = 0; i < 12; i++) {
+      const angle = (i * Math.PI) / 6
+      const dy = (r - 0.012) * Math.cos(angle),
+        dz = (r - 0.012) * Math.sin(angle)
+      rod(
+        alloy,
+        [0.067, my + 0.039 * Math.cos(angle), mz + 0.039 * Math.sin(angle)],
+        [0.067, my + dy, mz + dz],
+        0.0045,
+      )
+      rod(steel, [0.06, my + dy, mz + dz], [0.075, my + dy, mz + dz], 0.008, 0.008, 6)
     }
     component(
       key + 'Cooler',
@@ -573,15 +909,45 @@ export function mechanics(part, parts) {
       'A compact plate heat exchanger transfers heat from the drive unit oil to the coolant loop. The plates and piping show the principle of the stack.',
       key + 'Gear ' + key + 'Motor thermal',
     )
+    section('Base & feet', [0, -0.069, 0], 'Twin rails support the heat exchanger on the drive housing.')
     // Twin feet carry the plate stack above the differential casting.
-    for(const dz of [-.033,.033])box(alloy,.091,y+.073,z+dz,.095,.022,.021,.005)
+    for (const dz of [-0.033, 0.033]) box(alloy, 0.091, y + 0.073, z + dz, 0.095, 0.022, 0.021, 0.005)
     box(steel, 0.158, y + 0.079, z, 0.118, 0.024, 0.103)
+    section(
+      'Plate stack',
+      [0, 0.021, 0],
+      'Thin alternating passages transfer heat without mixing the fluids. Layer count is illustrative.',
+      'Al',
+    )
     for (let j = 0; j < 12; j++)
       box(j % 2 ? bright : alloy, 0.158, y + 0.094 + j * 0.0048, z, 0.109, 0.0037, 0.094, 0.002)
+    section('Couplings', [0, 0.114, 0], 'Rolled lips and sealing rings surround the two coolant connections.')
+    box(alloy, 0.158, y + 0.149, z, 0.11, 0.006, 0.095, 0.003)
     for (const s of both) {
-      const x = 0.158 + s * 0.029
-      rod(alloy, [x, y + 0.149, z], [x, y + 0.183, z], 0.014)
-      rod(dark, [x, y + 0.17, z], [x, y + 0.178, z], 0.016)
+      const x = 0.158 + s * 0.029,
+        portZ = z + (f ? 0 : s * 0.021)
+      add(
+        turned(
+          'y',
+          [x, y, portZ],
+          [
+            [0.15, 0.01],
+            [0.183, 0.01],
+            [0.183, 0.014],
+            [0.18, 0.016],
+            [0.178, 0.014],
+            [0.157, 0.014],
+            [0.154, 0.02],
+            [0.15, 0.02],
+          ],
+        ),
+        bright,
+      )
+      add(
+        new T.TorusGeometry(0.014, 0.002, 10, 48).rotateX(Math.PI / 2).translate(x, y + 0.175, portZ),
+        rubber,
+      )
+      bolt(0.158 + s * 0.044, y + 0.152, z - s * 0.036)
     }
     component(
       key + 'Inverter',
@@ -599,20 +965,35 @@ export function mechanics(part, parts) {
     )
     box(alloy, -0.193, my, mz, 0.205, 0.274, 0.191, 0.04)
     // DU-C12/13. The case flange is separate from the end cover.
-    section('Gearcase flange',[.224,0,0],f?'Twelve fasteners join the front inverter to the gearcase.':'Nine fasteners join the 4DU inverter to the gearcase. Positions are illustrative.','Al')
-    box(alloy,-.102,my,mz,.018,.281,.211,.009)
+    section(
+      'Gearcase flange',
+      [0.224, 0, 0],
+      f
+        ? 'Twelve fasteners join the front inverter to the gearcase.'
+        : 'Nine fasteners join the 4DU inverter to the gearcase. Positions are illustrative.',
+      'Al',
+    )
+    box(alloy, -0.102, my, mz, 0.018, 0.281, 0.211, 0.009)
     const count = f ? 12 : 9
-    for(let i=0;i<count;i++){
-      const a=i*2*Math.PI/count, c=Math.cos(a), b=Math.sin(a)
-      const y1=my+.132*Math.sign(c)*Math.sqrt(Math.abs(c)),z1=mz+.101*Math.sign(b)*Math.sqrt(Math.abs(b))
-      rod(alloy,[-.122,y1,z1],[-.093,y1,z1],.012)
-      rod(bright,[-.122,y1,z1],[-.125,y1,z1],.009)
-      rod(steel,[-.125,y1,z1],[-.132,y1,z1],.006,.006,6)
+    for (let i = 0; i < count; i++) {
+      const a = (i * 2 * Math.PI) / count,
+        c = Math.cos(a),
+        b = Math.sin(a)
+      const y1 = my + 0.132 * Math.sign(c) * Math.sqrt(Math.abs(c)),
+        z1 = mz + 0.101 * Math.sign(b) * Math.sqrt(Math.abs(b))
+      rod(alloy, [-0.122, y1, z1], [-0.093, y1, z1], 0.012)
+      rod(bright, [-0.122, y1, z1], [-0.125, y1, z1], 0.009)
+      rod(steel, [-0.125, y1, z1], [-0.132, y1, z1], 0.006, 0.006, 6)
     }
     section('End cover', [-0.169, 0, 0], 'The perimeter fasteners hold this plate to the housing.', 'Al')
     box(steel, -0.289, my, mz, 0.014, 0.288, 0.2, 0.007)
     box(alloy, -0.304, my, mz, 0.028, 0.28, 0.195, 0.014)
     box(alloy, -0.32, my, mz, 0.021, 0.249, 0.17, 0.01)
+    for (let i = -4; i <= 4; i++)
+      box(alloy, -0.331, my + 0.022 * i, mz - 0.015 * d, 0.008, 0.006, 0.103, 0.003)
+    for (const sign of both)
+      for (let i = -3; i <= 3; i++)
+        box(alloy, -0.202, my + 0.03 * i, mz + sign * 0.095, 0.146, 0.006, 0.01, 0.003)
     section(
       'Fasteners & ports',
       [-0.221, 0.098, 0],
@@ -658,7 +1039,14 @@ export function mechanics(part, parts) {
     for (const s of both) {
       // The drive mounts rise outboard of the shaft, leaving the bar
       // a clear path between the differential and the inboard joint.
-      pipe(steel,.029,[s*.435,.263,z+d*.14],[s*.421,.267,z],[s*.412,.349,z-d*.152],[s*.33,my,mz])
+      pipe(
+        steel,
+        0.029,
+        [s * 0.435, 0.263, z + d * 0.14],
+        [s * 0.421, 0.267, z],
+        [s * 0.412, 0.349, z - d * 0.152],
+        [s * 0.33, my, mz],
+      )
       rod(rubber, [s * 0.324, my, mz], [s * 0.298, my, mz], 0.044)
       rod(steel, [s * 0.106, 0.236, z - d * 0.285], [s * 0.072, y - 0.069, z - d * 0.166], 0.028)
       pipe(
@@ -687,13 +1075,13 @@ export function mechanics(part, parts) {
         bolt(x, 0.44, l)
       }
     }
-    if(!f){
+    if (!f) {
       // RR-C18/19. Below the aft pair of bushings, above the diffuser.
-      box(steel,0,.307,1.755,1.134,.014,.065,.006)
-      for(const s of both){
-        rod(steel,[s*.53,.31,1.755],[s*.53,.344,1.755],.039)
-        rod(bright,[s*.53,.297,1.755],[s*.53,.302,1.755],.021)
-        rod(dark,[s*.53,.286,1.755],[s*.53,.297,1.755],.012,.012,6)
+      box(steel, 0, 0.307, 1.755, 1.134, 0.014, 0.065, 0.006)
+      for (const s of both) {
+        rod(steel, [s * 0.53, 0.31, 1.755], [s * 0.53, 0.344, 1.755], 0.039)
+        rod(bright, [s * 0.53, 0.297, 1.755], [s * 0.53, 0.302, 1.755], 0.021)
+        rod(dark, [s * 0.53, 0.286, 1.755], [s * 0.53, 0.297, 1.755], 0.012, 0.012, 6)
       }
     }
     for (const s of both) {
@@ -715,37 +1103,61 @@ export function mechanics(part, parts) {
       )
       // Catalogue length is the bar alone. Splined stubs make up the
       // remaining reach to the differential and wheel bearings.
-      const start=f?.181:.166, radius=f?.0125:.014
-      rod(steel,[s*start,y,z],[s*.746,y,z],radius)
-      section('Splined stubs',[0,-.126,0],'Shaft ends engage the output seal and wheel bearing. Tooth count and engagement lengths are illustrative.','Fe')
-      for(const [lo,hi] of [[s<0?.1311:.0764,start],[.746,.808]]){
-        rod(steel,[s*lo,y,z],[s*hi,y,z],.018)
-        for(let j=0;j<24;j++){
-          const a=j*Math.PI/12, dy=.018*Math.sin(a), dz=.018*Math.cos(a)
-          rod(bright,[s*lo,y+dy,z+dz],[s*hi,y+dy,z+dz],.0013,.0013,6)
+      const start = f ? 0.181 : 0.166,
+        radius = f ? 0.0125 : 0.014
+      rod(steel, [s * start, y, z], [s * 0.746, y, z], radius)
+      section(
+        'Splined stubs',
+        [0, -0.126, 0],
+        'Shaft ends engage the output seal and wheel bearing. Tooth count and engagement lengths are illustrative.',
+        'Fe',
+      )
+      for (const [lo, hi] of [
+        [s < 0 ? 0.1311 : 0.0764, start],
+        [0.711, 0.868],
+      ]) {
+        rod(steel, [s * lo, y, z], [s * hi, y, z], 0.018)
+        for (let j = 0; j < 24; j++) {
+          const a = (j * Math.PI) / 12,
+            dy = 0.018 * Math.sin(a),
+            dz = 0.018 * Math.cos(a)
+          rod(bright, [s * lo, y + dy, z + dz], [s * hi, y + dy, z + dz], 0.0013, 0.0013, 6)
         }
       }
       for (const k of both) {
-        const x = k < 0 ? .263 : 0.739
+        const x = k < 0 ? 0.263 : 0.739
         section(
           (k < 0 ? 'Inboard' : 'Outboard') + ' joint',
           [s * k * 0.29, 0, 0],
           k < 0 ? 'The inner joint connects to the gearbox.' : 'The outer joint drives the wheel hub.',
           'Fe',
         )
-        rod(alloy, [s * (x - 0.053), y, z], [s * (x + 0.053), y, z], k<0?.047:.059)
+        if (k < 0) rod(alloy, [s * (x - 0.053), y, z], [s * (x + 0.053), y, z], 0.047)
+        else {
+          // The ball housing stops inboard. Only the splined stub enters the wheel bearing.
+          rod(alloy, [s * 0.684, y, z], [s * 0.7, y, z], 0.059)
+          rod(alloy, [s * 0.7, y, z], [s * 0.714, y, z], 0.059, 0.03)
+        }
         section(
           (k < 0 ? 'Inner' : 'Outer') + ' boot',
           [s * k * 0.153, 0, 0],
           'The flexible bellows keep grease inside the joint as it articulates.',
         )
-        for (let i = 0; i < 6; i++)
-          rod(
-            rubber,
-            [s * (x - k * (0.044 + i * 0.014)), y, z],
-            [s * (x - k * (0.054 + i * 0.014)), y, z],
-            (k<0?.049:.065) - i * (k<0?.004:.006),
-          )
+        const boot = (t, r) => [s * (x - k * t), r]
+        const outer = k < 0 ? 0.049 : 0.065
+        const folds = [boot(0.04, outer - 0.006), boot(0.04, outer)]
+        for (let i = 0; i < 6; i++) {
+          const t = 0.044 + 0.014 * i,
+            r = outer - (i * (outer - 0.027)) / 6
+          folds.push(boot(t, r), boot(t + 0.004, r), boot(t + 0.011, r - 0.011))
+        }
+        folds.push(boot(0.135, 0.021), boot(0.135, 0.015))
+        add(turned('x', [0, y, z], folds), rubber)
+        for (const [t, r] of [
+          [0.039, outer],
+          [0.128, 0.021],
+        ])
+          rod(bright, [boot(t)[0], y, z], [boot(t + 0.007)[0], y, z], r + 0.001)
       }
     }
   }

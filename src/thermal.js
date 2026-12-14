@@ -1,3 +1,5 @@
+import { turned } from './turned.js'
+import { patch } from './surfaces.js'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 export function buildThermal({
@@ -93,14 +95,14 @@ export function buildThermal({
     'frame frunk fan',
   )
   // FR-C16. The tub support is distinct from the thermal rail.
-  box(alloy,0,.523,-1.807,1.184,.042,.056,.007)
+  box(alloy, 0, 0.523, -1.807, 1.184, 0.042, 0.056, 0.007)
   for (const s of sides) {
-    box(steel,.578*s,.54,-1.807,.078,.016,.092,.004)
-    bolt(.578*s,.548,-1.807)
-    for(const x of [.19,.346]){
-      box(steel,s*x,.484,-1.807,.04,.059,.027,.006)
-      rod(rubber,[s*x,.445,-1.807],[s*x,.462,-1.807],.023)
-      bolt(s*x,.544,-1.807)
+    box(steel, 0.578 * s, 0.54, -1.807, 0.078, 0.016, 0.092, 0.004)
+    bolt(0.578 * s, 0.548, -1.807)
+    for (const x of [0.19, 0.346]) {
+      box(steel, s * x, 0.484, -1.807, 0.04, 0.059, 0.027, 0.006)
+      rod(rubber, [s * x, 0.445, -1.807], [s * x, 0.462, -1.807], 0.023)
+      bolt(s * x, 0.544, -1.807)
     }
   }
   component(
@@ -117,14 +119,23 @@ export function buildThermal({
     'A broad flat core spreads coolant across the incoming air stream.',
     'Al',
   )
-  box(steel, 0, 0.413, -2.019, 0.74, 0.421, 0.043)
+  // Leave open air passages between the flattened coolant tubes.
+  for (let j = 0; j < 18; j++) box(steel, 0, 0.211 + 0.02384 * j, -2.019, 0.74, 0.005, 0.043, 0.002)
   section(
     'Cooling fins',
     [0, 0.186, 0],
     'Thin metal fins increase the surface area for heat exchange. The spacing is enlarged.',
     'Al',
   )
-  for (let j = 0; j < 69; j++) box(alloy, 0, 0.211 + 0.00596 * j, -2.019, 0.737, 0.002, 0.052, 0)
+  for (let j = 0; j < 17; j++)
+    add(
+      patch(184, 1, (u, v) => [
+        (u - 0.5) * 0.737,
+        0.213 + j * 0.02384 + 0.02 * (Math.round(184 * u) % 2),
+        -2.045 + 0.052 * v,
+      ]),
+      alloy,
+    )
   for (const s of sides) {
     section(
       (s < 0 ? 'Left' : 'Right') + ' side tank',
@@ -146,12 +157,23 @@ export function buildThermal({
     'bumper radiator fan',
   )
   for (const s of sides) {
+    section(
+      'Inlet frame',
+      [0, 0, 0],
+      'The frame surrounds the louvres. Eight side clips and six tabs locate the module.',
+    )
+    for (const dy of [-1, 1]) rod(dark, [0, 0.412, -2.109], [s * 0.378, 0.412 + dy * 0.179, -2.109], 0.005)
     box(plastic, s * 0.388, 0.406, -2.083, 0.027, 0.423, 0.078)
     box(plastic, 0, 0.412 + s * 0.197, -2.094, 0.78, 0.025, 0.076)
     for (let j = 0; j < 4; j++) box(dark, s * 0.388, 0.24 + j * 0.111, -2.051, 0.052, 0.018, 0.052, 0.004)
     for (let i = 0; i < 3; i++) box(dark, 0.23 * s, 0.41 + i * 0.075, -2.119, 0.245, 0.007, 0.026)
     for (let i = 0; i < 3; i++) box(plastic, s * 0.076 + s * 0.121 * i, 0.595, -2.048, 0.023, 0.035, 0.044)
   }
+  section(
+    'Louvres',
+    [0, 0.14, 0],
+    'Pivoting blades regulate airflow through the stack. Their angle and count are illustrative.',
+  )
   for (let i = 0; i < 6; i++)
     add(
       new RoundedBoxGeometry(0.741, 0.014, 0.062, 1, 0.005)
@@ -159,6 +181,9 @@ export function buildThermal({
         .translate(0, 0.244 + i * 0.059, -2.078),
       plastic,
     )
+  section('Actuator', [0, -0.123, 0], 'A central actuator links the blade pivots.')
+  for (let i = 0; i < 6; i++)
+    rod(steel, [-0.03, 0.244 + i * 0.059, -2.104], [0.03, 0.244 + i * 0.059, -2.104], 0.008)
   box(dark, 0, 0.387, -2.102, 0.044, 0.34, 0.045)
   box(rubber, 0, 0.32, -2.119, 0.077, 0.09, 0.066)
   component(
@@ -210,8 +235,7 @@ export function buildThermal({
       box(steel, s * 0.381 - (s * w) / 2, y - 0.15 + i * 0.094, z, w, 0.006, 0.035, 0)
   }
   section('Motor support', [0, -0.104, 0], 'Six radial spokes support the motor at the centre of the fan.')
-  for (const r of [0.202, 0.081])
-    add(new T.TorusGeometry(r, 0.005, 16, 144).translate(x, y, z + 0.032), dark)
+  for (const r of [0.202, 0.081]) add(new T.TorusGeometry(r, 0.005, 16, 144).translate(x, y, z + 0.032), dark)
   for (const a of [0, 0.85, 2.29, Math.PI, 3.69, 5.76])
     rod(plastic, [x, y, z + 0.032], [x + 0.253 * Math.cos(a), y + 0.253 * Math.sin(a), z + 0.032], 0.006)
   section(
@@ -295,51 +319,100 @@ export function buildThermal({
     'The high-voltage compressor drives the heat pump’s refrigerant circuit. Its black acoustic cover sits alongside the supermanifold.',
     'thermal lines cables bottle',
   )
-  section('Acoustic blanket',[0,0,.24],'The wrap attenuates noise from the compressor. Its seams and bands are illustrative.')
-  rod(plastic, [-0.361, 0.673, -1.375], [-0.039, 0.673, -1.375], 0.113, 0.116, 40)
+  section(
+    'Acoustic blanket',
+    [0, 0, 0.24],
+    'The wrap attenuates noise from the compressor. Its seams and bands are illustrative.',
+  )
+  add(
+    turned(
+      'x',
+      [0, 0.673, -1.375],
+      [
+        [-0.361, 0.095],
+        [-0.351, 0.107],
+        [-0.046, 0.107],
+        [-0.039, 0.093],
+        [-0.039, 0.11],
+        [-0.047, 0.116],
+        [-0.351, 0.113],
+        [-0.361, 0.108],
+      ],
+      80,
+    ),
+    plastic,
+  )
+  box(steel, -0.201, 0.68, -1.489, 0.284, 0.014, 0.008, 0.004)
   for (const s of [-0.346, -0.278, -0.105, -0.057])
-    rod(rubber, [s, 0.673, -1.375], [s + 0.013, 0.673, -1.375], 0.119)
-  section('Electric compressor',[0,0,0],'The motor drives the refrigerant compressor inside the acoustic jacket. The 41 cc figure describes displacement, not shell volume.','Al')
-  rod(alloy,[-.35,.673,-1.375],[-.053,.673,-1.375],.101,.101,64)
-  for(const x of [-.34,-.265,-.12,-.07])
-    rod(bright,[x,.673,-1.375],[x+.009,.673,-1.375],.105)
-  for(let i=0;i<8;i++){
-    const y=.673+.083*Math.cos(i*Math.PI/4),z=-1.375+.083*Math.sin(i*Math.PI/4)
-    rod(steel,[-.359,y,z],[-.35,y,z],.007,.007,6)
+    add(
+      turned(
+        'x',
+        [s, 0.673, -1.375],
+        [
+          [0, 0.112],
+          [0.013, 0.112],
+          [0.013, 0.117],
+          [0.011, 0.119],
+          [0.002, 0.119],
+          [0, 0.117],
+        ],
+      ),
+      rubber,
+    )
+  section(
+    'Electric compressor',
+    [0, 0, 0],
+    'The motor drives the refrigerant compressor inside the acoustic jacket. The 41 cc figure describes displacement, not shell volume.',
+    'Al',
+  )
+  rod(alloy, [-0.35, 0.673, -1.375], [-0.053, 0.673, -1.375], 0.101, 0.101, 64)
+  for (const x of [-0.34, -0.265, -0.12, -0.07])
+    rod(bright, [x, 0.673, -1.375], [x + 0.009, 0.673, -1.375], 0.105)
+  for (let i = 0; i < 8; i++) {
+    const y = 0.673 + 0.083 * Math.cos((i * Math.PI) / 4),
+      z = -1.375 + 0.083 * Math.sin((i * Math.PI) / 4)
+    rod(steel, [-0.359, y, z], [-0.35, y, z], 0.007, 0.007, 6)
   }
-  section('Electrical connector',[0,-.16,-.08],'The orange connector supplies the electric drive.')
+  section('Electrical connector', [0, -0.16, -0.08], 'The orange connector supplies the electric drive.')
   box(orange, -0.293, 0.591, -1.443, 0.071, 0.048, 0.062)
-  component('lines',7,'Compressor lines & cable',[-.2,.68,-.49],
+  component(
+    'lines',
+    7,
+    'Compressor lines & cable',
+    [-0.2, 0.68, -0.49],
     'The insulated hose and metal line carry refrigerant. The orange high-voltage lead is routed separately. Bends and terminations are illustrative.',
-    'compressor thermal cables')
+    'compressor thermal cables',
+  )
   pipe(
     orange,
     0.012,
-    [-.293,.5667,-1.45],[-.293,.547,-1.45],
-    [-.26,.54,-1.473],
-    [-.13,.532,-1.471],
-    [-.031,.548,-1.446],
-    [-.023,.574,-1.339],
-    [-.023,.606,-1.261],
+    [-0.293, 0.5667, -1.45],
+    [-0.293, 0.547, -1.45],
+    [-0.26, 0.54, -1.473],
+    [-0.13, 0.532, -1.471],
+    [-0.031, 0.548, -1.446],
+    [-0.023, 0.574, -1.339],
+    [-0.023, 0.606, -1.261],
   )
   pipe(
     rubber,
     0.019,
-    [-.296,.811,-1.422],
-    [-.245,.813,-1.433],
-    [-.092,.815,-1.461],[.008,.81,-1.451],
-    [.015,.623,-1.469],
-    [.115,.554,-1.471],
-    [.299,.574,-1.437],
+    [-0.296, 0.811, -1.422],
+    [-0.245, 0.813, -1.433],
+    [-0.092, 0.815, -1.461],
+    [0.008, 0.81, -1.451],
+    [0.015, 0.623, -1.469],
+    [0.115, 0.554, -1.471],
+    [0.299, 0.574, -1.437],
   )
   pipe(
     bright,
     0.009,
-    [-.245,.787,-1.455],
-    [-.205,.794,-1.457],
-    [-.124,.779,-1.469],
-    [.031,.749,-1.473],
-    [.097,.719,-1.456],
+    [-0.245, 0.787, -1.455],
+    [-0.205, 0.794, -1.457],
+    [-0.124, 0.779, -1.469],
+    [0.031, 0.749, -1.473],
+    [0.097, 0.719, -1.456],
   )
   component(
     'bottle',
@@ -349,21 +422,127 @@ export function buildThermal({
     'The translucent expansion tank feeds the front coolant circuit. The cap sits behind the support bar at the top of the manifold.',
     'thermal coolant lv',
   )
-  const translucent = metal(0xc0dce9, 0.11, 0.42)
-  box(translucent, 0.129, 0.797, -1.177, 0.199, 0.118, 0.102, 0.021)
-  box(blue, 0.129, 0.751, -1.177, 0.196, 0.044, 0.1, 0.016)
-  rod(rubber, [0.177, 0.843, -1.186], [0.177, 0.883, -1.186], 0.029)
-  for (let j = 0; j < 3; j++)
-    rod(steel, [0.081 + j * 0.024, 0.829, -1.181], [0.081 + j * 0.024, 0.87, -1.181], 0.009)
+  section(
+    'Reservoir',
+    [0, -0.073, 0],
+    'Moulded halves meet at the raised flange. The blue band illustrates the fluid level.',
+  )
+  const resin = metal(0xd5dfd7, 0.04, 0.39)
+  const rows = [
+    [0.733, 0.066, 0.032],
+    [0.739, 0.083, 0.041],
+    [0.758, 0.094, 0.048],
+    [0.788, 0.098, 0.05],
+    [0.796, 0.099, 0.051],
+    [0.82, 0.094, 0.05],
+    [0.843, 0.082, 0.045],
+    [0.85, 0.067, 0.033],
+    [0.851, 0, 0],
+  ]
+  // Rounded rectangular stations narrow into the filler shoulder.
+  function skin(stations, mat) {
+    const shape = (t) => Math.sign(t) * Math.pow(Math.abs(t), 0.49)
+    add(
+      patch(80, stations.length - 1, (u, v) => {
+        const [y, w, d] = stations[Math.round(v * (stations.length - 1))]
+        return [
+          0.129 + w * shape(Math.cos(2 * Math.PI * u)),
+          y,
+          -1.177 + d * shape(Math.sin(2 * Math.PI * u)),
+        ]
+      }),
+      mat,
+    )
+  }
+  skin([[0.733, 0, 0], ...rows.slice(0, 4)], blue)
+  skin(rows.slice(3), resin)
+  skin(
+    [
+      [0.79, 0.097, 0.05],
+      [0.791, 0.103, 0.054],
+      [0.795, 0.103, 0.054],
+      [0.797, 0.097, 0.05],
+    ],
+    resin,
+  )
+  for (let i = 0; i < 5; i++)
+    box(resin, 0.147, 0.762 + 0.006 * i, -1.226, 0.016 + (i % 2 ? 0 : 0.01), 0.0018, 0.006, 0.0008)
+  for (const x of [0.066, 0.092, 0.118]) {
+    rod(resin, [x, 0.834, -1.181], [x, 0.852, -1.181], 0.014, 0.011)
+    add(
+      turned(
+        'y',
+        [x, 0, -1.181],
+        [
+          [0.851, 0.006],
+          [0.872, 0.006],
+          [0.872, 0.008],
+          [0.869, 0.01],
+          [0.867, 0.009],
+          [0.851, 0.009],
+        ],
+      ),
+      steel,
+    )
+  }
+  section('Filler neck', [0, 0.044, 0], 'A raised collar locates the cap above the shoulder.')
+  const neck = [0.177, 0, -1.186]
+  add(
+    turned('y', neck, [
+      [0.841, 0.018],
+      [0.868, 0.018],
+      [0.868, 0.022],
+      [0.863, 0.022],
+      [0.86, 0.025],
+      [0.855, 0.025],
+      [0.848, 0.03],
+      [0.841, 0.03],
+    ]),
+    resin,
+  )
+  section(
+    'Pressure cap',
+    [0, 0.116, 0],
+    'The outer grip surrounds a sealing ring. Internal valve geometry is omitted.',
+  )
+  rod(rubber, [0.177, 0.859, -1.186], [0.177, 0.882, -1.186], 0.029, 0.027)
+  for (let i = 0; i < 32; i++) {
+    const x = 0.177 + 0.028 * Math.cos((i * Math.PI) / 16),
+      z = -1.186 + 0.028 * Math.sin((i * Math.PI) / 16)
+    rod(dark, [x, 0.86, z], [x, 0.881, z], 0.002, 0.0016, 6)
+  }
+  add(new T.TorusGeometry(0.02, 0.0015, 8, 48).rotateX(Math.PI / 2).translate(0.177, 0.882, -1.186), steel)
   component(
     'lv',
     6,
     'Low-voltage battery',
     [-0.274, 0.796, -0.149],
-    'A compact lithium-ion battery powers the low-voltage network. The five-seat specification is 15.5 V and 6.9 Ah. Its case sits next to the coolant reservoir.',
+    'A compact lithium-ion battery powers the low-voltage network. Service documents list 16 V and 14.4 V versions. The exact variant is unknown. Its case sits next to the coolant reservoir.',
     'pcs bottle filter',
   )
+  section(
+    'Ribbed case',
+    [0, -0.102, 0],
+    'The low-voltage module sits in a separate enclosure from the traction cells.',
+  )
+  for (let i = 0; i < 10; i++)
+    for (const side of sides)
+      box(steel, -0.197 + i * 0.018, 0.766, -1.174 + side * 0.073, 0.005, 0.104, 0.006, 0.002)
   box(dark, -0.114, 0.764, -1.174, 0.206, 0.132, 0.146, 0.012)
+  section(
+    'Lid & terminals',
+    [0, 0.05, 0],
+    'The insulated positive connection and return terminal sit on top of the case.',
+  )
+  box(rubber, -0.114, 0.823, -1.174, 0.214, 0.007, 0.156, 0.003)
+  box(dark, -0.073, 0.839, -1.183, 0.082, 0.006, 0.104, 0.003)
+  for (let i = 0; i < 6; i++) box(steel, -0.073, 0.843, -1.222 + i * 0.009, 0.07, 0.003, 0.004, 0.001)
+  for (const [y, r, m] of [
+    [0.837, 0.015, steel],
+    [0.843, 0.012, bright],
+    [0.849, 0.009, dark],
+  ])
+    rod(m, [-0.049, y, -1.107], [-0.049, y + 0.006, -1.107], r, r, 6)
   box(alloy, -0.114, 0.831, -1.174, 0.213, 0.012, 0.155)
   box(steel, -0.165, 0.845, -1.165, 0.075, 0.027, 0.073)
   box(bright, -0.165, 0.857, -1.165, 0.044, 0.022, 0.039)
@@ -373,6 +552,12 @@ export function buildThermal({
     [-0.025, -1.237],
   ])
     bolt(x, 0.837, z)
+  section(
+    'Terminal cover & lead',
+    [-0.09, 0.11, 0],
+    'The boot insulates the cable connection. Routing is illustrative.',
+  )
+  for (const w of [0.003, 0.016]) box(bright, -0.134, 0.854, -1.115, w, 0.002, 0.019 - w, 0.001)
   box(red, -0.134, 0.837, -1.115, 0.052, 0.034, 0.031)
   pipe(
     rubber,
@@ -392,10 +577,7 @@ export function buildThermal({
   )
   const filter = (m, x, dy, dz, w, h, l, r = 0.006) => {
     add(
-      new RoundedBoxGeometry(w, h, l, 1, r)
-        .translate(x, dy, dz)
-        .rotateX(-0.298)
-        .translate(0, 0.931, -1.276),
+      new RoundedBoxGeometry(w, h, l, 1, r).translate(x, dy, dz).rotateX(-0.298).translate(0, 0.931, -1.276),
       m,
     )
   }
@@ -414,8 +596,7 @@ export function buildThermal({
       'Folded filter media provide a large surface area for trapping airborne particles.',
     )
     filter(steel, s * 0.268, 0.026, 0, 0.492, 0.018, 0.216)
-    for (let j = 0; j < 44; j++)
-      filter(alloy, s * (0.031 + 0.011 * j), 0.034, 0, 0.004, 0.009, 0.207, 0.001)
+    for (let j = 0; j < 44; j++) filter(alloy, s * (0.031 + 0.011 * j), 0.034, 0, 0.004, 0.009, 0.207, 0.001)
     filter(rubber, s * 0.269, 0.041, 0, 0.507, 0.021, 0.017)
   }
 }

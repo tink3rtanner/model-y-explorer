@@ -110,6 +110,20 @@ export function glazing(parts) {
         m,
         patch(n, 22, (u, v) => at(edge(a, b, u, v), v, off)),
       )
+      // Polished top edge and ceramic border on the fixed quarter light.
+      if (m === frontPane || m === backPane) {
+        const fixed = id.startsWith('qGlass')
+        for (const top of [0, 1]) {
+          push(
+            id,
+            fixed || !top ? gasket : gloss,
+            patch(n, 4, (u, w) => {
+              const v = top ? 1 - w * (fixed ? 0.055 : 0.007) : w * 0.041
+              return at(edge(a, b, u, v), v, off - 0.0005 + 0.15 * Math.sin(w * Math.PI))
+            }),
+          )
+        }
+      }
       for (const k of [0, 1]) {
         push(
           id,

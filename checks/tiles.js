@@ -1,0 +1,118 @@
+import * as T from 'three'
+import { buildCar, parts } from '../src/car.js'
+import { positionOnPath } from '../src/travel.js'
+import { light, shadows } from '../src/studio.js'
+import { inspectionAngle } from '../src/inspection.js'
+import { prepareBounds, frameFor } from '../src/framing.js'
+window.ready = buildCar().then(() => {
+  prepareBounds(parts)
+  const rows = [...parts.values()].sort((a, b) => a.cat - b.cat || a.id.localeCompare(b.id))
+  const renderer = new T.WebGLRenderer({ antialias: true, alpha: true })
+  document.body.append(renderer.domElement)
+  renderer.setSize(1440, 1000)
+  renderer.autoClear = false
+  const scene = new T.Scene(),
+    camera = new T.OrthographicCamera(-0.6, 0.6, 0.5, -0.5, 0.001, 80)
+  const focus = light(renderer, scene)
+  window.renderPage = (start) => {
+    document.querySelectorAll('div').forEach((d) => d.remove())
+    renderer.clear()
+    rows.slice(start, start + 30).forEach((p, j) => {
+      const x = (j % 6) * 240,
+        y = Math.floor(j / 6) * 200
+      const label = document.createElement('div')
+      label.style.left = x + 'px'
+      label.style.top = y + 175 + 'px'
+      label.textContent = p.name
+      document.body.append(label)
+      scene.add(p.group)
+      const dir = inspectionAngle(p.id)
+      const [target, span] = frameFor(new Map([[p.id, p]]), dir, { width: 209, height: 150 }, 200)
+      camera.zoom = 1 / span
+      camera.position.copy(target).addScaledVector(dir, 15)
+      camera.lookAt(target)
+      camera.updateProjectionMatrix()
+      focus(target, span * 1.5, dir.y)
+      renderer.shadowMap.needsUpdate = true
+      renderer.setViewport(x, 810 - y, 240, 200)
+      renderer.render(scene, camera)
+      scene.remove(p.group)
+    })
+  }
+  // Render directly from the same parts, without labels or inspector.
+  // Reparenting is safe after all five inventory pages are complete.
+  const floor = shadows(scene)
+  floor.forEach((m) => (m.visible = false))
+  window.photo = (name) => {
+    document.querySelectorAll('div').forEach((d) => d.remove())
+    renderer.setSize(1920, 1080)
+    renderer.setViewport(0, 0, 1920, 1080)
+    renderer.clear()
+    const whole = ['exterior', 'rear-view', 'exploded'].includes(name)
+    const angle = {
+      exterior: [-0.86, 0.226, -0.77],
+      'rear-view': [0.86, 0.29, 0.81],
+      exploded: [-1, 0.53, -0.5],
+      chassis: [-1, 0.66, -0.53],
+      interior: [-0.76, 1.1, -0.42],
+      console: [-0.88, 1.4, 0.88],
+      suspension: [-0.55, 0.47, -1],
+      power: [-0.54, 1, -0.57],
+      drive: [0.49, 0.56, -1],
+      dashboard: [-0.49, 0.43, 1],
+    }[name]
+    const dir = new T.Vector3(...angle).normalize()
+    const select = {
+      chassis: (p) => p.cat >= 3,
+      interior: (p) => p.cat === 2 && !['mirror', 'cargo', 'frunk'].includes(p.id),
+      console: (p) => p.id === 'console',
+      suspension: (p) => /fl$/.test(p.id) && !/^(tyre|aero|cap|rim|liner)/.test(p.id),
+      power: (p) => ['controller', 'pcs', 'pack', 'cover', 'coolant', 'ski'].includes(p.id),
+      drive: (p) => /^rear(Motor|Gear|Cooler|Inverter)$/.test(p.id),
+      dashboard: (p) => ['dash', 'wheel', 'console'].includes(p.id),
+    }[name]
+    const subset = new Map()
+    for (const p of rows) {
+      scene.remove(p.group)
+      if (!whole && !select(p)) continue
+      subset.set(p.id, p)
+      scene.add(p.group)
+      positionOnPath(p, name === 'exploded' ? 0.74 : 0)
+      if (name === 'power' && p.id === 'cover') p.group.position.y = 0.39
+      if (name === 'drive') p.group.position.x = { rearMotor: 0.145, rearInverter: -0.145 }[p.id] || 0
+      if (name === 'drive' && p.id === 'rearCooler') p.group.position.y = 0.14
+    }
+    const [target, span] = frameFor(subset, dir, { width: 1700, height: 900 }, 1080)
+    const onGround = whole && name !== 'exploded'
+    floor.forEach((m, i) => {
+      m.visible = onGround
+      if (i < 2) {
+        m.position.set(0, -0.004, 0)
+        m.scale.set(3.24 + i * 1.66, 6.58 + i, 1)
+        m.material.opacity = i ? 0.23 : 0.86
+      } else {
+        m.position.copy(parts.get(['tyrefl', 'tyrefr', 'tyrerl', 'tyrerr'][i - 2]).center)
+        m.position.y = -0.003
+        m.scale.set(0.64, 0.84, 1)
+        m.material.opacity = 0.98
+      }
+    })
+    document.body.style.background = onGround
+      ? 'radial-gradient(ellipse at 53% 55%,#768fa4,#263544 58%,#080e18)'
+      : 'radial-gradient(ellipse at center,#fff,#dae3ed)'
+    const cam = onGround
+      ? new T.PerspectiveCamera(19, 16 / 9, 0.05, 80)
+      : new T.OrthographicCamera(-8 / 9, 8 / 9, 0.5, -0.5, 0.001, 80)
+    cam.position
+      .copy(target)
+      .addScaledVector(dir, onGround ? (1.17 * span) / (2 * Math.tan((19 * Math.PI) / 360)) : 15)
+    if (onGround) cam.setViewOffset(1920, 1080, -78, 16, 1920, 1080)
+    if (!onGround) cam.zoom = 1 / span
+    cam.lookAt(target)
+    cam.updateProjectionMatrix()
+    focus(target, span, dir.y)
+    renderer.shadowMap.needsUpdate = true
+    renderer.render(scene, cam)
+  }
+  return { count: rows.length, size: 30 }
+})

@@ -414,15 +414,15 @@ export function buildStructure({
   box(casting, 0, 0.602, 1.383, 1.057, 0.076, 0.681, 0.037)
   for (const z of [1.072, 1.658]) {
     // Arch the forward web over the top of the rear drive unit.
-    const rise=z<1.2?.064:0
-    box(casting, 0, 0.558+rise/2, z, 1.086, 0.113-rise, 0.066)
+    const rise = z < 1.2 ? 0.064 : 0
+    box(casting, 0, 0.558 + rise / 2, z, 1.086, 0.113 - rise, 0.066)
     for (let j = 0; j < 13; j++)
       beam(
         alloy,
         [
-          [-0.52 + j * 0.079, 0.567+rise*.5, z - 0.039],
-          [-0.48 + j * 0.079, 0.511+rise, z + 0.031],
-          [-0.44 + j * 0.079, 0.567+rise*.5, z - 0.039],
+          [-0.52 + j * 0.079, 0.567 + rise * 0.5, z - 0.039],
+          [-0.48 + j * 0.079, 0.511 + rise, z + 0.031],
+          [-0.44 + j * 0.079, 0.567 + rise * 0.5, z - 0.039],
         ],
         0.015,
         0.016,
@@ -439,7 +439,11 @@ export function buildStructure({
     'The swept crossmember attaches to the ends of the rear rails. Its end flanges share the mounting studs with the optional hitch.',
     'rear frame diffuser',
   )
-  section('Swept beam',[0,0,0],'The integrated end flanges mount to the rear rails. Aluminium and steel versions are documented.')
+  section(
+    'Swept beam',
+    [0, 0, 0],
+    'The integrated end flanges mount to the rear rails. Aluminium and steel versions are documented.',
+  )
   beam(
     alloy,
     [
@@ -454,15 +458,25 @@ export function buildStructure({
     [0, 1, 0],
   )
   for (const s of sides) {
-    box(alloy,s*.532,.568,2.179,.14,.12,.044,.009)
-    box(steel,s*.532,.569,2.157,.158,.155,.011,.004)
+    box(alloy, s * 0.532, 0.568, 2.179, 0.14, 0.12, 0.044, 0.009)
+    box(steel, s * 0.532, 0.569, 2.157, 0.158, 0.155, 0.011, 0.004)
   }
-  section('Six mounting nuts',[0,0,.152],'Three nuts on each end flange retain the beam. The stud pattern is illustrative.','Fe')
-  for(const s of sides)for(const [x,y] of [[.48,.63],[.584,.63],[.532,.508]]){
-    rod(steel,[s*x,y,2.148],[s*x,y,2.188],.005)
-    rod(bright,[s*x,y,2.162],[s*x,y,2.166],.014)
-    rod(steel,[s*x,y,2.166],[s*x,y,2.178],.009,.009,6)
-  }
+  section(
+    'Six mounting nuts',
+    [0, 0, 0.152],
+    'Three nuts on each end flange retain the beam. The stud pattern is illustrative.',
+    'Fe',
+  )
+  for (const s of sides)
+    for (const [x, y] of [
+      [0.48, 0.63],
+      [0.584, 0.63],
+      [0.532, 0.508],
+    ]) {
+      rod(steel, [s * x, y, 2.148], [s * x, y, 2.188], 0.005)
+      rod(bright, [s * x, y, 2.162], [s * x, y, 2.166], 0.014)
+      rod(steel, [s * x, y, 2.166], [s * x, y, 2.178], 0.009, 0.009, 6)
+    }
   component(
     'cargo',
     2,
@@ -471,13 +485,60 @@ export function buildStructure({
     'The lower boot tub fits between the ends of the rear casting behind the drive unit. The load floor covers its open top.',
     'frame rearBeam hatch',
   )
-  box(dark, 0, 0.411, 1.897, 0.889, 0.033, 0.363, 0.015)
-  for (const s of sides) {
-    box(dark, s * 0.448, 0.568, 1.897, 0.022, 0.344, 0.381)
-    box(dark, 0, 0.568, 1.897 + s * 0.181, 0.908, 0.344, 0.024)
-    box(steel, 0, 0.731, 1.897 + s * 0.19, 0.96, 0.025, 0.048)
+  section(
+    'Moulded luggage tub',
+    [0, 0, 0],
+    'The underfloor well has a raised flange and tapered corners to clear the rear casting. The profile is estimated.',
+  )
+  // Rounded rectangular sections form an open tub with a rolled lip and
+  // a return down the outside. The carpet follows the bottom fillet.
+  const tub = profile([
+    [0, 0.002, 0.002, 0.413],
+    [0.17, 0.28, 0.092, 0.413],
+    [0.32, 0.361, 0.129, 0.415],
+    [0.41, 0.382, 0.141, 0.432],
+    [0.64, 0.394, 0.148, 0.584],
+    [0.78, 0.407, 0.155, 0.705],
+    [0.84, 0.414, 0.159, 0.716],
+    [0.89, 0.425, 0.168, 0.722],
+    [0.93, 0.427, 0.172, 0.713],
+    [1, 0.42, 0.167, 0.7],
+  ])
+  const power = (x) => Math.sign(x) * Math.abs(x) ** 0.3
+  function well(u, v) {
+    const [x, z, y] = tub(v),
+      a = u * Math.PI * 2
+    return [x * power(Math.sin(a)), y, 1.909 + z * power(Math.cos(a))]
   }
-  for (let i = -5; i <= 5; i++) box(rubber, 0.073 * i, 0.43, 1.897, 0.035, 0.012, 0.289)
+  add(patch(144, 60, well), dark)
+  add(
+    patch(144, 28, (u, v) => {
+      const [x, y, z] = well(u, v * 0.78)
+      return [x * 1.017, y - 0.012, 1.909 + (z - 1.909) * 1.045]
+    }),
+    rubber,
+  )
+  for (let j = -6; j <= 6; j++) box(rubber, j * 0.052, 0.414, 1.909, 0.012, 0.006, 0.189, 0.003)
+  section(
+    'Load floor',
+    [0, 0.241, 0],
+    'The carpeted board lifts to expose the well. A recessed fabric loop sits at the rear edge.',
+  )
+  box(dark, 0, 0.735, 1.909, 0.859, 0.024, 0.351, 0.012)
+  for (let j = -3; j <= 3; j++) box(rubber, j * 0.113, 0.724, 1.909, 0.008, 0.005, 0.322, 0.002)
+  box(rubber, 0, 0.747, 2.019, 0.098, 0.004, 0.048, 0.002)
+  beam(
+    steel,
+    [
+      [0, 0.749, 2.005],
+      [0, 0.759, 2.033],
+      [0, 0.753, 2.047],
+      [0, 0.749, 2.025],
+    ],
+    0.023,
+    0.003,
+    [1, 0, 0],
+  )
   for (const s of sides) {
     const suffix = s < 0 ? 'l' : 'r'
     const loc = s < 0 ? 'Left' : 'Right'
@@ -489,21 +550,57 @@ export function buildStructure({
       'This moulded sill cover clips over the structural rocker below both door openings.',
       'frame flDoor' + suffix + ' rlDoor' + suffix,
     )
+    section(
+      'Rocker skin',
+      [s * 0.15, 0, 0],
+      'The turned lip runs between the two wheel openings. Eleven tabs engage the inner carrier.',
+    )
     // Sweep the turned lower lip up toward the wheel openings. A
     // separate return hides the clip rail beneath the door shut line.
-    const skirt=profile([[0,.824,.289],[.13,.901,.297],[.25,.928,.291],[.37,.932,.271],[.5,.921,.246],[.67,.931,.213],[.77,.923,.202],[.89,.865,.19],[1,.805,.195]])
-    function rocker(u,v){
-      const [x,y]=skirt(v), flare=Math.abs(2*u-1)**6
-      return [s*(x+.006*flare),y+.014*flare*(1-v),-1.055+u*1.975]
+    const skirt = profile([
+      [0, 0.824, 0.289],
+      [0.13, 0.901, 0.297],
+      [0.25, 0.928, 0.291],
+      [0.37, 0.932, 0.271],
+      [0.5, 0.921, 0.246],
+      [0.67, 0.931, 0.213],
+      [0.77, 0.923, 0.202],
+      [0.89, 0.865, 0.19],
+      [1, 0.805, 0.195],
+    ])
+    function rocker(u, v) {
+      const [x, y] = skirt(v),
+        flare = Math.abs(2 * u - 1) ** 6
+      return [s * (x + 0.006 * flare), y + 0.014 * flare * (1 - v), -1.055 + u * 1.975]
     }
-    add(patch(88,32,rocker),rubber)
-    for(const edge of [0,1])add(patch(1,32,(u,v)=>{
-      const [x,y,z]=rocker(edge,v)
-      return [u?x:s*.805,y,z]
-    }),rubber)
-    beam(dark,Array.from({length:49},(_,i)=>rocker(i/48,.64)),.012,.009)
-    box(dark,s*.859,.26,-.041,.094,.054,1.95,.009)
-    for (let i = 0; i < 10; i++) bolt(s * 0.844, 0.285, -0.91 + 0.192 * i)
+    add(patch(88, 32, rocker), rubber)
+    for (const edge of [0, 1])
+      add(
+        patch(1, 32, (u, v) => {
+          const [x, y, z] = rocker(edge, v)
+          return [u ? x : s * 0.805, y, z]
+        }),
+        rubber,
+      )
+    beam(
+      dark,
+      Array.from({ length: 49 }, (_, i) => rocker(i / 48, 0.64)),
+      0.012,
+      0.009,
+    )
+    for (let i = 0; i < 11; i++) {
+      const z = -0.975 + i * 0.181
+      box(dark, s * 0.9, 0.258, z, 0.055, 0.011, 0.029, 0.003)
+      rod(steel, [s * 0.873, 0.258, z], [s * 0.855, 0.258, z], 0.006, 0.009)
+    }
+    section('Carrier', [0, 0, 0], 'Ten clips and two end bolts hold the carrier. Their spacing is estimated.')
+    box(dark, s * 0.859, 0.26, -0.041, 0.094, 0.054, 1.95, 0.009)
+    for (let i = 0; i < 10; i++) {
+      const z = -0.85 + i * 0.178
+      rod(steel, [s * 0.84, 0.286, z], [s * 0.84, 0.298, z], 0.007, 0.01)
+      rod(rubber, [s * 0.84, 0.298, z], [s * 0.84, 0.302, z], 0.011)
+    }
+    for (const z of [-0.982, 0.884]) bolt(s * 0.844, 0.285, z)
     for (const f of [true, false]) {
       const code = (f ? 'f' : 'r') + suffix,
         z = f ? -1.503 : 1.387,

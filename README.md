@@ -10,6 +10,11 @@ select a part in the scene or search **parts**. use **see how they fit** for a s
 
 ## paths to try
 
+- **parts → console** opens the two bins. scrub through the first third to move the lid and armrest, then continue to separate all nine components.
+- **parts → motor → spin rotor** animates the rotor inside the stator at demonstration speed. explore the rotor to pull the conductors or magnets out of the slotted core.
+- **parts → search** accepts catalogue numbers such as `2188229`. expand **design references** for sources, variant differences and estimated features.
+- choose an assembled side, front or rear view for dimensions. use the studio toggle for a dark background.
+
 - **parts → battery → module → group → cell → wound electrodes**. choose a negative coating to see lithium in graphite. the copper and aluminium foils lead to their crystal lattices.
 - **parts → gears → run drive**. the input, intermediate and output shafts rotate at relative speeds of 9, −3 and 1. tesla lists a [9∶1 fixed ratio](https://www.tesla.com/ownersmanual/modely/en_us/GUID-E414862C-CFA1-4A0B-9548-BE21C32CAA58.html). the two helical stages, centre distances and tooth counts are illustrative.
 - **parts → motor → rotor**. compare the rear permanent magnet motor with the front induction motor. **parts → brake** opens a working-scale section through the front disc, pads and hub.
@@ -17,11 +22,17 @@ select a part in the scene or search **parts**. use **see how they fit** for a s
 
 ## fidelity
 
-the scene uses metres and places the origin on the ground. x increases towards the right side of the car, y upwards and z towards the rear. the model depicts the us left-hand-drive variant. the 146 vehicle-level items include both parts and assemblies. nested components use local coordinates transformed to the mounting position in the same scene. fasteners, wiring and many internal details are simplified or omitted. the component paths are for inspection. they can intersect and do not describe service sequences.
+the scene uses metres and places the origin on the ground. x increases towards the right side of the car, y upwards and z towards the rear. the model depicts the us left-hand-drive variant. the 148 vehicle-level items include both parts and assemblies. nested components use local coordinates transformed to the mounting position in the same scene. fasteners, wiring and many internal details are simplified or omitted. the component paths are for inspection. they can intersect and do not describe service sequences.
 
 the scale checks in `verify.mjs` cover length, both widths, height, wheelbase, track, tyre widths, brake disc diameters and the pack's ground clearance. additional checks cover nested cell alignment and electrode spacing. the dimensional checks compare mesh extents to nominal values within 2.5 mm. that tolerance applies only to these overall measurements. the pb00 appearance, lights, tread pattern, upholstery, emblem and trim are approximations. the mechanical shapes and internal positions are illustrative.
 
 the [inl teardown, p. 36](https://www.nhtsa.gov/sites/nhtsa.gov/files/2024-02/16180-NSR-231214-003_SAE_Teardown%20Analysis%20of%20Flood-damaged%20Evs-tag.pdf#page=36) documents an earlier model 3/y pack. 23 + 25 + 25 + 23 groups of 46 cells give 4,416 cells. the 2026 performance pack layout and supplier remain unverified. the rows, group boundaries and wire paths are schematic. numbers are local to the viewer. [sandia’s 21700 scans](https://ecn.sandia.gov/battery-safety/21700-m50lt/) and a [tomography study](https://iopscience.iop.org/article/10.1149/1945-7111/acf412) illustrate cylindrical cell construction. [lithium in graphite](https://pmc.ncbi.nlm.nih.gov/articles/PMC3475991/) and pure-metal lattices illustrate ideal materials. the viewer makes no claim about the exact composition of a production battery or alloy.
+
+## evidence and limits
+
+the [parts ledger](./research/parts.csv) and [source index](./research/sources.csv) were imported from the research branch at `314d703`. the [correction list](./research/corrections.md) describes the earlier model. the [open questions](./research/gaps.md) document missing evidence. each item in the viewer has a design note. a surface model citation identifies a visual starting point. it cannot validate internal profiles or dimensions.
+
+the model uses the 48 mm rear offset from the service table and catalogue. the owner manual gives 52 mm. the model uses the owner manual track widths of 1,636 and 1,622 mm. the alignment table lists 1,646 and 1,630 mm. the suspension, cable bends, internal optics, trimming and fastening locations remain illustrative.
 
 ## references and licensing
 
@@ -33,10 +44,13 @@ the viewer's info panel includes tesla's sources for [vehicle dimensions](https:
 
 run `npm run scan` to list pairs of assembled parts whose triangle surfaces cross. each line gives the two part ids, one intersection point in vehicle coordinates (mm) and the section names where available. start with [the research brief](./research-prompt.md) to look for better fit evidence.
 
-`node verify.mjs` tests selected wheel, steering, cooling and undertray clearances and checks all 10,585 vehicle-level pairs against [known crossings](./checks/known-crossings.txt). an added crossing fails the test. after resolving a crossing, remove the corresponding line and rerun the tests. the list includes mating hardware and unresolved intersections in illustrative geometry. a listed pair can still develop a second interference.
+`node verify.mjs` tests selected wheel, steering, cooling and undertray clearances and checks all 10,878 vehicle-level pairs against [known crossings](./checks/known-crossings.txt). an added crossing fails the test. after resolving a crossing, remove the corresponding line and rerun the tests. the list includes mating hardware and unresolved intersections in illustrative geometry. a listed pair can still develop a second interference.
 
 the scan uses bounding boxes to skip separated parts, then triangle intersection tests on the assembled surfaces. it ignores coplanar contacts, tangencies and intersection segments under 0.05 mm. it cannot detect fully enclosed solids without crossing surfaces. internal meshes within one part, magnified detail views, suspension travel and animation paths are outside this check.
 
 ## development
 
 run `npm ci` and `npm run build` to regenerate the html. `npm start` serves only the built page at http://127.0.0.1:4176. run `npx playwright install chromium` once, then `npm test` for the geometry and browser checks. set the environment variable `BROWSER` to use an existing chromium executable instead.
+
+
+run `npm run atlas` to render ten full-size studies and five labelled sheets into `dist/review/index.html`. the sheets fit each part separately. run `node preview.mjs console openConsole hood rearMotor` after building to capture the actual inspector in the same directory.

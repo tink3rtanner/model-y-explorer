@@ -1,7 +1,10 @@
+import { studyReferences } from './references.js'
+import { inspectionAngle } from './inspection.js'
 import * as T from 'three'
 const vec = (...v) => new T.Vector3(...v)
 export const hasSections = (p) => p?.group.children.some((m) => m.userData.section)
 export function sectionModel({ part, parts }) {
+  const consoleStudy = part.id === 'console'
   const door = /^[fr]lDoor/.test(part.id)
   const left = part.id.endsWith('l') ? -1 : 1
   const front = part.id.startsWith('f')
@@ -75,15 +78,7 @@ export function sectionModel({ part, parts }) {
       for (const y of [bounds.min.y, bounds.max.y])
         for (const z of [bounds.min.z, bounds.max.z]) p.support.push(vec(x, y, z))
   }
-  const dir = /Shield$|^valance$/.test(part.id) ? vec(.12,-1,-.39) : door
-    ? vec(-left, 0.349, -0.74)
-    : wheel
-      ? vec(s * 0.79, 0.32, -1)
-      : part.id === 'frame'
-        ? vec(-1, 0.49, -0.57)
-        : /^(radiator|fan|filter)/.test(part.id)
-          ? vec(-0.4, 0.77, -1)
-          : vec(-0.52, 0.374, -1)
+  const dir = door ? vec(-left, 0.349, -0.74) : wheel ? vec(s * 0.79, 0.32, -1) : inspectionAngle(part.id)
   return {
     scale: 0.001,
     config: { type: 'sections', part, parts },
@@ -101,34 +96,38 @@ export function sectionModel({ part, parts }) {
             ? 'Seat'
             : part.name.split(' & ')[0],
     meta: items.size + ' components',
-    text: door
-      ? 'The guides, motor and panel follow Tesla’s left door photos. Hardware is enlarged and mirrored for the right side.'
-      : wheel
-        ? 'Select the tyre, cap, rim or any of the ten individual trim inserts.'
-        : 'Select a component to see its role in the assembly. The separation paths illustrate how these pieces relate.',
-    refs:
-      /Shield$|^valance$|^(beam|rearBeam)$/.test(part.id) ? [part.id] : part.id==='compressor' ? ['thermal'] : part.cat === 2 || ['bar', 'tail', 'rear', 'bumper', 'hatch'].includes(part.id)
-        ? ['cabin']
-        : door
-          ? front
-            ? ['frontDoor', 'speaker']
-            : ['rearDoor']
-          : wheel
-            ? ['wheels']
-            : part.cat === 0
-              ? ['structure']
-              : part.cat === 4
-                ? ['suspension']
-                : part.id === 'thermal'
-                  ? ['thermal']
-                  : part.id === 'filter'
-                    ? ['filter']
-                    : part.cat === 7
-                      ? ['fan']
-                      : ['specs'],
-    spread: 0.83,
+    text: consoleStudy
+      ? 'The first third of the slider opens both compartments. Continue to separate the carrier, charging pads and rear controls. Shapes, hinges and display graphics are illustrative.'
+      : door
+        ? 'The guides, motor and panel follow Tesla’s left door photos. Hardware is enlarged and mirrored for the right side.'
+        : wheel
+          ? 'Select the tyre, cap, rim or any of the ten individual trim inserts.'
+          : 'Select a component to see its role in the assembly. The separation paths illustrate how these pieces relate.',
+    refs: consoleStudy
+      ? ['storage', 'charging', 'cupholders']
+      : door
+        ? [front ? 'frontDoor' : 'rearDoor', ...(front ? ['speaker'] : [])]
+        : wheel
+          ? ['wheels']
+          : studyReferences(part),
+    spread: consoleStudy ? 0.32 : 0.83,
     arrange(t) {
-      for (const p of items.values()) p.group.position.copy(p.delta).multiplyScalar(t)
+      for (const p of items.values()) {
+        const split = consoleStudy ? T.MathUtils.smoothstep(t, 0.33, 1) : t
+        p.group.position.copy(p.delta).multiplyScalar(split)
+        if (!consoleStudy) continue
+        const open = T.MathUtils.smoothstep(t, 0, 0.33) * (1 - split)
+        if (p.name === 'Sliding cover') p.group.position.z -= 0.184 * open
+        if (p.name === 'Padded armrest') {
+          // The front edge lifts about the fixed rear hinge. Move each
+          // child around that datum without mutating shared car geometry.
+          for (const m of p.group.children) {
+            const pivot = vec(0, 0.74, 0.192)
+            m.rotation.x = open * 1.08
+            m.position.copy(pivot).negate().applyQuaternion(m.quaternion).add(pivot)
+          }
+        }
+      }
       root.updateMatrixWorld()
     },
     dispose() {

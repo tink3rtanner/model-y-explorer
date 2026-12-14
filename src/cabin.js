@@ -1,3 +1,6 @@
+import { instruments, steering } from './instruments.js'
+import { screenGlass } from './screens.js'
+import { centreConsole } from './console.js'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
@@ -67,6 +70,7 @@ export function cabin(parts) {
     flush()
     tag = null
     id = key
+    parts.get(id).source = 'schematic'
     parts.get(id).group.clear()
   }
   function section(name, delta, description, material) {
@@ -75,7 +79,7 @@ export function cabin(parts) {
   }
   function put(mat, g, x = 0, y = 0, z = 0) {
     g.translate(x, y, z).scale(0.001, 0.001, 0.001)
-    if (!mat.map) g.deleteAttribute('uv')
+    if (!mat.map && !mat.emissiveMap) g.deleteAttribute('uv')
     if (!g.index) g.setIndex(Array.from({ length: g.attributes.position.count }, (_, i) => i))
     if (!batches.has(mat)) batches.set(mat, [])
     batches.get(mat).push(g)
@@ -277,11 +281,7 @@ export function cabin(parts) {
         true,
       )
     }
-    section(
-      'Head restraint',
-      [0, 282, 86],
-      'Two stems locate the head restraint above the shoulder padding.',
-    )
+    section('Head restraint', [0, 282, 86], 'Two stems locate the head restraint above the shoulder padding.')
     head(x, 1288, 194, 121, 0.07)
   }
   part('bench')
@@ -344,39 +344,97 @@ export function cabin(parts) {
     )
     head(x, s ? 1267 : 1214, s ? 1106 : 1088, 112, 0.025)
   }
-  part('dash')
   section(
-    'Dashboard carrier',
-    [0, 0, -154],
-    'The upper pad spans the cowl. The passenger storage compartment sits beneath.',
+    'Rear restraints',
+    [0, 104, -161],
+    'The webbing returns over each outer shoulder. Inboard buckles emerge at the cushion split. Routing is illustrative.',
   )
-  box(polymer, 0, 978, -921, 1485, 123, 398, 52)
-  box(leather, 0, 1042, -921, 1496, 59, 399, 24)
-  box(polymer, 387, 851, -863, 646, 184, 229, 40)
-  box(leather, 387, 854, -745, 593, 121, 17, 8)
-  section(
-    'Vent & carbon trim',
-    [0, 90, 43],
-    'The wide vent runs below the upper pad. A thin light guide separates the trim surfaces.',
-  )
-  for (const [m, y, z, h] of [
-    [black, 985, -719, 58],
-    [carbon, 950, -706, 48],
-    [led, 978, -703, 3],
-    [frame, 924, -705, 4],
-  ]) {
-    const g = patch(64, 5, (u, v) => [(u - 0.5) * 1450, y + (v - 0.5) * h, z + 77 * (u - 0.5) ** 2])
-    if (m.map) planar(g, 'y', 13)
-    put(m, g)
+  for (const s of sides) {
+    const belt = profile([
+      [0, 562, 672, 800],
+      [0.18, 552, 772, 781],
+      [0.45, 543, 969, 851],
+      [0.78, 532, 1177, 943],
+      [0.91, 530, 1220, 1038],
+      [1, 529, 1186, 1174],
+    ])
+    put(
+      black,
+      patch(8, 60, (u, v) => {
+        const [x, y, z] = belt(v)
+        return [s * (x + (u - 0.5) * 45), y, z - 2 * Math.sin(Math.PI * u)]
+      }),
+    )
+    box(frame, s * 549, 869, 811, 56, 36, 6, 3, -0.37)
+    box(black, s * 549, 870, 806, 44, 18, 5, 2, -0.37)
+    box(polymer, s * 222, 697, 775, 35, 75, 52, 10, -0.18)
+    box(red, s * 222, 733, 767, 26, 9, 32, 4, -0.18)
+    for (const x of [321, 567]) {
+      box(black, x * s, 721, 772, 49, 27, 32, 9)
+      box(frame, x * s, 723, 757, 31, 8, 7, 3)
+    }
+    for (const k of [-1, 1])
+      line(seam, 0.88, [
+        [s * 445 + k * 128, 769, 803],
+        [s * 445 + k * 125, 884, 833],
+        [s * 445 + k * 127, 1047, 904],
+        [s * 445 + k * 109, 1118, 942],
+      ])
   }
+  section(
+    'Folding centre armrest',
+    [0, 57, -343],
+    'The centre backrest folds down as a shared armrest. A pull loop sits above the leading edge.',
+  )
+  pad(
+    leather,
+    0,
+    [
+      [747, 0, 0, 797, 0],
+      [776, 0, 133, 798, 24],
+      [843, 0, 151, 822, 36],
+      [1049, 0, 146, 904, 33],
+      [1108, 0, 129, 935, 21],
+      [1118, 0, 0, 952, 0],
+    ],
+    false,
+    true,
+  )
+  line(black, 5, [
+    [-22, 1119, 934],
+    [-19, 1134, 914],
+    [18, 1134, 914],
+    [22, 1119, 934],
+  ])
+  part('dash')
+  const tools = {
+    section,
+    put,
+    box,
+    line,
+    rod,
+    leather,
+    black,
+    polymer,
+    alloy,
+    frame,
+    carbon,
+    led,
+    planar,
+    piano,
+    seam,
+  }
+  instruments(tools)
   section(
     'Front touchscreen',
     [0, 112, 302],
-    'The centre display faces the front seats. The dark glass shows its footprint in the instrument panel.',
+    'The centre display faces the front seats. The navigation and car graphics are an illustrative interface.',
   )
-  box(polymer, 0, 987, -661, 109, 69, 135, 16)
+  box(polymer, 0, 982, -679, 104, 59, 153, 14)
+  for (const x of [-37, 37]) rod(frame, 15, [x, 998, -629], [x, 998, -583])
+  box(frame, 0, 1001, -581, 372, 220, 14, 7, -0.21)
   box(piano, 0, 1001, -578, 369, 218, 21, 10, -0.21)
-  box(display, 0, 1003, -566, 354, 199, 4, 2, -0.21)
+  put(screenGlass(false), new T.PlaneGeometry(354, 199).rotateX(-0.21), 0, 1004, -565)
   section(
     'Alloy pedals',
     [-170, -150, 100],
@@ -393,66 +451,24 @@ export function cabin(parts) {
       box(black, x, 526 + j * 11, -843 - j * 4, w - 13, 4, 4, 2, -0.35)
   }
   part('console')
-  section('Storage tunnel', [0, -158, 0], 'The centre tunnel bridges the two front seats.')
-  box(polymer, 0, 558, -243, 214, 354, 994, 46)
-  box(leather, 0, 758, 26, 221, 107, 436, 43)
-  box(frame, 0, 717, -454, 223, 33, 538, 13)
-  section('Cupholder insert', [0, 158, 10], 'Two wells sit beneath a sliding console lid.')
-  box(polymer, 0, 741, -311, 198, 21, 242, 9)
-  for (const z of [-252, -366]) {
-    rod(black, 47, [0, 748, z], [0, 754, z], 56)
-    put(frame, new T.TorusGeometry(47, 2.6, 8, 56).rotateX(Math.PI / 2), 0, 755, z)
-  }
-  section('Charging tray', [0, 118, -147], 'The inclined tray holds two phones below the centre display.')
-  box(black, 0, 774, -571, 209, 19, 235, 8, 0.32)
-  for (const x of [-98, 0, 98]) box(polymer, x, 786, -568, 7, 12, 223, 3, 0.32)
-  box(polymer, 0, 758, -462, 210, 25, 13, 6)
-  section(
-    'Rear display',
-    [0, 75, 194],
-    'An 8-inch screen and twin ventilation outlets face the second row.',
-  )
-  box(piano, 0, 679, 259, 199, 128, 23, 11, -0.29)
-  box(display, 0, 683, 271, 177, 100, 4, 2, -0.29)
-  box(black, 0, 567, 250, 161, 57, 11, 5)
-  for (let k = -2; k <= 2; k++) box(frame, 0, 567 + k * 10, 257, 154, 2, 6, 1)
-  part('wheel')
-  section(
-    'Steering column',
-    [0, -135, -246],
-    'The column meets the steering hub behind the centre pad.',
-    'Fe',
-  )
-  rod(black, 54, [-396, 935, -805], [-396, 1044, -479])
-  section('Rim & spokes', [0, 0, 0], 'The rim joins two horizontal spokes and the lower fork.')
-  const rim = (t) => [-396 + 171 * Math.sin(t), 1043 + 164 * Math.cos(t), -474 - 50 * Math.cos(t)]
-  line(
+  centreConsole({
+    section,
+    put,
+    box,
+    line,
+    rod,
+    pad,
     leather,
-    18,
-    Array.from({ length: 65 }, (_, i) => rim((i * tau) / 64)),
-    104,
-  )
-  for (const s of sides) {
-    line(polymer, 20, [
-      [-396 + s * 23, 1044, -472],
-      [-396 + s * 96, 1049, -470],
-      [-396 + s * 165, 1064, -480],
-    ])
-    line(frame, 9, [
-      [-396 + s * 24, 1019, -453],
-      [-396 + s * 33, 958, -435],
-      [-396 + s * 14, 885, -423],
-    ])
-  }
-  section('Scroll controls', [0, 96, 100], 'Knurled thumb wheels sit in the left and right spoke switches.')
-  for (const s of sides) {
-    const x = -396 + s * 115
-    box(piano, x, 1051, -452, 58, 49, 14, 6, -0.26)
-    rod(alloy, 8, [x - 10, 1052, -443], [x + 10, 1052, -443])
-    for (let i = -2; i <= 2; i++) rod(polymer, 8.25, [x + i * 3, 1052, -443], [x + i * 3 + 1, 1052, -443])
-  }
-  section('Centre pad', [0, 21, 222], 'The centre pad covers the steering wheel hub.')
-  box(leather, -396, 1043, -448, 181, 134, 82, 38, -0.28)
+    seam,
+    polymer,
+    black,
+    piano,
+    alloy,
+    frame,
+    display: screenGlass(true),
+  })
+  part('wheel')
+  steering(tools)
   flush()
   for (const mesh of parts.get('spoiler').group.children) {
     mesh.material = carbon

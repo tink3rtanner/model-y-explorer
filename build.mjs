@@ -1,7 +1,7 @@
 import { build } from 'esbuild'
 import { readFileSync as read, writeFileSync } from 'node:fs'
 // Only the first two columns (unquoted source id and URL) enter the app.
-const links = Object.fromEntries([...read('research/sources.csv','utf8').matchAll(/^([A-Z]+-S[0-9]+),(https:\/\/[^,\r\n]+)/gm)].map(([,id,url])=>[id,url]))
+import { links } from './checks/sources.mjs'
 const bundle = async (file) =>
   (
     await build({

@@ -1,3 +1,4 @@
+import { turned } from './turned.js'
 import * as T from 'three'
 
 // Distinct link topologies per the 2025+ suspension component tables.
@@ -20,13 +21,36 @@ export function runningGear({
 }) {
   const both = [-1, 1]
   function bushing([x, y, z], r = 0.032, m = alloy) {
-    for (const [l, rad, mat] of [
-      [0.028, r, m],
-      [0.031, r * 0.76, rubber],
-      [0.035, r * 0.42, bright],
-      [0.036, r * 0.21, dark],
-    ])
-      rod(mat, [x, y, z - l], [x, y, z + l], rad, rad, 20)
+    // Pressed shell, bonded rubber and a chamfered through sleeve.
+    for (const [l, out, inside, mat] of [
+      [0.028, 1, 0.78, m],
+      [0.031, 0.78, 0.42, rubber],
+      [0.035, 0.42, 0.21, bright],
+    ]) {
+      const a = out * r,
+        b = inside * r,
+        e = 0.04 * r
+      add(
+        turned(
+          'z',
+          [x, y, z],
+          [
+            [-l, b + e],
+            [-l + e, b],
+            [l - e, b],
+            [l, b + e],
+            [l, a - e],
+            [l - e, a],
+            [-l + e, a],
+            [-l, a - e],
+          ],
+          32,
+        ),
+        mat,
+      )
+    }
+    for (const sign of both)
+      add(new T.TorusGeometry(0.62 * r, 0.047 * r, 8, 32).translate(x, y, z + sign * 0.031), rubber)
   }
   function joint([x, y, z], sign = 1) {
     for (const [start, end, r, m] of [
@@ -73,23 +97,57 @@ export function runningGear({
           [0.303, 0.351, 0.306],
           [0.176, 0.312, 0.316],
         ]
-    pipe(
-      dark,
-      0.016,
-      ...[
-        ...path.map(([x, h, l]) => [-x, h, z + d * l]),
-        ...path
-          .slice()
-          .reverse()
-          .map(([x, h, l]) => [x, h, z + d * l]),
-      ],
+    section(
+      'Torsion tube',
+      [0, 0, 0],
+      'The hollow centre section twists when the two wheels move in opposite directions.',
+      'Fe',
     )
+    const curve = new T.CatmullRomCurve3([
+      ...path.map(([x, h, l]) => new T.Vector3(-x, h, z + d * l)),
+      ...path
+        .slice()
+        .reverse()
+        .map(([x, h, l]) => new T.Vector3(x, h, z + d * l)),
+    ])
+    const outer = f ? 0.0155 : 0.0121,
+      inner = outer - (f ? 0.0047 : 0.0042)
+    add(new T.TubeGeometry(curve, 128, outer, 24), dark)
+    add(new T.TubeGeometry(curve, 128, inner, 24), steel)
+    for (const t of [0, 1]) {
+      const rim = new T.RingGeometry(inner, outer, 24)
+      rim.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 0, 1), curve.getTangent(t)))
+      add(rim.translate(...curve.getPoint(t).toArray()), bright)
+    }
     const strutX = f ? 0.535 : 0.607,
       strutZ = f ? 0.009 : 0.104
     for (const s of both) {
+      section(
+        (s < 0 ? 'Left' : 'Right') + ' clamp',
+        [s * 0.086, 0.117, 0],
+        'An elastomer seat isolates the tube from the mounting saddle.',
+      )
+      add(
+        turned(
+          'x',
+          [s * 0.344, barY, z + d * reach],
+          [
+            [-0.023, 0.031],
+            [0.023, 0.031],
+            [0.023, 0.036],
+            [-0.023, 0.036],
+          ],
+        ),
+        alloy,
+      )
       rod(rubber, [s * 0.312, barY, z + d * reach], [s * 0.377, barY, z + d * reach], 0.032)
       box(steel, s * 0.344, barY - 0.03, z + d * reach, 0.046, 0.031, 0.108)
       for (const k of both) bolt(s * 0.344, barY - 0.016, z + d * reach + k * 0.044)
+      section(
+        (s < 0 ? 'Left' : 'Right') + ' drop link',
+        [s * 0.16, -0.115, 0],
+        'The short link transfers suspension travel to the bar end.',
+      )
       const u = [s * 0.627, 0.373, z + d * 0.114],
         v = [s * (f ? strutX + 0.021 : strutX), f ? 0.365 : 0.266, z + (f ? strutZ - 0.076 : 0.088)]
       rod(steel, u, v, 0.012)
@@ -106,8 +164,7 @@ export function runningGear({
         spring = 'spring' + code,
         damper = 'damper' + code
       const L = pt(0.74, y - 0.108, 0.047),
-        U = pt(f ? 0.643 : 0.714, y + (f ? 0.266 : 0.16), 0),
-        H = pt(0.749, y, 0)
+        U = pt(f ? 0.643 : 0.714, y + (f ? 0.266 : 0.16), 0)
       component(
         kn,
         4,
@@ -119,24 +176,70 @@ export function runningGear({
             : 'The toe link positions the rear of the upright.'),
         'hub' + code + ' ' + lower + ' ' + up + ' cal' + code + (f ? ' rack' : ' toe' + code),
       )
-      const upright = [L, pt(0.734, y - 0.051, 0.036), H, pt(0.734, y + 0.082, 0)]
+      const upright = [pt(0.734, y + 0.082, 0)]
       if (f) upright.push(pt(0.674, y + 0.164, 0), pt(0.644, y + 0.207, 0))
       upright.push(U)
       const sweep = (pts) =>
         new T.CatmullRomCurve3(pts.map((p) => new T.Vector3(...p))).getPoints(36).map((p) => p.toArray())
       beam(alloy, sweep(upright), 0.079, 0.049, [0, 0, 1])
-      beam(alloy, [pt(0.741, y - 0.081, 0.086), H, pt(0.743, y + 0.08, 0.085)], 0.036, 0.048, [1, 0, 0])
-      beam(alloy, [H, pt(0.727, y - 0.09, -0.055), L], 0.057, 0.045, [1, 0, 0])
-      beam(steel, [H, pt(0.751, y, f ? -0.125 : 0.126)], 0.033, 0.031, [0, 1, 0])
+      // Land every web on the outside of the annulus. Running a beam
+      // through the wheel centre would close the bore behind the bearing.
+      beam(alloy, [L, pt(0.734, y - 0.08, 0.031)], 0.062, 0.04, [0, 0, 1])
+      for (const k of both)
+        beam(
+          alloy,
+          [pt(0.741, y + k * 0.08, 0.092), pt(0.743, y + k * 0.069, 0.059)],
+          0.036,
+          0.036,
+          [1, 0, 0],
+        )
+      beam(alloy, [pt(0.736, y - 0.073, -0.049), pt(0.727, y - 0.099, -0.047), L], 0.047, 0.034, [1, 0, 0])
+      beam(
+        steel,
+        [pt(0.749, y, f ? -0.085 : 0.085), pt(0.751, y, f ? -0.125 : 0.126)],
+        0.033,
+        0.031,
+        [0, 1, 0],
+      )
       for (const k of both) {
         rod(alloy, pt(0.718, y + k * 0.08, 0.092), pt(0.816, y + k * 0.08, 0.107), 0.021)
         rod(steel, pt(0.706, y + k * 0.08, 0.09), pt(0.728, y + k * 0.08, 0.092), 0.013, 0.013, 6)
       }
-      rod(alloy, pt(0.718, y, 0), pt(0.774, y, 0), 0.094, 0.088, 40)
+      const collar = (m, profile) =>
+        add(
+          turned(
+            'x',
+            [0, y, z],
+            profile.map(([x, r]) => [x * s, r]),
+            64,
+          ),
+          m,
+        )
+      collar(alloy, [
+        [0.718, 0.062],
+        [0.774, 0.062],
+        [0.774, 0.085],
+        [0.768, 0.09],
+        [0.722, 0.094],
+        [0.718, 0.09],
+      ])
+      collar(steel, [
+        [0.767, 0.06],
+        [0.776, 0.06],
+        [0.776, 0.067],
+        [0.767, 0.067],
+      ])
+      for (const k of both)
+        for (const n of both) {
+          const a = pt(0.761, y + k * 0.058, n * 0.054),
+            b = pt(0.782, y + k * 0.058, n * 0.054)
+          rod(alloy, a, b, 0.016, 0.013)
+          rod(steel, b, pt(0.788, y + k * 0.058, n * 0.054), 0.009, 0.009, 6)
+        }
       for (let j = 0; j < 8; j++) {
         const c = Math.cos((Math.PI * j) / 4),
           n = Math.sin((Math.PI * j) / 4)
-        rod(alloy, pt(0.719, y + 0.05 * c, 0.05 * n), pt(0.738, y + 0.096 * c, 0.096 * n), 0.009)
+        rod(alloy, pt(0.775, y + 0.066 * c, 0.066 * n), pt(0.753, y + 0.096 * c, 0.096 * n), 0.009)
       }
       component(
         'hub' + code,
@@ -147,15 +250,25 @@ export function runningGear({
         kn + ' shaft' + code + ' rotor' + code + ' rim' + code,
       )
       for (const [x1, x2, r, mat] of [
-        [0.715, 0.79, 0.066, steel],
-        [0.786, 0.801, 0.073, rubber],
+        [0.715, 0.79, 0.0595, steel],
+        [0.79, 0.801, 0.073, rubber],
         [0.796, 0.835, 0.059, alloy],
         [0.831, 0.848, 0.087, steel],
         [0.848, 0.872, 0.033, bright],
         [0.871, 0.88, 0.025, dark],
       ]) {
-        rod(mat, pt(x1, y, 0), pt(x2, y, 0), r, r, 40)
+        const bore = 0.0195
+        collar(mat, [
+          [x1, bore],
+          [x2, bore],
+          [x2, r - 0.002],
+          [x2 - 0.002, r],
+          [x1 + 0.002, r],
+          [x1, r - 0.002],
+        ])
       }
+      for (const radius of [0.041, 0.075, 0.083])
+        add(new T.TorusGeometry(radius, 0.0012, 8, 64).rotateY(Math.PI / 2).translate(s * 0.848, y, z), alloy)
       for (let j = 0; j < 5; j++) {
         const q = j * Math.PI * 0.4,
           h = y + 0.057 * Math.cos(q),
@@ -345,6 +458,9 @@ export function runningGear({
       )
       shaft(f ? 0.441 : 0.266, 0.619, 0.034, dark)
       shaft(0.591, 0.623, 0.038, steel)
+      shaft(0.622, 0.629, 0.031, bright, 0.024)
+      shaft(0.628, 0.632, 0.021, rubber)
+      for (const h of [0.584, 0.594, 0.605]) shaft(h, h + 0.003, 0.039, alloy)
       section(
         'Piston rod',
         [0, 0.061, 0],
@@ -357,7 +473,21 @@ export function runningGear({
         [s * 0.14, 0.089, 0],
         'The pleated boot shields the exposed rod and seal from road debris.',
       )
-      for (let j = 0; j < 8; j++) shaft(0.695 + j * 0.014, 0.706 + j * 0.014, 0.028, rubber, 0.034)
+      const folds = [
+        [0.61, 0.026],
+        [0.61, 0.041],
+        [0.62, 0.041],
+        [0.628, 0.037],
+      ]
+      for (let i = 0; i < 13; i++) {
+        const t = 0.628 + 0.013 * i
+        folds.push(
+          [t + 0.005, 0.042 - i * 0.0006],
+          [t + 0.008, 0.042 - i * 0.0006],
+          [t + 0.013, 0.037 - i * 0.0006],
+        )
+      }
+      add(turned('y', [x, 0, l], [...folds, [0.811, 0.028], [0.811, 0.024]]), rubber)
       section(
         'Upper mount',
         [0, 0.252, 0],
@@ -421,7 +551,24 @@ export function runningGear({
           [0, yy === b ? -0.127 : 0.127, 0],
           'The contoured seat and isolator support the end of the coil.',
         )
-        rod(steel, [sx, yy - 0.014, sz], [sx, yy, sz], r + 0.008, r + 0.015, 32)
+        const hole = f ? 0.041 : 0.033
+        add(
+          turned(
+            'y',
+            [sx, yy, sz],
+            [
+              [-0.014, hole],
+              [0, hole],
+              [0, r + 0.009],
+              [0.005, r + 0.011],
+              [0.005, r + 0.015],
+              [-0.003, r + 0.015],
+              [-0.014, r + 0.008],
+            ],
+            72,
+          ),
+          steel,
+        )
         add(new T.TorusGeometry(r, 0.007, 16, 96).rotateX(Math.PI / 2).translate(sx, yy, sz), rubber)
       }
     }

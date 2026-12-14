@@ -1,4 +1,4 @@
-import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import * as T from 'three'
 import { finish, tau } from './surfaces.js'
 
@@ -69,7 +69,7 @@ function tread(width) {
       g.font = 'bold italic 54px Arial'
       g.fillText(width + ' / 35 R 21', x, -342)
       g.font = 'bold 22px Arial'
-      g.fillText('RADIAL    •    TUBELESS', x + 525, -341)
+      g.fillText(width === 255 ? '98W XL   •   TUBELESS' : '103W XL   •   TUBELESS', x + 525, -341)
       g.fillStyle = '#353535'
     }
     g.restore()
@@ -239,6 +239,20 @@ export function wheels(parts) {
           .rotateY((sign * Math.PI) / 2)
           .translate(face + sign * 0.00182, 0, 0),
       )
+      const retainers = []
+      for (let i = 0; i < 5; i++) {
+        const a = (i * tau) / 5
+        for (const [length, x, r] of [
+          [0.012, 0.008, 0.028],
+          [0.003, 0.014, 0.0295],
+        ])
+          retainers.push(
+            new T.BoxGeometry(length, 0.003, 0.009)
+              .rotateX(a)
+              .translate(face - sign * x, r * Math.cos(a), r * Math.sin(a)),
+          )
+      }
+      put('cap', stem, mergeGeometries(retainers))
       const liner = [
         [0.256, front ? 0.684 : 0.667],
         [0.253, front ? 0.696 : 0.679],
@@ -258,11 +272,7 @@ export function wheels(parts) {
         ).rotateZ(-Math.PI / 2),
       )
       const rimX = sign * (front ? 0.129 : 0.142)
-      put(
-        'rim',
-        lip,
-        new T.TorusGeometry(0.279, 0.0023, 16, 224).rotateY(Math.PI / 2).translate(rimX, 0, 0),
-      )
+      put('rim', lip, new T.TorusGeometry(0.279, 0.0023, 16, 224).rotateY(Math.PI / 2).translate(rimX, 0, 0))
       const valve = (a, b, l, d, n, m) =>
         put(
           'rim',
@@ -273,18 +283,137 @@ export function wheels(parts) {
         )
       valve(0.005, 0.008, 0.014, 0.106, 36, stem)
       valve(0.0047, 0.0047, 0.01, 0.117, 36, lip)
-      const disc = front ? 0.1775 : 0.1675
-      const dx = (sign < 0 ? -0.859 : 0.863) + sign * (front ? 0.01355 : 0.01105) - cx
-      for (const [r0, r1, x, mat] of [
-        [0.107, disc - 0.001, 0, metal],
-        [0.108, 0.109, 0.00022, dark],
-        [disc - 0.004, disc - 0.003, 0.00022, dark],
-      ]) {
+      // Retention plate and pin details sit on the outboard face.
+      const enamelRed = finish(0xc21625, 0.35, 0.26)
+      const plateX = sign * 0.903 - cx
+      const plate = new T.Shape()
+      plate.moveTo(-0.023, -0.065)
+      plate.quadraticCurveTo(-0.053, 0, -0.023, 0.065)
+      plate.lineTo(0.003, 0.065)
+      plate.quadraticCurveTo(-0.019, 0, 0.003, -0.065)
+      plate.closePath()
+      put(
+        'cal',
+        enamelRed,
+        new T.ExtrudeGeometry(plate, {
+          depth: 0.002,
+          bevelThickness: 0.001,
+          bevelSize: 0.001,
+          bevelSegments: 3,
+        })
+          .rotateY(Math.PI / 2)
+          .translate(plateX, 0, 0.137),
+      )
+      const fasteners = []
+      for (const h of front ? [-0.052, 0.052] : [0.052]) {
+        fasteners.push(
+          new T.CylinderGeometry(0.005, 0.005, 0.009, 6)
+            .rotateZ(Math.PI / 2)
+            .translate(plateX + sign * 0.002, h, 0.155),
+        )
+      }
+      put('cal', lip, mergeGeometries(fasteners))
+      // Keep the supplied hat. Replace the friction band with two separate
+      // faces and a ring of angled vanes like the nested brake study.
+      const disc = front ? 0.1775 : 0.1675,
+        half = front ? 0.0125 : 0.01,
+        thickness = front ? 0.01 : 0.009
+      const center = (sign < 0 ? -0.859 : 0.863) - cx
+      // Widen only the caliper throat around the new backing plates.
+      // Fade out before the outside of the casting and bridge.
+      for (const m of parts.get('cal' + key).group.children) {
+        const pos = m.geometry.attributes.position
+        for (let i = 0; i < pos.count; i++) {
+          const x = pos.getX(i),
+            d = x - cx - center
+          const radius = Math.hypot(pos.getY(i) - cy, pos.getZ(i) - cz)
+          const amount = 1 - T.MathUtils.smoothstep(radius, disc - 0.003, disc + 0.009)
+          const seat = half + thickness + 0.004
+          if (Math.abs(d) < seat) pos.setX(i, x + Math.sign(d) * (seat - Math.abs(d)) * amount)
+        }
+        m.geometry.computeVertexNormals()
+      }
+      const discGroup = parts.get('rotor' + key).group
+      const hat = discGroup.children[1]
+      // Stop the original hat flange inside the pad sweep.
+      const hp = hat.geometry.attributes.position
+      for (let i = 0; i < hp.count; i++) {
+        const y = hp.getY(i) - cy,
+          z = hp.getZ(i) - cz
+        const k = Math.min(1, 0.113 / Math.hypot(y, z))
+        hp.setXYZ(i, hp.getX(i), cy + y * k, cz + z * k)
+      }
+      discGroup.clear().add(hat)
+      const gap = half - 0.0068
+      const vanes = []
+      for (let i = 0; i < 48; i++) {
+        const a = (i * tau) / 48
+        vanes.push(
+          new T.BoxGeometry(gap * 2, 0.0038, disc - 0.113)
+            .rotateX(0.24)
+            .translate(0, 0, (disc + 0.107) / 2)
+            .rotateX(a)
+            .translate(center, 0, 0),
+        )
+      }
+      put('rotor', barrel, mergeGeometries(vanes))
+      const pad = parts.get('pads' + key)
+      pad.group.clear()
+      pad.source = 'schematic'
+      function sector(x, r, R, depth, start, end) {
+        const path = new T.Shape()
+        path.absarc(0, 0, R, start, end, false)
+        path.absarc(0, 0, r, end, start, true)
+        path.closePath()
+        return new T.ExtrudeGeometry(path, {
+          depth: depth - 0.001,
+          curveSegments: 40,
+          bevelThickness: 0.0005,
+          bevelSize: 0.0004,
+          bevelSegments: 2,
+        })
+          .translate(0, 0, -depth / 2)
+          .rotateY(-Math.PI / 2)
+          .translate(x, 0, 0)
+      }
+      for (const k of [-1, 1]) {
+        const dx = center + k * half
+        const ring = new T.Shape()
+        ring.absarc(0, 0, disc, 0, tau)
+        const bore = new T.Path()
+        bore.absarc(0, 0, 0.107, 0, tau, true)
+        ring.holes.push(bore)
         put(
           'rotor',
-          mat,
-          new T.RingGeometry(r0, r1, 208).rotateY((sign * Math.PI) / 2).translate(dx + sign * x, 0, 0),
+          dark,
+          new T.ExtrudeGeometry(ring, { depth: 0.0068, curveSegments: 96, bevelEnabled: false })
+            .translate(0, 0, -0.0034)
+            .rotateY(Math.PI / 2)
+            .translate(dx - k * 0.0034, 0, 0),
         )
+        for (const [r0, r1, x, mat] of [
+          [0.107, disc - 0.0005, 0.00005, metal],
+          [0.108, 0.109, 0.00012, dark],
+          [disc - 0.004, disc - 0.003, 0.00012, dark],
+        ]) {
+          put(
+            'rotor',
+            mat,
+            new T.RingGeometry(r0, r1, 208).rotateY((k * Math.PI) / 2).translate(dx + k * x, 0, 0),
+          )
+        }
+        // Two chamfered blocks separated by a radial dust slot.
+        for (const side of [-1, 1]) {
+          const a = side * 0.204
+          put(
+            'pads',
+            stem,
+            sector(dx + k * (0.00055 + thickness / 2), 0.121, disc - 0.006, thickness, a - 0.19, a + 0.19),
+          )
+        }
+        const base = dx + k * (thickness + 0.0016)
+        put('pads', lip, sector(base, 0.117, disc - 0.003, 0.002, -0.395, 0.395))
+        put('pads', barrel, sector(base + k * 0.0012, 0.122, disc - 0.006, 0.0011, -0.36, 0.36))
       }
     }
   }
@@ -293,33 +422,43 @@ export function wheels(parts) {
 // PF-C14. Place four moulded retainers on the reverse of each insert.
 // Use the actual trimmed face for handedness and depth. Hook dimensions
 // and stations are schematic. Each clip travels with its own insert.
-export function insertClips(geometry,large,code) {
-  const front=code[0]==='f', side=code[1]==='l'?-1:1
-  const cy=front?.356:.363,cz=front?-1.503:1.387
-  const p=geometry.attributes.position
+export function insertClips(geometry, large, code) {
+  const front = code[0] === 'f',
+    side = code[1] === 'l' ? -1 : 1
+  const cy = front ? 0.356 : 0.363,
+    cz = front ? -1.503 : 1.387
+  const p = geometry.attributes.position
   geometry.computeBoundingBox()
-  const c=geometry.boundingBox.getCenter(new T.Vector3())
-  const axis=Math.atan2(c.y-cy,c.z-cz)
-  const pieces=[geometry]
-  for(const r of large?[.182,.241]:[.232,.254])for(const s of [-1,1]){
-    const angle=axis+s*(large?(r<.2?.139:.218):.113)
-    const y=cy+Math.sin(angle)*r,z=cz+Math.cos(angle)*r
-    let min=Infinity,base=0
-    for(let i=0;i<p.count;i++){
-      const d=(p.getY(i)-y)**2+(p.getZ(i)-z)**2
-      const x=p.getX(i)*side
-      if(d<min){min=d;base=x}
+  const c = geometry.boundingBox.getCenter(new T.Vector3())
+  const axis = Math.atan2(c.y - cy, c.z - cz)
+  const pieces = [geometry]
+  for (const r of large ? [0.182, 0.241] : [0.232, 0.254])
+    for (const s of [-1, 1]) {
+      const angle = axis + s * (large ? (r < 0.2 ? 0.139 : 0.218) : 0.113)
+      const y = cy + Math.sin(angle) * r,
+        z = cz + Math.cos(angle) * r
+      let min = Infinity,
+        base = 0
+      for (let i = 0; i < p.count; i++) {
+        const d = (p.getY(i) - y) ** 2 + (p.getZ(i) - z) ** 2
+        const x = p.getX(i) * side
+        if (d < min) {
+          min = d
+          base = x
+        }
+      }
+      function tab(depth, width, height, offset, lip) {
+        const g = new T.BoxGeometry(depth, width, height)
+        g.translate(side * (base - offset), s * lip, 0)
+          .rotateX(-angle)
+          .translate(0, y, z)
+        g.deleteAttribute('uv')
+        if (!geometry.index) pieces.push(g.toNonIndexed())
+        else pieces.push(g)
+      }
+      tab(0.014, 0.002, 0.009, 0.009, 0)
+      tab(0.003, 0.0045, 0.009, 0.015, 0.00125)
+      tab(0.009, 0.005, 0.0016, 0.006, -0.0015)
     }
-    function tab(depth,width,height,offset,lip){
-      const g=new T.BoxGeometry(depth,width,height)
-      g.translate(side*(base-offset),s*lip,0).rotateX(-angle).translate(0,y,z)
-      g.deleteAttribute('uv')
-      if(!geometry.index)pieces.push(g.toNonIndexed())
-      else pieces.push(g)
-    }
-    tab(.014,.002,.009,.009,0)
-    tab(.003,.0045,.009,.015,.00125)
-    tab(.009,.005,.0016,.006,-.0015)
-  }
   return mergeGeometries(pieces)
 }

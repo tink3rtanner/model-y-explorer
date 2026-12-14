@@ -187,6 +187,20 @@ export function doorHardware({
           'The low-mounted driver is secured to the inner door panel. The surround allows the cone to move relative to the basket.',
         )
         const q = -0.342
+        // Concentric ribs over the cone and radial basket supports.
+        for (let i = 1; i <= 13; i++)
+          add(
+            new T.TorusGeometry(i * 0.008, 0.001, 6, 64)
+              .rotateY(Math.PI / 2)
+              .translate(0.72 * s, 0.535, z + q),
+            steel,
+          )
+        for (let i = 0; i < 12; i++) {
+          const a = (i * Math.PI) / 6
+          const rim = (r, x) => [s * x, 0.535 + r * Math.cos(a), z + q + r * Math.sin(a)]
+          rod(steel, rim(0, 0.72), rim(0.111, 0.72), 0.0013)
+          rod(dark, rim(0.111, 0.72), rim(0.111, 0.765), 0.003)
+        }
         axis(steel, 0.818, 0.535, q, 0.065, 0.068, 48)
         axis(rubber, 0.783, 0.535, q, 0.121, 0.035, 64)
         rod(polymer, [s * 0.759, 0.535, z + q], [s * 0.736, 0.535, z + q], 0.105, 0.042, 64)

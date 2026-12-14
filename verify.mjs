@@ -32,18 +32,18 @@ checkLength(
   1920,
 )
 // Regression checks for the supplied catalogue and service-photo comparisons.
-const bounds = id => parts.get(id).box
-for (const side of ['l','r']) {
-  checkLength(span('rimr'+side,'x') - span('rimf'+side,'x'),25.4)
-  checkLength(span('rimr'+side,'y') - span('rimf'+side,'y'),0)
+const bounds = (id) => parts.get(id).box
+for (const side of ['l', 'r']) {
+  checkLength(span('rimr' + side, 'x') - span('rimf' + side, 'x'), 25.4)
+  checkLength(span('rimr' + side, 'y') - span('rimf' + side, 'y'), 0)
 }
 assert(bounds('frontShield').min.z > bounds('splitter').max.z)
-assert(bounds('rearShield').max.z - bounds('diffuser').min.z < .05)
+assert(bounds('rearShield').max.z - bounds('diffuser').min.z < 0.05)
 assert(bounds('diffuser').min.z < bounds('tyrerl').max.z)
-assert(span('brace','y') < .12 && span('brace','z') < .12)
-assert(span('compressor','x') < .4)
-for (const end of ['front','rear']) {
-  assert(bounds(end+'Gear').max.x <= bounds(end+'Motor').min.x + .01)
+assert(span('brace', 'y') < 0.12 && span('brace', 'z') < 0.12)
+assert(span('compressor', 'x') < 0.4)
+for (const end of ['front', 'rear']) {
+  assert(bounds(end + 'Gear').max.x <= bounds(end + 'Motor').min.x + 0.01)
 }
 // Keep the underside of the cooling module above the rising front
 // undertray. The bottom of the fan motor is particularly close to it.
@@ -86,8 +86,7 @@ function verifyStudy(config) {
     if (materialFor(p)) children.push(materialFor(p))
   }
   if (config.type === 'group') assert.equal(children.filter((c) => c.type === 'cell').length, 46)
-  if (config.type === 'module')
-    assert.equal(children.length, config.mod === 1 || config.mod === 4 ? 23 : 25)
+  if (config.type === 'module') assert.equal(children.length, config.mod === 1 || config.mod === 4 ? 23 : 25)
   if (config.type === 'sections' && config.part.id === 'rimfl') assert.equal(model.items.size, 13)
   if (config.type === 'gear') {
     model.advance(9 / 0.67)
@@ -190,3 +189,77 @@ layers.dispose()
 console.log('Cell alignment and electrode stack checked.')
 
 checkClearances(parts)
+
+// Validate catalogue bindings offline. Live access to some documents
+// depends on the reader's market, login and the publisher's redirects.
+import { records } from './src/evidence.js'
+import { links } from './checks/sources.mjs'
+for (const id of parts.keys()) assert(records.has(id), 'Missing design note for ' + id)
+for (const [id, rows] of records) {
+  assert(parts.has(id), id)
+  for (const row of rows)
+    for (const ref of row.refs) {
+      assert(links[ref], ref)
+      assert.equal(new URL(links[ref]).protocol, 'https:')
+    }
+}
+console.log(records.size, 'parts with design notes checked')
+
+// A flat painted disc would pass an overall extent check. Probe the
+// cup floors and the actual punched voids independently of their inserts.
+import { Raycaster } from 'three'
+for (const x of [-0.043, 0.043]) {
+  const ray = new Raycaster(new Vector3(x, 0.74, -0.183), new Vector3(0, -1, 0))
+  checkLength(ray.intersectObject(parts.get('console').group)[0].point.y, 608)
+}
+for (const front of [true, false]) {
+  const model = buildDetail({ type: 'rotor', front })
+  model.arrange(0)
+  model.root.updateMatrixWorld()
+  const ray = new Raycaster(
+    new Vector3(-4, (front ? 0 : -15) * model.scale, 61 * model.scale),
+    new Vector3(1, 0, 0),
+  )
+  const hits = (id) => ray.intersectObject(model.items.get(id).group).length
+  assert.equal(hits('core'), 0)
+  assert(hits('field') > 0)
+  model.dispose()
+}
+for (const side of ['fl', 'fr', 'rl', 'rr']) {
+  const ray = new Raycaster(
+    new Vector3(
+      -2,
+      ...parts
+        .get('tyre' + side)
+        .center.toArray()
+        .slice(1),
+    ),
+    new Vector3(1, 0, 0),
+  )
+  for (const prefix of ['hub', 'knuckle'])
+    assert.equal(ray.intersectObject(parts.get(prefix + side).group).length, 0)
+}
+
+// Count hexagonal heads independently of the study labels. Each closed
+// six-sided cylinder has 24 triangles including both end caps.
+for (const [id, name, n] of [
+  ['frontShield', 'Seven panel bolts', 7],
+  ['frontShield', 'Two stud nuts', 2],
+  ['rearShield', 'Eleven shield bolts', 11],
+  ['frontInverter', 'Gearcase flange', 12],
+  ['rearInverter', 'Gearcase flange', 9],
+  ['spoiler', 'Four bolts', 4],
+]) {
+  const heads = parts.get(id).group.children.filter((m) => m.userData.section?.name === name)
+  assert(
+    heads.some((m) => m.geometry.index.count === n * 72),
+    id + ' ' + name,
+  )
+}
+const consoleStudy = buildDetail(detailFor('console', parts))
+const armrest = [...consoleStudy.items.values()].find((item) => item.name === 'Padded armrest')
+consoleStudy.arrange(0.33)
+assert(armrest.group.children[0].rotation.x > 1)
+consoleStudy.arrange(0)
+assert.equal(armrest.group.children[0].rotation.x, 0)
+consoleStudy.dispose()
