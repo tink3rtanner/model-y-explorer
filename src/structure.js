@@ -413,14 +413,16 @@ export function buildStructure({
   )
   box(casting, 0, 0.602, 1.383, 1.057, 0.076, 0.681, 0.037)
   for (const z of [1.072, 1.658]) {
-    box(casting, 0, 0.558, z, 1.086, 0.113, 0.066)
+    // Arch the forward web over the top of the rear drive unit.
+    const rise=z<1.2?.064:0
+    box(casting, 0, 0.558+rise/2, z, 1.086, 0.113-rise, 0.066)
     for (let j = 0; j < 13; j++)
       beam(
         alloy,
         [
-          [-0.52 + j * 0.079, 0.567, z - 0.039],
-          [-0.48 + j * 0.079, 0.511, z + 0.031],
-          [-0.44 + j * 0.079, 0.567, z - 0.039],
+          [-0.52 + j * 0.079, 0.567+rise*.5, z - 0.039],
+          [-0.48 + j * 0.079, 0.511+rise, z + 0.031],
+          [-0.44 + j * 0.079, 0.567+rise*.5, z - 0.039],
         ],
         0.015,
         0.016,
@@ -434,9 +436,10 @@ export function buildStructure({
     0,
     'Rear bumper beam',
     [0, -0.13, 1.09],
-    'The rear crossmember spans the two crush boxes at the ends of the rear underbody. The fascia wraps around it.',
+    'The swept crossmember attaches to the ends of the rear rails. Its end flanges share the mounting studs with the optional hitch.',
     'rear frame diffuser',
   )
+  section('Swept beam',[0,0,0],'The integrated end flanges mount to the rear rails. Aluminium and steel versions are documented.')
   beam(
     alloy,
     [
@@ -451,8 +454,14 @@ export function buildStructure({
     [0, 1, 0],
   )
   for (const s of sides) {
-    box(steel, s * 0.532, 0.568, 2.176, 0.14, 0.12, 0.082)
-    for (const u of [-1, 1]) bolt(s * 0.532 + u * 0.046, 0.629, 2.17)
+    box(alloy,s*.532,.568,2.179,.14,.12,.044,.009)
+    box(steel,s*.532,.569,2.157,.158,.155,.011,.004)
+  }
+  section('Six mounting nuts',[0,0,.152],'Three nuts on each end flange retain the beam. The stud pattern is illustrative.','Fe')
+  for(const s of sides)for(const [x,y] of [[.48,.63],[.584,.63],[.532,.508]]){
+    rod(steel,[s*x,y,2.148],[s*x,y,2.188],.005)
+    rod(bright,[s*x,y,2.162],[s*x,y,2.166],.014)
+    rod(steel,[s*x,y,2.166],[s*x,y,2.178],.009,.009,6)
   }
   component(
     'cargo',
@@ -480,8 +489,20 @@ export function buildStructure({
       'This moulded sill cover clips over the structural rocker below both door openings.',
       'frame flDoor' + suffix + ' rlDoor' + suffix,
     )
-    box(rubber, s * 0.862, 0.245, -0.041, 0.114, 0.088, 1.955, 0.03)
-    box(dark, s * 0.884, 0.217, -0.041, 0.096, 0.041, 1.939, 0.017)
+    // Sweep the turned lower lip up toward the wheel openings. A
+    // separate return hides the clip rail beneath the door shut line.
+    const skirt=profile([[0,.824,.289],[.13,.901,.297],[.25,.928,.291],[.37,.932,.271],[.5,.921,.246],[.67,.931,.213],[.77,.923,.202],[.89,.865,.19],[1,.805,.195]])
+    function rocker(u,v){
+      const [x,y]=skirt(v), flare=Math.abs(2*u-1)**6
+      return [s*(x+.006*flare),y+.014*flare*(1-v),-1.055+u*1.975]
+    }
+    add(patch(88,32,rocker),rubber)
+    for(const edge of [0,1])add(patch(1,32,(u,v)=>{
+      const [x,y,z]=rocker(edge,v)
+      return [u?x:s*.805,y,z]
+    }),rubber)
+    beam(dark,Array.from({length:49},(_,i)=>rocker(i/48,.64)),.012,.009)
+    box(dark,s*.859,.26,-.041,.094,.054,1.95,.009)
     for (let i = 0; i < 10; i++) bolt(s * 0.844, 0.285, -0.91 + 0.192 * i)
     for (const f of [true, false]) {
       const code = (f ? 'f' : 'r') + suffix,

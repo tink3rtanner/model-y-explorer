@@ -1,0 +1,22 @@
+import {chromium} from 'playwright'
+const b=await chromium.launch({executablePath:process.env.BROWSER,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-gpu-watchdog']})
+const p=await b.newPage({viewport:{width:1152,height:720}})
+p.on('pageerror',console.error)
+await p.goto('file://'+process.cwd()+'/model-y.html')
+await p.waitForTimeout(3500)
+await p.screenshot({path:'/tmp/hero.jpg'})
+
+const shot=async name=>{await p.waitForTimeout(1800);await p.screenshot({path:'/tmp/'+name+'.jpg',quality:94})}
+const click=async s=>p.locator(s).first().evaluate(el=>el.click())
+await click('#studio')
+await shot('night')
+await click('#views button:nth-child(4)')
+await shot('side')
+await click('#views button:nth-child(7)')
+await shot('belly')
+await click('#parts')
+await p.fill('input[type=search]','2188229')
+await click('.item button')
+await click('.evidence summary')
+await shot('data')
+await b.close()

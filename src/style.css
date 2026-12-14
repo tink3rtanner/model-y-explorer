@@ -1309,3 +1309,41 @@ a:hover {
     display: none;
   }
 }
+
+.evidence {
+  margin: 13px 0;
+  background: #f0f5fb;
+  border-radius: 9px;
+  font-size: 12px;
+}
+.evidence summary {
+  padding: 11px 13px;
+  cursor: pointer;
+  color: #245493;
+  font-weight: 650;
+}
+.evidence article {
+  padding: 11px 13px 14px;
+  border-top: 1px solid #dce4ef;
+}
+.evidence code { display:block; font: 11px Plex; margin-top: 5px; user-select:text }
+#panel .evidence p { margin:6px 0; font-size:12px; line-height:1.5 }
+.evidence a {color:#1d5db7; display:inline-block; margin:4px 6px 0 0; font-size:11px}
+#dimensions {position:absolute; inset:0; width:100%;height:100%; pointer-events:none; color:#315476}
+#dimensions path {stroke:currentColor;stroke-width:1}
+#dimensions .extension {opacity:.4;stroke-dasharray:3 3}
+#dimensions text {text-anchor:middle;fill:currentColor;font:11px Plex}
+#dimensions rect {fill:#f4f8fb}
+#views { max-height:calc(100dvh - 215px);overflow:auto }
+body.studio {
+  background: radial-gradient(ellipse 77% 54% at 53% 52%,#52687f,#283745 52%,#0a1019 99%);
+}
+.studio #stage:before {opacity:0}
+.studio .identity,.studio .sub,.studio #info,.studio #full,.studio #scale,.studio #dimensions,
+.studio #view,.studio #toggle {color:#eaf3ff}
+.studio #dimensions rect {fill:#172330}
+.studio #studio {background:#182a41;color:white}
+.studio #lines path {stroke:#bbd7fb}
+.studio #parts { background:#f5faff;color:#192437 }
+.studio #parts span {background:#dce7f4}
+.studio .identity > svg {fill:currentColor}

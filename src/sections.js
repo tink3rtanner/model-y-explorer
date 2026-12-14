@@ -75,7 +75,7 @@ export function sectionModel({ part, parts }) {
       for (const y of [bounds.min.y, bounds.max.y])
         for (const z of [bounds.min.z, bounds.max.z]) p.support.push(vec(x, y, z))
   }
-  const dir = door
+  const dir = /Shield$|^valance$/.test(part.id) ? vec(.12,-1,-.39) : door
     ? vec(-left, 0.349, -0.74)
     : wheel
       ? vec(s * 0.79, 0.32, -1)
@@ -107,7 +107,7 @@ export function sectionModel({ part, parts }) {
         ? 'Select the tyre, cap, rim or any of the ten individual trim inserts.'
         : 'Select a component to see its role in the assembly. The separation paths illustrate how these pieces relate.',
     refs:
-      part.cat === 2 || ['bar', 'tail', 'rear', 'bumper', 'hatch'].includes(part.id)
+      /Shield$|^valance$|^(beam|rearBeam)$/.test(part.id) ? [part.id] : part.id==='compressor' ? ['thermal'] : part.cat === 2 || ['bar', 'tail', 'rear', 'bumper', 'hatch'].includes(part.id)
         ? ['cabin']
         : door
           ? front

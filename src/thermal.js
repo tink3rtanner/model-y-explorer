@@ -92,22 +92,16 @@ export function buildThermal({
     'A cross-car bracket supports the luggage tub above the cooling fan module. The steering gear harness clips along it.',
     'frame frunk fan',
   )
-  beam(
-    alloy,
-    [
-      [-0.613, 0.676, -1.814],
-      [-0.44, 0.575, -1.935],
-      [0, 0.548, -1.956],
-      [0.44, 0.575, -1.935],
-      [0.613, 0.676, -1.814],
-    ],
-    0.062,
-    0.042,
-    [0, 0, 1],
-  )
+  // FR-C16. The tub support is distinct from the thermal rail.
+  box(alloy,0,.523,-1.807,1.184,.042,.056,.007)
   for (const s of sides) {
-    box(steel, 0.59 * s, 0.675, -1.829, 0.095, 0.019, 0.122)
-    bolt(0.59 * s, 0.684, -1.828)
+    box(steel,.578*s,.54,-1.807,.078,.016,.092,.004)
+    bolt(.578*s,.548,-1.807)
+    for(const x of [.19,.346]){
+      box(steel,s*x,.484,-1.807,.04,.059,.027,.006)
+      rod(rubber,[s*x,.445,-1.807],[s*x,.462,-1.807],.023)
+      bolt(s*x,.544,-1.807)
+    }
   }
   component(
     'radiator',
@@ -299,41 +293,53 @@ export function buildThermal({
     'Electric A/C compressor',
     [-0.51, 0.37, -0.482],
     'The high-voltage compressor drives the heat pump’s refrigerant circuit. Its black acoustic cover sits alongside the supermanifold.',
-    'thermal cables bottle',
+    'thermal lines cables bottle',
   )
-  rod(plastic, [-0.361, 0.673, -1.288], [-0.039, 0.673, -1.288], 0.113, 0.116, 40)
+  section('Acoustic blanket',[0,0,.24],'The wrap attenuates noise from the compressor. Its seams and bands are illustrative.')
+  rod(plastic, [-0.361, 0.673, -1.375], [-0.039, 0.673, -1.375], 0.113, 0.116, 40)
   for (const s of [-0.346, -0.278, -0.105, -0.057])
-    rod(rubber, [s, 0.673, -1.288], [s + 0.013, 0.673, -1.288], 0.119)
-  box(orange, -0.293, 0.591, -1.356, 0.071, 0.048, 0.062)
+    rod(rubber, [s, 0.673, -1.375], [s + 0.013, 0.673, -1.375], 0.119)
+  section('Electric compressor',[0,0,0],'The motor drives the refrigerant compressor inside the acoustic jacket. The 41 cc figure describes displacement, not shell volume.','Al')
+  rod(alloy,[-.35,.673,-1.375],[-.053,.673,-1.375],.101,.101,64)
+  for(const x of [-.34,-.265,-.12,-.07])
+    rod(bright,[x,.673,-1.375],[x+.009,.673,-1.375],.105)
+  for(let i=0;i<8;i++){
+    const y=.673+.083*Math.cos(i*Math.PI/4),z=-1.375+.083*Math.sin(i*Math.PI/4)
+    rod(steel,[-.359,y,z],[-.35,y,z],.007,.007,6)
+  }
+  section('Electrical connector',[0,-.16,-.08],'The orange connector supplies the electric drive.')
+  box(orange, -0.293, 0.591, -1.443, 0.071, 0.048, 0.062)
+  component('lines',7,'Compressor lines & cable',[-.2,.68,-.49],
+    'The insulated hose and metal line carry refrigerant. The orange high-voltage lead is routed separately. Bends and terminations are illustrative.',
+    'compressor thermal cables')
   pipe(
     orange,
     0.012,
-    [-0.301, 0.593, -1.371],
-    [-0.355, 0.674, -1.399],
-    [-0.326, 0.821, -1.382],
-    [0.21, 0.835, -1.383],
-    [0.344, 0.811, -1.312],
-    [0.39, 0.776, -1.259],
-    [0.447, 0.745, -1.242],
+    [-.293,.5667,-1.45],[-.293,.547,-1.45],
+    [-.26,.54,-1.473],
+    [-.13,.532,-1.471],
+    [-.031,.548,-1.446],
+    [-.023,.574,-1.339],
+    [-.023,.606,-1.261],
   )
   pipe(
     rubber,
     0.019,
-    [-0.296, 0.713, -1.337],
-    [-0.245, 0.803, -1.418],
-    [-0.071, 0.795, -1.439],
-    [0.015, 0.623, -1.432],
-    [0.115, 0.564, -1.406],
-    [0.299, 0.574, -1.381],
+    [-.296,.811,-1.422],
+    [-.245,.813,-1.433],
+    [-.092,.815,-1.461],[.008,.81,-1.451],
+    [.015,.623,-1.469],
+    [.115,.554,-1.471],
+    [.299,.574,-1.437],
   )
   pipe(
     bright,
     0.009,
-    [-0.245, 0.738, -1.376],
-    [-0.205, 0.784, -1.429],
-    [-0.124, 0.734, -1.442],
-    [0.031, 0.749, -1.427],
-    [0.097, 0.719, -1.415],
+    [-.245,.787,-1.455],
+    [-.205,.794,-1.457],
+    [-.124,.779,-1.469],
+    [.031,.749,-1.473],
+    [.097,.719,-1.456],
   )
   component(
     'bottle',

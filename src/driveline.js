@@ -12,6 +12,39 @@ function radial(add, m, count, r, y, w, h, d, skew = 0, start = 0) {
         .rotateY(start + (i * tau) / count),
     )
 }
+// Extrude one punched cross-section through the stack. Each pocket
+// shares its transform with its insert so it stays empty on extraction.
+function rotorStack(front,r,length) {
+  const outline=new T.Shape()
+  outline.absarc(0,0,r,0,tau,false)
+  const circle=(x,z,radius)=>{
+    const hole=new T.Path()
+    hole.absarc(x,z,radius,0,tau,true)
+    outline.holes.push(hole)
+  }
+  circle(0,0,23.1)
+  for(let i=0;i<6;i++) circle(.5*r*Math.sin(i*tau/6),.5*r*Math.cos(i*tau/6),6)
+  const inserts=[]
+  function slot(x,z,w,d,tilt,a) {
+    const hole=new T.Path()
+    const transform=g=>g.rotateY(tilt).translate(x,0,z).rotateY(a)
+    for(const [i,[sx,sz]] of [[-1,-1],[-1,1],[1,1],[1,-1]].entries()){
+      const p=new T.Vector3(sx*(w/2+.32),0,sz*(d/2+.32))
+        .applyAxisAngle(new T.Vector3(0,1,0),tilt)
+        .add(new T.Vector3(x,0,z)).applyAxisAngle(new T.Vector3(0,1,0),a)
+      if(i===0)hole.moveTo(p.x,p.z)
+      else hole.lineTo(p.x,p.z)
+    }
+    hole.closePath()
+    outline.holes.push(hole)
+    inserts.push(transform(new RoundedBoxGeometry(w,length,d,1,.32)))
+  }
+  if(front)for(let i=0;i<38;i++)slot(0,r-6,5,8,0,i*tau/38)
+  else for(let i=0;i<6;i++)for(const s of sides)slot(s*15,r-17,26,7,-s*.49,i*tau/6)
+  const stack=new T.ExtrudeGeometry(outline,{depth:length,curveSegments:64,bevelEnabled:false})
+    .translate(0,0,-length/2).rotateX(Math.PI/2)
+  return {stack,inserts}
+}
 export function buildMotor({ item, add, box, cyl, ring, tor, tube }, { front, type }) {
   const R = front ? 121 : 139,
     r = front ? 67 : 78,
@@ -20,6 +53,7 @@ export function buildMotor({ item, add, box, cyl, ring, tor, tube }, { front, ty
   const sub = type === 'rotor'
   const rotor = front ? 'Induction rotor' : 'Permanent magnet rotor'
   const L = length / 2
+  let moving, turns=0
   if (!sub) {
     item(
       'housing',
@@ -46,14 +80,19 @@ export function buildMotor({ item, add, box, cyl, ring, tor, tube }, { front, ty
       'A stack of slotted steel sheets concentrates the field of the three-phase windings. Thin laminations limit eddy currents.',
     )
     ring('steel', 0, 0, 0, R - 11, R - 23, length)
-    radial(add, 'graphite', 48, (R - 23 + r + 1) / 2, 0, 4.7, length, R - 23 - r - 1)
-    radial(add, 'steel', 48, r + 3, 0, 8, length, 3)
+    // Thin liners and narrowed tooth tips leave room for the wire bundle.
+    for(const s of sides){
+      radial(add,'amber',48,r+15,s*(L+.65),3.2,1.3,22)
+      ring('graphite',0,s*(L+1),0,R-16,R-20,2)
+    }
+    radial(add, 'graphite', 48, (R - 23 + r + 1) / 2, 0, 3.8, length, R - 23 - r - 1)
+    radial(add, 'steel', 48, r + 3, 0, 7.6, length, 3)
     for (let i = -25; i <= 25; i++)
       ring('nickel', 0, (i * length) / 51, 0, R - 10.6, R - 11, 0.5, 0, tau, 48)
     item(
       'copper',
       'Three-phase windings',
-      [90, 0, 0],
+      [0, 0, 0],
       'Insulated copper conductors run through the stator slots and loop around the ends. The inverter controls the rotating magnetic field.',
     )
     for (let i = 0; i < 48; i++) {
@@ -84,7 +123,7 @@ export function buildMotor({ item, add, box, cyl, ring, tor, tube }, { front, ty
       box('copper', -r - 17, -L - 28, 20 * i, 9, 35, 12, 2)
       box('amber', -r - 17, -L - 41, 20 * i, 13, 19, 16, 3)
     }
-    item(
+    moving=item(
       'rotor',
       rotor,
       [-150, 0, 0],
@@ -98,14 +137,9 @@ export function buildMotor({ item, add, box, cyl, ring, tor, tube }, { front, ty
       [0, 0, 0],
       'Thin steel sheets form a magnetic path around the shaft. The stack is drawn with fewer layers for clarity.',
     )
-  ring('steel', 0, 0, 0, r, 23, length)
-  for (let i = -21; i <= 21; i++) ring('graphite', 0, (i * length) / 43, 0, r + 0.25, r, 0.57, 0, tau, 72)
-  for (const s of sides) {
-    for (let i = 0; i < 6; i++) {
-      const a = (i * tau) / 6
-      cyl('graphite', 0.5 * r * Math.sin(a), s * (L + 0.15), 0.5 * r * Math.cos(a), 6, 0.5, 28)
-    }
-  }
+  const {stack,inserts}=rotorStack(front,r,length)
+  add('steel',stack)
+  for (let i = -21; i <= 21; i++) ring('graphite', 0, (i * length) / 43, 0, r + 0.25, r, 0.57, 0, tau, 96)
   if (sub)
     item(
       'field',
@@ -115,29 +149,8 @@ export function buildMotor({ item, add, box, cyl, ring, tor, tube }, { front, ty
         ? 'Conductive bars are shorted together by rings at both ends. Slip between the field and the rotor induces the currents.'
         : 'Magnet segments sit inside slots in the steel. The V layout here illustrates flux concentration. The pole count and slot angles are schematic.',
     )
-  if (front) {
-    radial(add, 'nickel', 38, r - 4, 0, 5, length + 2, 8)
-    for (const s of sides) ring('nickel', 0, s * (L + 3), 0, r, r - 12, 6)
-  } else {
-    for (let i = 0; i < 6; i++)
-      for (const s of sides) {
-        const a = (i * tau) / 6
-        add(
-          'blue',
-          new T.BoxGeometry(29, length + 1.5, 7)
-            .rotateY(-s * 0.49)
-            .translate(s * 15, 0, r - 17)
-            .rotateY(a),
-        )
-        add(
-          'silver',
-          new T.BoxGeometry(24, length + 2.5, 4)
-            .rotateY(-s * 0.49)
-            .translate(s * 15, 0, r - 17)
-            .rotateY(a),
-        )
-      }
-  }
+  for(const g of inserts)add(front?'nickel':'blue',g)
+  if(front)for(const s of sides)ring('nickel',0,s*(L+3),0,r,r-12,6)
   if (sub)
     item(
       'shaft',
@@ -153,13 +166,14 @@ export function buildMotor({ item, add, box, cyl, ring, tor, tube }, { front, ty
     item(
       'bearing',
       'Shaft bearings',
-      [-154, 0, 0],
+      [-225, 0, 0],
       'Inner races turn with the shaft. The outer races sit in the stationary end supports.',
     )
     for (const s of sides) {
       const y = s * (L + 26)
       ring('silver', 0, y, 0, 29, 23, 17)
       ring('steel', 0, y, 0, 44, 40, 17)
+      for(const side of sides)ring('gold',0,y+side*6.2,0,38,31,1)
       for (let i = 0; i < 16; i++)
         add(
           'silver',
@@ -187,12 +201,17 @@ export function buildMotor({ item, add, box, cyl, ring, tor, tube }, { front, ty
     }
   }
   return {
+    advance: sub ? undefined : dt=>{
+      turns+=dt*.4
+      moving.group.rotation.x=turns*tau
+      return turns
+    },
     title: sub ? rotor : front ? 'Front induction motor' : 'Rear synchronous motor',
     short: sub ? 'Rotor' : front ? 'Front motor' : 'Rear motor',
     meta: sub ? 'Rotor section' : 'Drive unit · ' + (front ? 'Front' : 'Rear'),
     text: sub
       ? 'Separate the field elements, steel core and shaft. Internal dimensions and element counts are illustrative.'
-      : 'Select the rotor to explore its construction. Motor types follow Tesla’s specifications. The internal layout and winding pattern are illustrative.',
+      : 'Spin the rotor, then drag the slider to separate it from the stationary windings. Select the rotor to examine its punched core. The speed and internal layout are illustrative.',
     refs,
     dir: [-0.59, 0.46, -1],
     spread: 0.88,

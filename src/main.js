@@ -1,3 +1,5 @@
+import { evidence, partNumbers } from './evidence.js'
+import { dimensions } from './dimensions.js'
 import { finishingPass } from './finish.js'
 import { faded, far, near, layer, overlay, locate, hideReplaced, shadeAssembly } from './context.js'
 import { positionOnPath, guides } from './travel.js'
@@ -15,6 +17,7 @@ import {
   Layers,
   Scan,
   Info,
+  Aperture,
   Maximize,
   Minimize,
   ListTree,
@@ -41,6 +44,7 @@ const icons = {
   Layers,
   Scan,
   Info,
+  Aperture,
   Maximize,
   Minimize,
   ListTree,
@@ -120,7 +124,7 @@ function layout() {
   dirty = true
 }
 function cameraHome() {
-  jump(framing(home), home)
+  jump(t===0 ? portrait(home) : framing(home), home)
   controls.update()
   dirty = true
 }
@@ -181,7 +185,7 @@ function tick(now) {
     if (!motion) deep.engaging = false
     const turns = deep.advance(deep.engaging && t > 0 ? 0 : dt)
     if (t === 0) deep.engaging = false
-    $('turns').textContent = turns.toFixed(2) + ' in  /  ' + (turns / 9).toFixed(2) + ' out'
+    $('turns').textContent = deep.config.type==='motor' ? turns.toFixed(2)+' turns' : turns.toFixed(2) + ' in  /  ' + (turns / 9).toFixed(2) + ' out'
     renderer.shadowMap.needsUpdate = dirty = true
   }
   step(dt)
@@ -293,6 +297,12 @@ function syncView(snap = false) {
     offset()
   }
   dirty = true
+}
+// Frame the assembled silhouette for the landing shot. Explicit Fit
+// retains its full-travel window and manual scrubbing never changes scale.
+function portrait(dir){
+  const [aim,span]=frameFor(parts,dir,room,h)
+  return [aim,span*(w<=650?1.12:1.35)]
 }
 function framing(dir, part = focusPart) {
   if (deep) {
@@ -415,6 +425,7 @@ function play() {
     flight = null
     cameraHome()
   }
+  if (!deep && !locked && !t) fit()
   playing = true
   const end = t > 0.005 ? 0 : 1
   if (mode !== 'xray') mode = 'exploded'
@@ -487,7 +498,10 @@ function draw() {
   focusLight(
     nearFocus ? controls.target : vec(0, 0.54, 0),
     nearFocus ? Math.max(w / h, 1) / camera.zoom : 7,
+    look().y,
   )
+  // Shadow cards are a ground-plane cue, never a translucent undertray.
+  for(const shadow of floor) shadow.visible=!deep&&!isolated&&!fitting&&look().y>0
   finish(() => overlay(renderer, scene, camera, !!deep || (!!selected && !isolated)))
 }
 function context() {
@@ -732,6 +746,9 @@ function showDetail(entry, keep = false) {
         .join('') +
       '</div>'
     : ''
+  const motor=deep.config.type==='motor'
+  const runLabel=motor?'Spin rotor':'Run drive'
+  deep.running=false
   panel.innerHTML =
     '<div class="row"><button id="back" class="back" data-ico="ArrowLeft">' +
     (path.at(-2)?.short || 'Back to car') +
@@ -745,7 +762,7 @@ function showDetail(entry, keep = false) {
     deep.text +
     '</p>' +
     (deep.advance
-      ? '<div class="drive"><button id="drive" class="solid" data-ico="Play">Run drive</button><output id="turns">0 in / 0 out</output></div>'
+      ? '<div class="drive"><button id="drive" class="solid" data-ico="Play">'+runLabel+'</button><output id="turns">'+(motor?'0 turns':'0 in / 0 out')+'</output></div>'
       : '') +
     '<div class="row"><h3>Components</h3><button class="fit-action" id="refit" data-ico="Focus">Fit view</button></div>' +
     '<div id="inspect" hidden></div>' +
@@ -777,7 +794,7 @@ function showDetail(entry, keep = false) {
       }
       $('drive').replaceChildren(
         icon(deep.running ? 'Pause' : 'Play'),
-        deep.running ? 'Pause' : 'Run drive',
+        deep.running ? 'Pause' : runLabel,
       )
     }
   $('back').onclick = () => previousLevel()
@@ -939,6 +956,7 @@ function select(p, back = false) {
     '</div><p>' +
     p.description +
     '</p>' +
+    evidence(p) +
     '<div class="detail-buttons"><button id="isolate" class="solid" data-ico="ScanSearch">' +
     (isolated ? 'Show all' : 'Isolate') +
     '</button><button id="focus" data-ico="Focus">Focus</button><button id="hide" data-ico="EyeOff">Hide</button></div><div class="row"><h3>Related parts</h3><button class="fit-action" id="together" data-ico="Layers">See how they fit</button></div>' +
@@ -1030,7 +1048,7 @@ function list() {
   panel.innerHTML =
     '<div class="row"><h2>Parts <span class="eyebrow">' +
     parts.size +
-    '</span></h2><button class="icon" data-ico="X" id="dismiss" aria-label="Close"></button></div><label class="search"><i data-ico="Search"></i><input type="search" placeholder="Search parts" aria-label="Search parts"></label><div id="results"></div><button id="restore" data-ico="Eye">Show all parts</button>'
+    '</span></h2><button class="icon" data-ico="X" id="dismiss" aria-label="Close"></button></div><label class="search"><i data-ico="Search"></i><input type="search" placeholder="Search parts or catalogue numbers" aria-label="Search parts"></label><div id="results"></div><button id="restore" data-ico="Eye">Show all parts</button>'
   $('results').insertAdjacentHTML(
     'beforebegin',
     '<div class="shortcuts">' +
@@ -1107,7 +1125,7 @@ function results() {
               ' ' +
               cat +
               ' ' +
-              p.id +
+              p.id + ' ' + partNumbers(p.id) +
               (p.id.startsWith('rim')
                 ? ' arachnid'
                 : p.id === 'pack'
@@ -1209,7 +1227,10 @@ function setView(name) {
   $('view').querySelector('span').textContent = name
   $('views').hidden = true
   rotation(false)
-  fit(deep && name === 'Three-quarter' ? deep.dir : presets[name])
+  if (!deep && panel.hidden && !t && name !== 'Three-quarter') {
+    focusPart=null
+    fly(...portrait(presets[name]),presets[name])
+  } else fit(deep && name === 'Three-quarter' ? deep.dir : presets[name])
 }
 function changeMode(key) {
   if (deep) {
@@ -1241,6 +1262,7 @@ function changeMode(key) {
   rotation(false)
   mode = key
   hoverPart(null)
+  if (key === 'exploded' && !locked && !t) fit()
   if (key === 'exploded') animateTo(!reassembling && t > 0.04 ? t : lastSpread, 0.85)
   else {
     if (!reassembling && t > 0.06) lastSpread = t
@@ -1257,6 +1279,7 @@ function reset() {
   rotation(false)
   setLocked(false)
   setLabels(true)
+  if(document.body.classList.contains('studio'))$('studio').click()
   query = ''
   detailedOnly = false
   panel.style.removeProperty('--sheet')
@@ -1282,6 +1305,13 @@ function start() {
     a.target = '_blank'
     a.rel = 'noopener noreferrer'
   })
+  $('studio').onclick=()=>{
+    const active=document.body.classList.toggle('studio')
+    $('studio').setAttribute('aria-pressed',active)
+    scene.environmentIntensity=active?.48:.72
+    renderer.toneMappingExposure=active?1.06:.95
+    dirty=true
+  }
   $('info').onclick = () => $('about').showModal()
   $('close').onclick = () => $('about').close()
   $('full').onclick = () =>
@@ -1465,7 +1495,7 @@ const marks = [
   ['rear', 'Rear fascia', [0.446, 0.647, 2.31], 0.41, 0.08],
   ['frontShield', 'Front aero shield', [-0.18, 0.16, -1.68], -0.32, -0.17],
   ['rearShield', 'Rear aero shield', [0.14, 0.17, 1.52], 0.32, 0.16],
-  ['ski', 'Battery shield', [-0.28, 0.151, -0.04], -0.36, 0.12],
+  ['ski', 'Centre ski', [0, 0.151, -0.04], -0.36, 0.12],
 ]
 const annotations = []
 function makeLabels() {
@@ -1499,8 +1529,10 @@ function labels() {
   const below = dir.y < -0.28,
     end = Math.abs(dir.x) < 0.32 && !vertical
   const rear = dir.z > 0.36 && !vertical
+  const measured=dimensions($('dimensions'),camera,dir,w,h,
+    showLabels && !deep && !t && !flight && panel.hidden && !controls.autoRotate && mode==='assembled' && ![...parts.values()].some(p=>p.hidden))
   const clear =
-    showLabels &&
+    !measured && showLabels &&
     panel.hidden &&
     mode !== 'xray' &&
     !controls.autoRotate &&

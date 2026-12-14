@@ -1,3 +1,4 @@
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import * as T from 'three'
 import { finish, tau } from './surfaces.js'
 
@@ -256,11 +257,11 @@ export function wheels(parts) {
           192,
         ).rotateZ(-Math.PI / 2),
       )
-      const rimX = sign * (front ? 0.132 : 0.142)
+      const rimX = sign * (front ? 0.129 : 0.142)
       put(
         'rim',
         lip,
-        new T.TorusGeometry(0.2735, 0.0023, 16, 224).rotateY(Math.PI / 2).translate(rimX, 0, 0),
+        new T.TorusGeometry(0.279, 0.0023, 16, 224).rotateY(Math.PI / 2).translate(rimX, 0, 0),
       )
       const valve = (a, b, l, d, n, m) =>
         put(
@@ -287,4 +288,38 @@ export function wheels(parts) {
       }
     }
   }
+}
+
+// PF-C14. Place four moulded retainers on the reverse of each insert.
+// Use the actual trimmed face for handedness and depth. Hook dimensions
+// and stations are schematic. Each clip travels with its own insert.
+export function insertClips(geometry,large,code) {
+  const front=code[0]==='f', side=code[1]==='l'?-1:1
+  const cy=front?.356:.363,cz=front?-1.503:1.387
+  const p=geometry.attributes.position
+  geometry.computeBoundingBox()
+  const c=geometry.boundingBox.getCenter(new T.Vector3())
+  const axis=Math.atan2(c.y-cy,c.z-cz)
+  const pieces=[geometry]
+  for(const r of large?[.182,.241]:[.232,.254])for(const s of [-1,1]){
+    const angle=axis+s*(large?(r<.2?.139:.218):.113)
+    const y=cy+Math.sin(angle)*r,z=cz+Math.cos(angle)*r
+    let min=Infinity,base=0
+    for(let i=0;i<p.count;i++){
+      const d=(p.getY(i)-y)**2+(p.getZ(i)-z)**2
+      const x=p.getX(i)*side
+      if(d<min){min=d;base=x}
+    }
+    function tab(depth,width,height,offset,lip){
+      const g=new T.BoxGeometry(depth,width,height)
+      g.translate(side*(base-offset),s*lip,0).rotateX(-angle).translate(0,y,z)
+      g.deleteAttribute('uv')
+      if(!geometry.index)pieces.push(g.toNonIndexed())
+      else pieces.push(g)
+    }
+    tab(.014,.002,.009,.009,0)
+    tab(.003,.0045,.009,.015,.00125)
+    tab(.009,.005,.0016,.006,-.0015)
+  }
+  return mergeGeometries(pieces)
 }

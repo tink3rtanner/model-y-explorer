@@ -31,6 +31,20 @@ checkLength(
   Math.max(...[...parts.values()].filter((p) => !p.id.startsWith('flDoor')).map((p) => p.box.max.x)) * 2,
   1920,
 )
+// Regression checks for the supplied catalogue and service-photo comparisons.
+const bounds = id => parts.get(id).box
+for (const side of ['l','r']) {
+  checkLength(span('rimr'+side,'x') - span('rimf'+side,'x'),25.4)
+  checkLength(span('rimr'+side,'y') - span('rimf'+side,'y'),0)
+}
+assert(bounds('frontShield').min.z > bounds('splitter').max.z)
+assert(bounds('rearShield').max.z - bounds('diffuser').min.z < .05)
+assert(bounds('diffuser').min.z < bounds('tyrerl').max.z)
+assert(span('brace','y') < .12 && span('brace','z') < .12)
+assert(span('compressor','x') < .4)
+for (const end of ['front','rear']) {
+  assert(bounds(end+'Gear').max.x <= bounds(end+'Motor').min.x + .01)
+}
 // Keep the underside of the cooling module above the rising front
 // undertray. The bottom of the fan motor is particularly close to it.
 for (const mesh of parts.get('fan').group.children) {

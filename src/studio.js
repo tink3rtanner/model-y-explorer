@@ -52,12 +52,16 @@ export function light(renderer, scene) {
   const rim = new T.DirectionalLight(0xdbeaff, 1.91)
   rim.position.set(3, 4, 5)
   scene.add(rim)
+  const lift=new T.DirectionalLight(0xe3edff,0)
+  lift.position.set(-3,-5,2)
+  scene.add(lift)
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = T.PCFSoftShadowMap
   renderer.shadowMap.autoUpdate = false
   renderer.toneMapping = T.ACESFilmicToneMapping
   renderer.toneMappingExposure = 0.95
-  return (centre, span) => {
+  return (centre, span,elevation) => {
+    lift.intensity=4.2*T.MathUtils.smoothstep(-elevation,0,.65)
     const r = Math.min(5.4, Math.max(0.025, span * 0.75))
     const c = key.shadow.camera
     if (Math.abs(r - c.right) < 0.00001 && key.target.position.distanceTo(centre) < 0.0001) return
@@ -89,6 +93,7 @@ export function shadows(scene) {
   ctx.fillStyle = grad
   ctx.fillRect(0, 0, 256, 256)
   const map = new T.CanvasTexture(canvas)
+  map.colorSpace=T.SRGBColorSpace
   return Array.from({ length: 6 }, (_, i) => {
     const m = new T.Mesh(
       new T.PlaneGeometry(),

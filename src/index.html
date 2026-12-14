@@ -8,7 +8,7 @@
 <body>
 <main id="stage">
  <div id="loading">Loading assembly…</div>
- <svg id="lines" aria-hidden="true"></svg><div id="labels"></div><div id="tip" hidden></div>
+ <svg id="dimensions" aria-label="Nominal vehicle dimensions"></svg><svg id="lines" aria-hidden="true"></svg><div id="labels"></div><div id="tip" hidden></div>
 </main>
 <header>
  <div class="identity">
@@ -32,6 +32,7 @@
  <button class="icon" data-ico="Minus" id="minus" aria-label="Zoom out"></button>
  <hr>
  <button class="icon" data-ico="Focus" id="fit" aria-label="Fit view"></button>
+ <button class="icon" data-ico="Aperture" id="studio" aria-label="Dark studio" aria-pressed="false"></button>
  <button class="icon" data-ico="Rotate3d" id="orbit" aria-label="Auto-rotate"></button>
 </div>
 <div id="bottom">
@@ -54,7 +55,7 @@
 <dialog id="about"><div class="row"><h2>About this model</h2><button class="icon" data-ico="X" id="close" aria-label="Close"></button></div>
 <p>Independent 3D study of the 2026 Model Y Performance. Drag to orbit, scroll or pinch to zoom, and right-drag or use two fingers to pan. Select a part to inspect its connections. Zooming keeps your selection. Select a part with layers again or use Explore to reveal its components in place. Use the breadcrumbs or Escape to go back. Winding and crystal diagrams use enlarged scales. The orthographic camera keeps scale fixed while parts move. Fit view frames the full motion. Space plays the sequence. Escape steps back.</p>
 <h3>Scale &amp; fidelity</h3>
-<p>The body is scaled to a 4,796 × 1,920 × 1,611 mm reference envelope with a 2,890 mm wheelbase. Frost Blue Metallic (PB00) is a screen approximation.</p>
+<p>Choose a side or end view with Labels on to see nominal dimensions from the US owner manual. Open Design references on individual parts for evidence and uncertainty. The body is scaled to a 4,796 × 1,920 × 1,611 mm reference envelope with a 2,890 mm wheelbase. Frost Blue Metallic (PB00) is a screen approximation.</p>
 <p>The exterior panels and wheels adapt the credited model below. The cabin, glazing details, tyres and mechanical assemblies were modelled in code. Dimensions and clearances are approximate. Mechanical parts marked “Illustrative” show the layout, with simplified shapes and mounting points. The animation separates groups for visibility. It does not specify repair steps, clearances or fasteners.</p>
 <p>Use Parts to open the battery, motor and brake studies. The 4,416-cell cutaway illustrates an earlier Model 3/Y pack studied by INL. Exact 2026 Performance pack internals are unverified. The cylindrical cell uses published 21700 studies as a reference. The crystal views show ideal materials, including fully lithiated graphite as an example. Alloy grades and electrode formulas are unverified. Individual positions, cell numbers and the exploded electrode stack are illustrative.</p>
 <h3>Manuals &amp; teardown references</h3>
