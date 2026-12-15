@@ -47,7 +47,12 @@ try {
     'interior',
     'dashboard',
     'console',
+    'fan',
+    'shutter',
     'suspension',
+    'strut',
+    'stabiliser',
+    'rear-suspension',
     'drive',
     'power',
   ]

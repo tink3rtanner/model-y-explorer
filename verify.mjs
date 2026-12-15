@@ -1,3 +1,5 @@
+import { checkFan } from './checks/cooling.mjs'
+import { checkSuspension } from './checks/suspension.mjs'
 import { checkSeats, checkExtension } from './checks/seats.mjs'
 import { checkConsoleTravel, checkRearConsole, checkSockets } from './checks/consoleTravel.mjs'
 import { checkOptics } from './checks/optics.mjs'
@@ -18,6 +20,7 @@ for (const [id, { box, group }] of parts) {
   assert.ok(box.min.toArray().every(Number.isFinite) && box.max.toArray().every(Number.isFinite))
 }
 console.log(parts.size, 'assemblies checked')
+checkSuspension(parts)
 checkSeats(parts)
 checkSockets(parts)
 checkOptics(parts)
@@ -87,6 +90,7 @@ function verifyStudy(config) {
   if (seen.has(key)) return
   seen.add(key)
   const model = buildDetail(config)
+  if (config.type === 'sections' && config.part.id === 'fan') checkFan(model, parts)
   if (config.type === 'sections' && config.part.id === 'bench') checkRearConsole(model)
   if (config.type === 'sections' && /^seat[LR]$/.test(config.part.id)) checkExtension(model)
   levels++

@@ -1,3 +1,4 @@
+import { fanDrive } from './coolingGeometry.js'
 import { rearPivot, stowAngle } from './console.js'
 import { studyReferences } from './references.js'
 import { inspectionAngle } from './inspection.js'
@@ -84,6 +85,7 @@ export function sectionModel({ part, parts }) {
   }
   const dir = door ? vec(-left, 0.349, -0.74) : wheel ? vec(s * 0.79, 0.32, -1) : inspectionAngle(part.id)
   return {
+    advance: part.id === 'fan' ? fanDrive(items.get('Impeller').group) : undefined,
     scale: 0.001,
     config: { type: 'sections', part, parts },
     root,

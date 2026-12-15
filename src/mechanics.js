@@ -1,3 +1,4 @@
+import { stackTransform } from './coolingGeometry.js'
 import { turned } from './turned.js'
 import { underbody } from './underbody.js'
 import { doorHardware } from './doors.js'
@@ -695,8 +696,7 @@ export function mechanics(part, parts) {
   // Tilt the stack with the rise in the undertray, leaving room below
   // the motor, its radial supports and the lead on the lower face.
   for (const id of ['radiator', 'fan', 'shutter'])
-    for (const m of parts.get(id).group.children)
-      m.geometry.translate(0, -0.413, 2.019).rotateX(1.811).translate(0, 0.372, -1.942)
+    for (const m of parts.get(id).group.children) m.geometry.applyMatrix4(stackTransform)
   underbody({ component, attach, section, add, rod, beam, box, steel, rubber, dark, bright })
   component(
     'rack',
@@ -1051,9 +1051,14 @@ export function mechanics(part, parts) {
       'A bolted cradle supports the ' +
         key +
         ' drive unit and locates the inboard pivots of the suspension links. Rubber bushings limit vibration transmitted to the body.',
-      key + 'Motor frame links' + a + 'l links' + a + 'r',
+      key + 'Motor frame links' + a + 'l links' + a + 'r anti' + a,
     )
     for (const s of both) {
+      section(
+        'Drive unit supports',
+        [0, 0.17, -0.1 * d],
+        'Risers carry the drive unit above the cradle and clear the rotating shafts. Mount contours are estimated.',
+      )
       // The drive mounts rise outboard of the shaft, leaving the bar
       // a clear path between the differential and the inboard joint.
       pipe(
@@ -1066,11 +1071,17 @@ export function mechanics(part, parts) {
       )
       rod(rubber, [s * 0.324, my, mz], [s * 0.298, my, mz], 0.044)
       rod(steel, [s * 0.106, 0.236, z - d * 0.285], [s * 0.072, y - 0.069, z - d * 0.166], 0.028)
+      section(
+        'Cradle rails',
+        [0, 0, 0],
+        'The longitudinal rails join the transverse members around the drive unit. The rail section and bow are reconstructed.',
+      )
       pipe(
         dark,
-        0.049,
+        f ? 0.042 : 0.049,
         [0.53 * s, 0.396, z - 0.368],
         [(f ? 0.49 : 0.453) * s, 0.274, z - 0.287],
+        ...(f ? [[0.469 * s, 0.232, z - 0.183]] : []),
         [0.433 * s, 0.236, z],
         [0.453 * s, 0.274, z + 0.287],
         [0.53 * s, 0.396, z + 0.368],
@@ -1080,10 +1091,55 @@ export function mechanics(part, parts) {
       if (f && s < 0) {
         const bridge = Array.from({ length: 41 }, (_, i) => {
           const x = (i - 20) * 0.0245
-          return [x, 0.248, z - 0.142 - 0.13 * T.MathUtils.smoothstep(Math.abs(x), 0.365, 0.49)]
+          return [
+            x,
+            0.247 - 0.005 * T.MathUtils.smoothstep(Math.abs(x), 0.36, 0.43),
+            z - 0.142 - 0.13 * T.MathUtils.smoothstep(Math.abs(x), 0.365, 0.49),
+          ]
         })
         beam(steel, bridge, 0.067, 0.065)
       } else box(steel, 0, !f && s > 0 ? 0.282 : 0.24, z + s * 0.294, 0.92, 0.082, 0.101, 0.032)
+      section(
+        'Stabiliser supports',
+        [0, 0.19, 0.14 * d],
+        'The two landing pads support the saddle feet. The front pedestals arch over the rack. Gusset and bracket positions are illustrative.',
+      )
+      if (f) {
+        const cx = 0.319 * s
+        box(steel, cx, 0.391, -1.616, 0.059, 0.012, 0.124, 0.003)
+        for (const sign of both) {
+          const x = cx + sign * 0.021
+          beam(
+            steel,
+            [
+              [x, 0.268, -1.626],
+              [x, 0.327, -1.62],
+              [x, 0.387, -1.612],
+            ],
+            0.009,
+            0.029,
+            [1, 0, 0],
+          )
+          beam(
+            alloy,
+            [
+              [x, 0.338, -1.618],
+              [x, 0.385, -1.573],
+            ],
+            0.007,
+            0.009,
+            [1, 0, 0],
+          )
+        }
+      } else {
+        box(steel, 0.344 * s, 0.317, 1.693, 0.061, 0.012, 0.129, 0.003)
+        for (const k of both) box(steel, 0.344 * s + 0.02 * k, 0.303, 1.693, 0.006, 0.019, 0.118, 0.002)
+      }
+      section(
+        'Body bushings',
+        [0, 0.31, 0],
+        'Four sleeves isolate the subframe at its body mounting points. Bushing dimensions are approximate.',
+      )
       for (const k of both) {
         const x = 0.53 * s,
           l = z + k * 0.368
@@ -1093,6 +1149,12 @@ export function mechanics(part, parts) {
       }
     }
     if (!f) {
+      section(
+        'Cross brace',
+        [0, -0.134, 0.088],
+        'The flat brace joins the rear pair of mounting bosses beneath the cradle.',
+        'Fe',
+      )
       // RR-C18/19. Below the aft pair of bushings, above the diffuser.
       box(steel, 0, 0.307, 1.755, 1.134, 0.014, 0.065, 0.006)
       for (const s of both) {

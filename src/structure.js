@@ -1,3 +1,4 @@
+import { turned } from './turned.js'
 import { drilledPlate, mountingStations } from './seatHardware.js'
 import { patch, profile } from './surfaces.js'
 import * as T from 'three'
@@ -27,21 +28,21 @@ export function buildStructure({
   const sides = [-1, 1]
   // Pressed mounting plate with reliefs for the shaft end and fixings.
   // Positions index the upper mount, independently of the spring seats.
-  function tower(x,z,front){
-    const shape=new T.Shape()
-    shape.absarc(0,0,front?.115:.092,0,2*Math.PI)
-    const bore=(dx,dz,r)=>{
-      const path=new T.Path()
-      path.absarc(dx,dz,r,2*Math.PI,0,true)
+  function tower(x, z, front) {
+    const shape = new T.Shape()
+    shape.absarc(0, 0, front ? 0.115 : 0.092, 0, 2 * Math.PI)
+    const bore = (dx, dz, r) => {
+      const path = new T.Path()
+      path.absarc(dx, dz, r, 2 * Math.PI, 0, true)
       shape.holes.push(path)
     }
-    bore(0,0,.036)
-    for(let j=0;j<(front?3:2);j++){
-      const a=j*Math.PI*(front?2/3:1)+(front?0:Math.PI/2)
-      bore(.058*Math.cos(a),.058*Math.sin(a),.013)
+    bore(0, 0, 0.036)
+    for (let j = 0; j < (front ? 3 : 2); j++) {
+      const a = j * Math.PI * (front ? 2 / 3 : 1) + (front ? 0 : Math.PI / 2)
+      bore(0.058 * Math.cos(a), 0.058 * Math.sin(a), 0.013)
     }
-    const g=new T.ExtrudeGeometry(shape,{depth:.019,curveSegments:36,bevelEnabled:false})
-    add(g.rotateX(Math.PI/2).translate(x,.869,z),front?primer:casting)
+    const g = new T.ExtrudeGeometry(shape, { depth: 0.019, curveSegments: 36, bevelEnabled: false })
+    add(g.rotateX(Math.PI / 2).translate(x, 0.869, z), front ? primer : casting)
   }
   const cross = (z, h, w, r, m = primer) => {
     const pts = [
@@ -261,12 +262,12 @@ export function buildStructure({
     pillar(
       [
         [0.496, 0.465, -1.951],
-        [.503,.47,-1.807],
-        [.476,.508,-1.691],
-        [.427,.536,-1.596],
-        [.395,.504,-1.503],
-        [.423,.49,-1.391],
-        [.501,.462,-1.289],
+        [0.503, 0.47, -1.807],
+        [0.476, 0.508, -1.691],
+        [0.427, 0.536, -1.596],
+        [0.395, 0.504, -1.503],
+        [0.423, 0.49, -1.391],
+        [0.501, 0.462, -1.289],
         [0.518, 0.458, -1.188],
         [0.489, 0.37, -0.961],
         [0.471, 0.335, -0.789],
@@ -297,8 +298,8 @@ export function buildStructure({
       0.078,
       [0, 0, 1],
     )
-    tower(s*.535,-1.494,true)
-    for(const dz of [-.144,.144])box(primer,.535*s,.842,-1.494+dz,.242,.05,.111,.016)
+    tower(s * 0.535, -1.494, true)
+    for (const dz of [-0.144, 0.144]) box(primer, 0.535 * s, 0.842, -1.494 + dz, 0.242, 0.05, 0.111, 0.016)
     rod(edge, [0.535 * s, 0.869, -1.494], [0.535 * s, 0.898, -1.494], 0.116, 0.095, 36)
     rod(steel, [0.535 * s, 0.895, -1.494], [0.535 * s, 0.899, -1.494], 0.045, 0.045, 32)
     for (let i = 0; i < 3; i++)
@@ -329,7 +330,9 @@ export function buildStructure({
         [0.691, 0.341, 0.791],
         [0.582, 0.503, 1.002],
         [0.522, 0.612, 1.21],
-        [.467,.641,1.367],[.465,.643,1.561],[0.512, 0.643, 1.68],
+        [0.467, 0.641, 1.367],
+        [0.465, 0.643, 1.561],
+        [0.512, 0.643, 1.68],
         [0.53, 0.638, 1.837],
         [0.532, 0.581, 2.16],
       ]),
@@ -386,7 +389,9 @@ export function buildStructure({
       side([
         [0.534, 0.614, 1.055],
         [0.592, 0.83, 1.219],
-        [.503,.842,1.37],[.47,.844,1.49],[.503,.841,1.607],
+        [0.491, 0.842, 1.37],
+        [0.455, 0.844, 1.49],
+        [0.487, 0.841, 1.607],
         [0.616, 0.822, 1.641],
         [0.542, 0.65, 1.845],
       ]),
@@ -394,7 +399,25 @@ export function buildStructure({
       0.081,
       [1, 0, 0],
     )
-    tower(s*.607,1.491,false)
+    // Carry the rear spring seat up into the ribbed rear casting.
+    add(
+      turned(
+        'y',
+        [s * 0.497, 0, 1.496],
+        [
+          [0.489, 0.03],
+          [0.489, 0.062],
+          [0.496, 0.063],
+          [0.505, 0.049],
+          [0.569, 0.047],
+          [0.594, 0.06],
+          [0.594, 0.03],
+        ],
+        96,
+      ),
+      casting,
+    )
+    tower(s * 0.607, 1.491, false)
     rod(alloy, [0.607 * s, 0.869, 1.491], [0.607 * s, 0.906, 1.491], 0.09, 0.071)
     bolt(s * 0.607, 0.906, 1.491)
     pillar(
@@ -421,7 +444,7 @@ export function buildStructure({
         arch.push([0.744 * s, y + 0.423 * Math.sin(theta), z + 0.428 * Math.cos(theta)])
       }
       beam(z < 0 ? primer : casting, arch, depth, 0.023, [1, 0, 0])
-      for (const x of [z>0?.667:.65, 0.845])
+      for (const x of [z > 0 ? 0.667 : 0.65, 0.845])
         beam(
           edge,
           arch.map(([_, y, z]) => [x * s, y, z]),

@@ -186,7 +186,7 @@ function tick(now) {
     const turns = deep.advance(deep.engaging && t > 0 ? 0 : dt)
     if (t === 0) deep.engaging = false
     $('turns').textContent =
-      deep.config.type === 'motor'
+      deep.config.type === 'motor' || deep.config.part?.id === 'fan'
         ? turns.toFixed(2) + ' turns'
         : turns.toFixed(2) + ' in  /  ' + (turns / 9).toFixed(2) + ' out'
     renderer.shadowMap.needsUpdate = dirty = true
@@ -744,7 +744,8 @@ function showDetail(entry, keep = false) {
       '</div>'
     : ''
   const motor = deep.config.type === 'motor'
-  const runLabel = motor ? 'Spin rotor' : 'Run drive'
+  const fan = deep.config.part?.id === 'fan'
+  const runLabel = fan ? 'Spin fan' : motor ? 'Spin rotor' : 'Run drive'
   deep.running = false
   panel.innerHTML =
     '<div class="row"><button id="back" class="back" data-ico="ArrowLeft">' +
@@ -762,7 +763,7 @@ function showDetail(entry, keep = false) {
       ? '<div class="drive"><button id="drive" class="solid" data-ico="Play">' +
         runLabel +
         '</button><output id="turns">' +
-        (motor ? '0 turns' : '0 in / 0 out') +
+        (motor || fan ? '0 turns' : '0 in / 0 out') +
         '</output></div>'
       : '') +
     '<div class="row"><h3>Components</h3><button class="fit-action" id="refit" data-ico="Focus">Fit view</button></div>' +

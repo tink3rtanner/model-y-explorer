@@ -1,3 +1,4 @@
+import { hub } from './coolingGeometry.js'
 import { turned } from './turned.js'
 import { patch } from './surfaces.js'
 import * as T from 'three'
@@ -143,10 +144,42 @@ export function buildThermal({
       'The side tank distributes coolant between the passages in the core.',
     )
     box(rubber, s * 0.384, 0.413, -2.019, 0.041, 0.439, 0.071)
-    box(dark, s * 0.409, 0.537, -2.02, 0.105, 0.053, 0.069)
-    rod(dark, [s * 0.378, 0.419, -2.024], [s * 0.443, 0.419, -2.024], 0.022)
-    rod(steel, [s * 0.421, 0.419, -2.024], [s * 0.43, 0.419, -2.024], 0.025)
-    for (let j = 0; j < 9; j++) box(dark, s * 0.383, 0.215 + 0.048 * j, -2.019, 0.051, 0.006, 0.081, 0)
+    const center = [s * 0.402, 0.419, -2.019]
+    // Rolled hose bead and open bore at the tank outlet.
+    const port = [
+      [0, 0.021],
+      [0.005, 0.024],
+      [0.009, 0.024],
+      [0.011, 0.019],
+      [0.026, 0.019],
+      [0.027, 0.021],
+      [0.03, 0.021],
+      [0.032, 0.018],
+      [0.032, 0.015],
+      [0, 0.015],
+    ]
+    add(
+      turned(
+        'x',
+        center,
+        port.map(([d, r]) => [s * d, r]),
+      ),
+      dark,
+    )
+    add(
+      turned(
+        'x',
+        center,
+        [
+          [0.016, 0.019],
+          [0.016, 0.02],
+          [0.022, 0.02],
+          [0.022, 0.019],
+        ].map(([d, r]) => [s * d, r]),
+      ),
+      steel,
+    )
+    for (let j = 0; j < 9; j++) box(dark, s * 0.383, 0.215 + 0.048 * j, -2.019, 0.051, 0.006, 0.069, 0.001)
   }
   component(
     'shutter',
@@ -163,29 +196,66 @@ export function buildThermal({
       'The frame surrounds the louvres. Eight side clips and six tabs locate the module.',
     )
     for (const dy of [-1, 1]) rod(dark, [0, 0.412, -2.109], [s * 0.378, 0.412 + dy * 0.179, -2.109], 0.005)
-    box(plastic, s * 0.388, 0.406, -2.083, 0.027, 0.423, 0.078)
+    box(plastic, s * 0.388, 0.406, -2.093, 0.027, 0.423, 0.069)
     box(plastic, 0, 0.412 + s * 0.197, -2.094, 0.78, 0.025, 0.076)
-    for (let j = 0; j < 4; j++) box(dark, s * 0.388, 0.24 + j * 0.111, -2.051, 0.052, 0.018, 0.052, 0.004)
-    for (let i = 0; i < 3; i++) box(dark, 0.23 * s, 0.41 + i * 0.075, -2.119, 0.245, 0.007, 0.026)
-    for (let i = 0; i < 3; i++) box(plastic, s * 0.076 + s * 0.121 * i, 0.595, -2.048, 0.023, 0.035, 0.044)
+    // The perimeter carries the seal and bearings. Keep the air path open.
+    box(rubber, s * 0.389, 0.411, -2.13, 0.018, 0.419, 0.009, 0.004)
+    box(rubber, 0, 0.412 + s * 0.197, -2.133, 0.79, 0.013, 0.01, 0.004)
+    for (let i = 0; i < 6; i++) {
+      const h = 0.244 + i * 0.059
+      rod(dark, [s * 0.373, h, -2.089], [s * 0.378, h, -2.089], 0.011, 0.011, 36)
+    }
+    section('Side clips', [s * 0.065, 0.06, 0], 'Four spring clips on each side retain the duct.')
+    for (let j = 0; j < 4; j++) {
+      const h = 0.256 + j * 0.105
+      box(dark, s * 0.403, h, -2.071, 0.041, 0.018, 0.028, 0.002)
+      box(dark, s * 0.412, h, -2.058, 0.007, 0.016, 0.022, 0.002)
+    }
+    section('Bottom tabs', [0, 0.036, -0.092], 'Six moulded hooks along the lower fascia edge.')
+    for (let i = 0; i < 3; i++) {
+      const u = s * (0.076 + 0.121 * i)
+      box(plastic, u, 0.207, -2.066, 0.023, 0.008, 0.042, 0.002)
+      box(plastic, u, 0.212, -2.049, 0.022, 0.012, 0.006, 0.001)
+    }
   }
   section(
     'Louvres',
     [0, 0.14, 0],
     'Pivoting blades regulate airflow through the stack. Their angle and count are illustrative.',
   )
-  for (let i = 0; i < 6; i++)
-    add(
-      new RoundedBoxGeometry(0.741, 0.014, 0.062, 1, 0.005)
-        .rotateX(-0.54)
-        .translate(0, 0.244 + i * 0.059, -2.078),
-      plastic,
-    )
+  for (let i = 0; i < 6; i++) {
+    const h = 0.244 + i * 0.059
+    for (const side of sides) {
+      add(
+        new RoundedBoxGeometry(0.338, 0.011, 0.061, 3, 0.004)
+          .rotateX(-0.54)
+          .translate(side * 0.199, h, -2.089),
+        plastic,
+      )
+      rod(steel, [side * 0.366, h, -2.089], [side * 0.374, h, -2.089], 0.005, 0.005, 28)
+    }
+  }
   section('Actuator', [0, -0.123, 0], 'A central actuator links the blade pivots.')
-  for (let i = 0; i < 6; i++)
-    rod(steel, [-0.03, 0.244 + i * 0.059, -2.104], [0.03, 0.244 + i * 0.059, -2.104], 0.008)
-  box(dark, 0, 0.387, -2.102, 0.044, 0.34, 0.045)
-  box(rubber, 0, 0.32, -2.119, 0.077, 0.09, 0.066)
+  for (let i = 0; i < 6; i++) {
+    const h = 0.244 + i * 0.059
+    rod(steel, [-0.031, h, -2.089], [0.031, h, -2.089], 0.005, 0.005, 32)
+    rod(dark, [0, h, -2.133], [0, h, -2.123], 0.013, 0.013, 40)
+    rod(steel, [0, h, -2.134], [0, h, -2.133], 0.006, 0.006, 24)
+  }
+  box(dark, 0, 0.409, -2.102, 0.044, 0.383, 0.045)
+  box(rubber, 0, 0.32, -2.123, 0.077, 0.09, 0.053, 0.009)
+  box(plastic, 0, 0.32, -2.15, 0.07, 0.083, 0.006, 0.003)
+  for (const side of sides)
+    for (const k of sides)
+      rod(
+        steel,
+        [side * 0.028, 0.32 + k * 0.034, -2.155],
+        [side * 0.028, 0.32 + k * 0.034, -2.153],
+        0.004,
+        0.004,
+        6,
+      )
+  for (let i = -2; i <= 2; i++) box(dark, i * 0.009, 0.32, -2.154, 0.004, 0.051, 0.004, 0.001)
   component(
     'fan',
     7,
@@ -199,9 +269,7 @@ export function buildThermal({
     [0, 0.18, 0],
     'Nine swept blades and a perimeter ring rotate together to draw air through the radiator.',
   )
-  const x = 0.039,
-    y = 0.418,
-    z = -1.956
+  const [x, y, z] = hub
   rod(plastic, [x, y, z - 0.021], [x, y, z + 0.019], 0.058, 0.059, 56)
   rod(dark, [x, y, z - 0.024], [x, y, z - 0.021], 0.043, 0.043, 48)
   for (let i = 0; i < 3; i++) {
@@ -210,7 +278,22 @@ export function buildThermal({
       u = x + 0.033 * Math.sin(a)
     rod(steel, [u, h, z - 0.027], [u, h, z - 0.022], 0.005, 0.005, 6)
   }
-  add(new T.TorusGeometry(0.206, 0.009, 16, 160).translate(x, y, z), plastic)
+  add(
+    turned(
+      'z',
+      hub,
+      [
+        [-0.016, 0.186],
+        [-0.015, 0.191],
+        [-0.013, 0.192],
+        [0.014, 0.192],
+        [0.016, 0.19],
+        [0.016, 0.186],
+      ],
+      160,
+    ),
+    plastic,
+  )
   for (let i = 0; i < 9; i++) {
     const a = (i * Math.PI * 2) / 9,
       path = new T.Shape()
@@ -219,33 +302,120 @@ export function buildThermal({
     path.lineTo(0.192, 0.054)
     path.bezierCurveTo(0.141, 0.061, 0.113, -0.018, 0.039, 0.024)
     path.closePath()
-    const blade = new T.ExtrudeGeometry(path, { depth: 0.003, bevelEnabled: false, curveSegments: 28 })
+    const blade = new T.ExtrudeGeometry(path, {
+      depth: 0.0018,
+      bevelEnabled: true,
+      bevelThickness: 0.0006,
+      bevelSize: 0.0006,
+      bevelSegments: 3,
+      curveSegments: 28,
+    })
     const pos = blade.attributes.position
-    for (let j = 0; j < pos.count; j++) pos.setZ(j, pos.getZ(j) + pos.getY(j) * 0.29)
+    // Pitch falls towards the tip. Bow the chord to give both faces camber.
+    for (let j = 0; j < pos.count; j++) {
+      const r = pos.getX(j),
+        v = pos.getY(j)
+      pos.setZ(j, pos.getZ(j) + v * (0.49 - 1.38 * r) - 2 * v * v)
+    }
+    blade.scale(0.948, 0.948, 1)
     blade.computeVertexNormals()
     add(blade.rotateZ(a).translate(x, y, z), plastic)
   }
   section('Shroud', [0, 0, 0], 'The rectangular shroud guides air from the fins into the fan opening.')
+  const surround = new T.Shape()
+  surround.moveTo(-0.38, -0.212)
+  surround.lineTo(0.38, -0.212)
+  surround.lineTo(0.38, 0.212)
+  surround.lineTo(-0.38, 0.212)
+  surround.closePath()
+  const throat = new T.Path()
+  throat.absarc(x, 0, 0.202, 0, Math.PI * 2, true)
+  surround.holes.push(throat)
+  add(
+    new T.ExtrudeGeometry(surround, { depth: 0.005, bevelEnabled: false, curveSegments: 96 }).translate(
+      0,
+      y,
+      z - 0.021,
+    ),
+    plastic,
+  )
+  add(
+    turned(
+      'z',
+      hub,
+      [
+        [-0.021, 0.201],
+        [-0.021, 0.206],
+        [-0.014, 0.206],
+        [0.02, 0.201],
+        [0.031, 0.205],
+        [0.032, 0.199],
+        [0.022, 0.196],
+        [-0.01, 0.196],
+      ],
+      192,
+    ),
+    plastic,
+  )
   for (const s of sides) {
-    box(plastic, s * 0.378, y, z, 0.036, 0.434, 0.052)
-    box(plastic, 0, y + s * 0.208, z, 0.763, 0.02, 0.051)
-    const w = s < 0 ? 0.209 : 0.131
-    box(plastic, s * 0.381 - (s * w) / 2, y, z - 0.019, w, 0.402, 0.01)
-    for (let i = 0; i < 4; i++)
-      box(steel, s * 0.381 - (s * w) / 2, y - 0.15 + i * 0.094, z, w, 0.006, 0.035, 0)
+    box(plastic, s * 0.378, y, z, 0.036, 0.434, 0.048)
+    box(plastic, 0, y + s * 0.208, z, 0.763, 0.02, 0.048)
+    for (let i = -3; i <= 3; i++) {
+      const v = i * 0.054,
+        inner = x + s * Math.sqrt(0.205 ** 2 - v * v),
+        outer = s * 0.366
+      box(dark, (inner + outer) / 2, y + v, z - 0.004, Math.abs(inner - outer), 0.004, 0.029, 0.001)
+    }
   }
-  section('Motor support', [0, -0.104, 0], 'Six radial spokes support the motor at the centre of the fan.')
-  for (const r of [0.202, 0.081]) add(new T.TorusGeometry(r, 0.005, 16, 144).translate(x, y, z + 0.032), dark)
-  for (const a of [0, 0.85, 2.29, Math.PI, 3.69, 5.76])
-    rod(plastic, [x, y, z + 0.032], [x + 0.253 * Math.cos(a), y + 0.253 * Math.sin(a), z + 0.032], 0.006)
+  section('Motor support', [0, -0.104, 0], 'Six radial spokes carry the stationary motor and its wiring.')
+  for (const r of [0.202, 0.081]) add(new T.TorusGeometry(r, 0.005, 16, 160).translate(x, y, z + 0.032), dark)
+  for (const a of [0, 0.85, 2.29, Math.PI, 3.69, 5.76]) {
+    const at = (r) => [x + r * Math.cos(a), y + r * Math.sin(a), z + 0.032]
+    rod(plastic, at(0.076), at(0.204), 0.006, 0.008, 24)
+  }
+  section('Retaining tabs', [0, -0.055, 0], 'Three tabs locate the fan carrier in the shroud.')
+  for (let i = 0; i < 3; i++) {
+    const a = (Math.PI * 2 * i) / 3
+    add(
+      new RoundedBoxGeometry(0.041, 0.026, 0.012, 3, 0.003)
+        .translate(0.218, 0, 0.027)
+        .rotateZ(a)
+        .translate(x, y, z),
+      plastic,
+    )
+    add(
+      new RoundedBoxGeometry(0.028, 0.022, 0.04, 3, 0.004)
+        .translate(0.219, 0, 0.002)
+        .rotateZ(a)
+        .translate(x, y, z),
+      dark,
+    )
+  }
+  section('Support bolts', [0, -0.16, 0], 'Three fasteners hold the support to the stationary shroud.')
+  for (let i = 0; i < 3; i++) {
+    const a = (Math.PI * 2 * i) / 3,
+      u = x + 0.219 * Math.cos(a),
+      v = y + 0.219 * Math.sin(a)
+    rod(steel, [u, v, z + 0.033], [u, v, z + 0.035], 0.009, 0.009, 36)
+    rod(alloy, [u, v, z + 0.035], [u, v, z + 0.04], 0.006, 0.006, 36)
+    rod(dark, [u, v, z + 0.04], [u, v, z + 0.0403], 0.0027, 0.0027, 6)
+  }
   section(
     'Electric motor',
     [0, -0.226, 0],
     'An electric motor drives the impeller independently of road speed. Copper is a common winding conductor.',
     'Cu',
   )
-  rod(dark, [x, y, z + 0.018], [x, y, z + 0.045], 0.077, 0.077, 32)
-  rod(alloy, [x, y, z + 0.042], [x, y, z + 0.055], 0.056, 0.056, 32)
+  rod(dark, [x, y, z + 0.021], [x, y, z + 0.045], 0.077, 0.077, 96)
+  rod(alloy, [x, y, z + 0.042], [x, y, z + 0.055], 0.056, 0.056, 96)
+  for (let j = 0; j < 20; j++)
+    add(
+      new RoundedBoxGeometry(0.027, 0.003, 0.009, 2, 0.001)
+        .translate(0.061, 0, 0.047)
+        .rotateZ((j * Math.PI) / 10)
+        .translate(x, y, z),
+      alloy,
+    )
   section(
     'Supply lead',
     [0, -0.311, -0.09],
@@ -260,7 +430,29 @@ export function buildThermal({
     [-0.254, y + 0.041, z + 0.036],
     [-0.368, y + 0.051, z + 0.035],
   )
-  box(steel, -0.354, y + 0.05, z + 0.038, 0.056, 0.033, 0.031)
+  // Strain relief, plug latch and the recessed contacts on the loom side.
+  box(dark, x - 0.014, y, z + 0.058, 0.054, 0.028, 0.019, 0.006)
+  for (let i = 0; i < 4; i++)
+    rod(
+      rubber,
+      [x - 0.044 - i * 0.005, y, z + 0.059],
+      [x - 0.047 - i * 0.005, y, z + 0.059],
+      0.011,
+      0.011,
+      32,
+    )
+  box(plastic, -0.354, y + 0.05, z + 0.038, 0.057, 0.035, 0.032, 0.004)
+  box(dark, -0.383, y + 0.05, z + 0.038, 0.006, 0.029, 0.025, 0.002)
+  box(steel, -0.354, y + 0.05, z + 0.055, 0.026, 0.013, 0.004, 0.001)
+  for (const k of [-1, 1])
+    rod(
+      alloy,
+      [-0.386, y + 0.05 + k * 0.006, z + 0.038],
+      [-0.388, y + 0.05 + k * 0.006, z + 0.038],
+      0.003,
+      0.003,
+      18,
+    )
   component(
     'thermal',
     7,

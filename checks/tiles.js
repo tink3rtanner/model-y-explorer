@@ -64,6 +64,11 @@ window.ready = buildCar().then(() => {
       chassis: [-1, 0.66, -0.53],
       interior: [-0.76, 1.1, -0.42],
       console: [-0.88, 1.4, 0.88],
+      'rear-suspension': [0.38, 0.25, -1],
+      fan: [0.08, -1, 0.52],
+      shutter: [-0.21, 1, -0.44],
+      strut: [-0.64, 0.43, -1],
+      stabiliser: [0.17, 0.76, 1],
       suspension: [-0.55, 0.47, -1],
       power: [-0.54, 1, -0.57],
       drive: [0.49, 0.56, -1],
@@ -80,6 +85,12 @@ window.ready = buildCar().then(() => {
       chassis: (p) => p.cat >= 3,
       interior: (p) => p.cat === 2 && !['mirror', 'cargo', 'frunk'].includes(p.id),
       console: (p) => p.id === 'console',
+      'rear-suspension': (p) =>
+        /rl$/.test(p.id) && /^(damper|spring|links|upper|toe|knuckle|fore)/.test(p.id),
+      fan: (p) => p.id === 'fan',
+      shutter: (p) => p.id === 'shutter',
+      strut: (p) => /^(springfl|damperfl)$/.test(p.id),
+      stabiliser: (p) => p.id === 'antir',
       suspension: (p) => /fl$/.test(p.id) && !/^(tyre|aero|cap|rim|liner)/.test(p.id),
       power: (p) => ['controller', 'pcs', 'pack', 'cover', 'coolant', 'ski'].includes(p.id),
       drive: (p) => /^rear(Motor|Gear|Cooler|Inverter)$/.test(p.id),
@@ -103,11 +114,14 @@ window.ready = buildCar().then(() => {
     const crop = {
       'front-console': [0, 0.7, -0.215, 0.68],
       'rear-console': [0, 0.852, 0.65, 0.52],
+      strut: [-0.535, 0.666, -1.494, 0.49],
+      stabiliser: [-0.344, 0.356, 1.693, 0.169],
       ports: [0, 0.519, 0.26, 0.137],
       controls: [-0.66, 0.56, -0.177, 0.405],
       projectors: [0.741, 0.624, -2.148, 0.086],
       bonnet: [-0.315, 1.058, -1.367, 0.345],
     }[name]
+    if (crop && (crop.length !== 4 || !(crop[3] > 0))) throw new Error('invalid crop ' + name)
     if (crop) target.fromArray(crop)
     if (name.endsWith('-console')) {
       const [part] = subset.values()

@@ -98,7 +98,13 @@ record(
   'BD-S16 FR-S29',
 )
 record(
-  'brace fan',
+  'fan',
+  'Three tabs and three bolts',
+  'The service procedure gives the mounting counts. Blade sweep, pitch, hub details and animation speed are illustrative.',
+  'FR-S04 FR-S32 FR-S13 FR-S14',
+)
+record(
+  'brace',
   'Four isolators',
   'The fan module hangs from the tub reinforcement. The mounting spans are estimated.',
   'FR-S13 FR-S14',
@@ -384,6 +390,24 @@ record(
   'Separate rear spring',
   'Several spring variants are listed without a definitive Performance assignment. Free length and coil count are illustrative.',
   'PF-S43 PF-S05',
+)
+record(
+  'damperfl damperfr',
+  'Three upper nuts',
+  'The front mount attaches to the upper control arm support. Inside the spring, the piston passes through a separate seal and gland.',
+  'SU-S01',
+)
+record(
+  'damperrl damperrr',
+  'Rear mounting points',
+  'Two bolts at the body and one through the lower eye follow the left rear service procedure. Right-side hardware is mirrored. Mount geometry and dimensions are reconstructed.',
+  'SU-S02',
+)
+record(
+  'antif antir',
+  'Bar attachments',
+  'The front drop links attach to the dampers. The rear links connect to the knuckles. Each bar has four subframe fasteners.',
+  'SU-S01',
 )
 record(
   'antif',

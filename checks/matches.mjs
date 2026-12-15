@@ -4,7 +4,7 @@ import { links } from './sources.mjs'
 
 // Count physical sites after material batching, not the strings in the
 // inspector. A washer, screw body and head can occupy one fastener site.
-function sites(meshes, axis = 'x') {
+function sites(meshes, axis = 'x', other = 'z') {
   const found = []
   for (const { geometry } of meshes) {
     const ids = geometry.index.array,
@@ -34,7 +34,7 @@ function sites(meshes, axis = 'x') {
     }
     for (const box of boxes.values()) {
       const c = box.getCenter(new Vector3())
-      if (!found.some((p) => Math.hypot(c[axis] - p[axis], c.z - p.z) < 0.012)) found.push(c)
+      if (!found.some((p) => Math.hypot(c[axis] - p[axis], c[other] - p[other]) < 0.012)) found.push(c)
     }
   }
   return found
@@ -209,14 +209,31 @@ export function checkMatches(parts) {
     )
     expect(id, 'Shield clips', sites(section(id, 'Upper shield clips'), 'y').length, 3, 'ST-S02')
   }
-  for(const [id,x,z,od,wall,ref] of [['antif',.319,-1.616,31,4.7,'PF-S38'],['antir',.344,1.693,24.2,4.2,'PF-S39']]){
-    const tube=section(id,'Torsion tube')
-    const hits=new Raycaster(new Vector3(x,1,z),new Vector3(0,-1,0)).intersectObjects(tube)
-    const levels=hits.map(h=>h.point.y*1000).filter((y,i,a)=>!i||Math.abs(y-a[i-1])>.01)
-    assert.equal(levels.length,4,id+' tube walls')
-    expect(id,'Outside diameter',levels[0]-levels[3],od,ref,.1)
-    expect(id,'Wall thickness',levels[0]-levels[1],wall,ref,.1)
-    expect(id,'Clamp fasteners',sites(section(id,'Clamp fasteners')).length,4,'SU-S01')
+  for (const [id, label, n, ref] of [
+    ['shutter', 'Side clips', 8, 'FR-S12'],
+    ['shutter', 'Bottom tabs', 6, 'FR-S25'],
+    ['fan', 'Support bolts', 3, 'FR-S32'],
+    ['fan', 'Retaining tabs', 3, 'FR-S32'],
+  ])
+    expect(id, label, sites(section(id, label)).length, n, ref)
+  for (const [id, x, z, od, wall, ref] of [
+    ['antif', 0.319, -1.616, 31, 4.7, 'PF-S38'],
+    ['antir', 0.344, 1.693, 24.2, 4.2, 'PF-S39'],
+  ]) {
+    const tube = section(id, 'Torsion tube')
+    const hits = new Raycaster(new Vector3(x, 1, z), new Vector3(0, -1, 0)).intersectObjects(tube)
+    const levels = hits.map((h) => h.point.y * 1000).filter((y, i, a) => !i || Math.abs(y - a[i - 1]) > 0.01)
+    assert.equal(levels.length, 4, id + ' tube walls')
+    expect(id, 'Outside diameter', levels[0] - levels[3], od, ref, 0.1)
+    expect(id, 'Wall thickness', levels[0] - levels[1], wall, ref, 0.1)
+    expect(id, 'Clamp fasteners', sites(section(id, 'Clamp fasteners')).length, 4, 'SU-S01')
+  }
+  for (const side of ['l', 'r']) {
+    const front = 'damperf' + side,
+      rear = 'damperr' + side
+    expect(front, 'Mount nuts', sites(section(front, 'Mount nuts')).length, 3, 'SU-S01')
+    expect(rear, 'Mount bolts', sites(section(rear, 'Mount bolts')).length, 2, 'SU-S02')
+    expect(rear, 'Through bolt', sites(section(rear, 'Through bolt'), 'x', 'y').length, 1, 'SU-S02')
   }
   assert.equal(problems.length, 0, problems.join('\n'))
   return report
