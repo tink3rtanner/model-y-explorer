@@ -7,6 +7,7 @@ export const links = Object.fromEntries(
 import { sources } from '../src/references.js'
 for (const key of ['surface', 'storage', 'charging']) links[key] = sources[key][1]
 
+links['SU-S01']='https://service.tesla.com/docs/ModelY/ServiceManual/2025/en-us/GUID-BA800B7D-F837-4F86-9D4B-DC0CC96B13E4.html'
 // Supplemental service pages beyond the original research branch.
 links['ST-S01'] =
   'https://service.tesla.com/docs/ModelY/ServiceManual/2025/en-us/GUID-3F9833FE-DE38-440F-866F-761B76F5924C.html'

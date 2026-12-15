@@ -74,28 +74,32 @@ export function runningGear({
       (f ? 'Front' : 'Rear') + ' stabiliser bar',
       [0, -0.45, d * 0.93],
       'A bent torsion bar runs across the subframe. Short drop links connect it to the suspension on each side. Opposite wheel movements twist the bar and resist body roll.',
-      base + 'Sub links' + a + 'l links' + a + 'r',
+      f?'frontSub damperfl damperfr':'rearSub knucklerl knucklerr',
     )
     // The front bar must pass behind the cooling stack. Keep the
     // centre return over the steering rack, below the luggage tub.
     const reach = f ? 0.113 : 0.306,
-      barY = f ? 0.445 : 0.351
+      barY = f ? 0.443 : 0.369
     const path = f
       ? [
           [0.627, 0.373, 0.114],
           [0.588, 0.372, 0.112],
           [0.496, 0.366, 0.104],
           [0.435, 0.369, 0.093],
-          [0.38, barY, reach],
-          [0.301, barY, reach],
+          [0.362, barY,reach], [0.352, barY, reach],[0.286,barY,reach],
+          [0.267, barY, reach],
           [0.163, 0.485, 0.161],
         ]
       : [
-          [0.627, 0.373, 0.114],
-          [0.588, 0.334, 0.245],
-          [0.501, 0.354, 0.305],
-          [0.303, 0.351, 0.306],
-          [0.176, 0.312, 0.316],
+          [.652,.395,.182],
+          [.615,.399,.213],
+          [.564,.393,.261],
+          [.471,.396,.27],
+          [.397,barY,reach],
+          [.379,barY,reach],
+          [.312,barY,reach],
+          [.284,barY,reach],
+          [.176,barY,.316],
         ]
     section(
       'Torsion tube',
@@ -112,15 +116,15 @@ export function runningGear({
     ])
     const outer = f ? 0.0155 : 0.0121,
       inner = outer - (f ? 0.0047 : 0.0042)
-    add(new T.TubeGeometry(curve, 128, outer, 24), dark)
-    add(new T.TubeGeometry(curve, 128, inner, 24), steel)
+    add(new T.TubeGeometry(curve, 260, outer, 48), dark)
+    add(new T.TubeGeometry(curve, 260, inner, 48), steel)
     for (const t of [0, 1]) {
-      const rim = new T.RingGeometry(inner, outer, 24)
+      const rim = new T.RingGeometry(inner, outer, 48)
       rim.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 0, 1), curve.getTangent(t)))
       add(rim.translate(...curve.getPoint(t).toArray()), bright)
     }
     const strutX = f ? 0.535 : 0.607,
-      strutZ = f ? 0.009 : 0.104
+      strutZ = f ? 0.009 : 0.104, clampX=f?.319:.344
     for (const s of both) {
       section(
         (s < 0 ? 'Left' : 'Right') + ' clamp',
@@ -130,7 +134,7 @@ export function runningGear({
       add(
         turned(
           'x',
-          [s * 0.344, barY, z + d * reach],
+          [s * clampX, barY, z + d * reach],
           [
             [-0.023, 0.031],
             [0.023, 0.031],
@@ -140,19 +144,43 @@ export function runningGear({
         ),
         alloy,
       )
-      rod(rubber, [s * 0.312, barY, z + d * reach], [s * 0.377, barY, z + d * reach], 0.032)
-      box(steel, s * 0.344, barY - 0.03, z + d * reach, 0.046, 0.031, 0.108)
-      for (const k of both) bolt(s * 0.344, barY - 0.016, z + d * reach + k * 0.044)
+      // A split rubber bush, rolled edges and a pressed saddle sit
+      // around the tube. Keep the saddle base below the bore.
+      const axis=[s*clampX,barY,z+d*reach]
+      const bore=outer+.0008
+      add(turned('x',axis,[[-.028,bore],[.028,bore],[.028,.03],[.027,.033],[.024,.033],[.023,.0308],[-.023,.0308],[-.024,.033],[-.027,.033],[-.028,.03]],80),rubber)
+      box(steel,s*clampX,barY-.041,z+d*reach,.046,.01,.118,.004)
+      for(const k of both){
+        box(alloy,s*clampX,barY-.024,z+d*reach+k*.029,.043,.032,.006,.002)
+      }
+      section('Clamp fasteners',[0,.203,0],'Two mounting fasteners per saddle. Positions are estimated.','Fe')
+      for(const k of both){
+        const lx=s*clampX,lz=z+d*reach+k*.047
+        rod(bright,[lx,barY-.036,lz],[lx,barY-.033,lz],.011)
+        rod(steel,[lx,barY-.033,lz],[lx,barY-.022,lz],.0085,.0085,6)
+      }
       section(
         (s < 0 ? 'Left' : 'Right') + ' drop link',
         [s * 0.16, -0.115, 0],
         'The short link transfers suspension travel to the bar end.',
       )
-      const u = [s * 0.627, 0.373, z + d * 0.114],
-        v = [s * (f ? strutX + 0.021 : strutX), f ? 0.365 : 0.266, z + (f ? strutZ - 0.076 : 0.088)]
-      rod(steel, u, v, 0.012)
-      bushing(u, 0.018, steel)
-      bushing(v, 0.018, steel)
+      // The front link terminates at the strut fork, the rear
+      // at the knuckle. Both pins face their respective mating boss.
+      const u=path[0].map((v,i)=>i===0?s*v:i===2?z+d*v:v)
+      const v=f?[s*.573,.389,-1.568]:[s*.679,.443,1.477]
+      rod(steel,u,v,.0075)
+      for(const [i,p] of [u,v].entries()){
+        const [x,y,h]=p
+        const sign=i===0?s:(f?-s:s)
+        const end=i===0?.033:f?.0235:.0264
+        add(new T.SphereGeometry(.016,40,24).scale(.86,1,1).translate(...p),dark)
+        const stem=(m,a,b,r,r2=r,n=40)=>rod(m,[x+sign*a,y,h],[x+sign*b,y,h],r,r2,n)
+        stem(alloy,-.014,-.009,.013,.016)
+        stem(rubber,.006,.017,.015,.011)
+        stem(steel,.015,.017,.012)
+        stem(bright,.017,end,.0065)
+        stem(steel,-.02,-.014,.009,.009,6)
+      }
     }
     for (const s of both) {
       const code = a + (s < 0 ? 'l' : 'r'),
@@ -354,7 +382,15 @@ export function runningGear({
           0.034,
           [0, 0, 1],
         )
-      if (!f) rod(dark, pt(0.497, 0.238, 0.109), pt(0.497, 0.272, 0.109), 0.094)
+      if (!f){
+        const centre=[s*.497,0,z+.109]
+        add(turned('y',centre,[[.244,.032],[.244,.073],[.294,.075],[.298,.072],[.298,.032]],88),dark)
+        for(const k of both){
+          const pin=z+.104+k*.041
+          beam(dark,[[s*.607,.232,pin],[s*.607,.305,pin]],.036,.01,[1,0,0])
+          add(turned('z',[s*.607,.313,pin],[[-.005,.007],[-.005,.021],[.005,.021],[.005,.007]]),dark)
+        }
+      }
       component(
         up,
         4,
@@ -377,7 +413,12 @@ export function runningGear({
         bushing(p, 0.034, dark)
       }
       if (f) joint(U, -1)
-      else clevis(pt(0.49, U[1] + 0.011, 0.152), U, dark)
+      else{
+        const pivot=pt(.49,U[1]+.011,.152)
+        bushing(pivot,.035,dark)
+        beam(dark,sweep([pivot,pt(.557,.523,.172),pt(.627,.505,.172),pt(.69,.51,.115),U]),.035,.03,[0,1,0])
+        bushing(U,.024,steel)
+      }
       if (f) {
         link(
           'aft',
@@ -449,69 +490,77 @@ export function runningGear({
             [1, 0, 0],
           )
         bushing([x, 0.265, l])
-      } else bushing([x, 0.264, l])
+      } else bushing([x, .313, l],.029)
       section(
         'Damper body',
         [0, -0.082, 0],
         'The cylinder contains the hydraulic fluid. Damping resists the velocity of the suspension movement.',
         'Fe',
       )
-      shaft(f ? 0.441 : 0.266, 0.619, 0.034, dark)
-      shaft(0.591, 0.623, 0.038, steel)
-      shaft(0.622, 0.629, 0.031, bright, 0.024)
-      shaft(0.628, 0.632, 0.021, rubber)
-      for (const h of [0.584, 0.594, 0.605]) shaft(h, h + 0.003, 0.039, alloy)
+      // A bored cylinder with separate gland, wiper and retaining bands.
+      const sleeve=(m,profile)=>add(turned('y',[x,0,l],profile,88),m)
+      const foot=f?.441:.341
+      sleeve(dark,[[foot,0],[foot,.029],[foot+.006,.032],[.592,.032],[.592,.026],[foot+.024,.026],[foot+.024,0]])
+      sleeve(steel,[[.592,.0154],[.592,.036],[.595,.037],[.614,.037],[.62,.033],[.622,.026],[.622,.0154]])
+      sleeve(bright,[[.622,.016],[.622,.026],[.624,.026],[.628,.023],[.628,.016]])
+      sleeve(rubber,[[.628,.0153],[.628,.021],[.631,.02],[.632,.0153]])
+      for(const h of [.584,.597,.606]){
+        const r=h<.59?.032:.037
+        sleeve(alloy,[[h,r],[h+.0004,r+.001],[h+.002,r+.001],[h+.0024,r]])
+      }
       section(
         'Piston rod',
         [0, 0.061, 0],
         'The polished rod moves through the seal at the upper end of the cylinder.',
         'Fe',
       )
-      shaft(0.615, 0.823, 0.015, bright)
+      sleeve(bright,[[.552,0],[.552,.014],[.553,.015],[.819,.015],[.82,.013],[.82,0]])
       section(
         'Dust boot',
         [s * 0.14, 0.089, 0],
         'The pleated boot shields the exposed rod and seal from road debris.',
       )
-      const folds = [
-        [0.61, 0.026],
-        [0.61, 0.041],
-        [0.62, 0.041],
-        [0.628, 0.037],
-      ]
-      for (let i = 0; i < 13; i++) {
-        const t = 0.628 + 0.013 * i
-        folds.push(
-          [t + 0.005, 0.042 - i * 0.0006],
-          [t + 0.008, 0.042 - i * 0.0006],
-          [t + 0.013, 0.037 - i * 0.0006],
-        )
+      // The inner contour follows the pleats rather than tapering
+      // through the gland. Form a small rolled lip at each crest.
+      const folds=[[.61,.041],[.619,.041],[.626,.037]]
+      for(let i=0;i<13;i++){
+        const t=.626+i*.013,r=.037-.00055*i
+        for(const [dy,dr] of [[.001,0],[.004,.0045],[.005,.005],[.007,.005],[.008,.0045],[.012,-.00055]])
+          folds.push([t+dy,r+dr])
       }
-      add(turned('y', [x, 0, l], [...folds, [0.811, 0.028], [0.811, 0.024]]), rubber)
+      folds.push([.799,.029],[.802,.029])
+      sleeve(rubber,[...folds,...folds.slice().reverse().map(([h,r])=>[h,r-.0018])])
       section(
         'Upper mount',
         [0, 0.252, 0],
         'An elastomer isolator limits the vibration passing into the body.',
       )
-      shaft(0.805, 0.837, 0.052, rubber)
-      shaft(0.837, 0.854, 0.081, alloy)
-      shaft(0.854, 0.871, 0.04, steel)
-      for (let j = 0; j < 3; j++)
-        bolt(x + 0.062 * Math.cos(j * 2.094), 0.853, l + 0.062 * Math.sin(j * 2.094))
+      sleeve(rubber,[[.802,.0155],[.802,.034],[.807,.037],[.812,.037],[.812,.05],[.831,.05],[.831,.0155]])
+      sleeve(alloy,[[.831,.017],[.831,.07],[.834,.075],[.847,.075],[.85,.07],[.85,.017]])
+      sleeve(steel,[[.85,.016],[.85,.033],[.854,.034],[.859,.024],[.859,.016]])
+      shaft(.82,.867,.012,bright)
+      if(f)section('Mount nuts',[0,.315,0],'Three nuts secure the front strut to the upper arm mount.','Fe')
+      for(let j=0;j<(f?3:2);j++){
+        const a=j*Math.PI*(f?2/3:1)+(f?0:Math.PI/2)
+        const dx=x+.058*Math.cos(a),dz=l+.058*Math.sin(a)
+        rod(steel,[dx,.85,dz],[dx,.853,dz],.012)
+        rod(bright,[dx,.853,dz],[dx,.865,dz],.009,.009,6)
+        rod(steel,[dx,.865,dz],[dx,.867,dz],.005)
+      }
       section(
         'Valve & lead',
         [-s * 0.167, 0, 0],
         'An electrical signal changes the restriction to fluid flow and therefore the damping force.',
       )
-      box(steel, x - 0.034 * s, 0.549, l, 0.045, 0.067, 0.044)
-      pipe(
-        rubber,
-        0.005,
-        [x - 0.047 * s, 0.548, l],
-        [x - 0.066 * s, 0.56, l - 0.046],
-        [x - 0.055 * s, 0.638, l - 0.087],
-        [x - 0.05 * s, 0.757, l - 0.121],
-      )
+      const h=f?.464:.422
+      // Route the pigtail below the front perch and away from the
+      // separate rear spring. Connector and valve shapes are illustrative.
+      for(const [lo,hi,r,m] of [[.026,.04,.018,steel],[.04,.057,.016,dark],[.057,.061,.015,bright],[.061,.073,.013,rubber]])
+        rod(m,[x,h,l-lo],[x,h,l-hi],r)
+      const plug=[x+s*(f?.08:0),h+.089,l-.107]
+      pipe(rubber,.004,[x,h,l-.073],[x,h,l-.105],[x+s*(f?.06:0),h+.025,l-.122],plug)
+      box(dark,...plug,.021,.033,.022,.004)
+      box(steel,plug[0],plug[1]+.013,plug[2],.024,.006,.025,.002)
       component(
         spring,
         4,
@@ -530,46 +579,34 @@ export function runningGear({
       )
       const sx = f ? x : s * 0.497,
         sz = f ? l : z + 0.109,
-        b = f ? 0.501 : 0.272,
-        t = f ? 0.819 : 0.537,
-        r = f ? 0.061 : 0.073
-      const pts = []
-      for (let j = 0; j <= 112; j++) {
-        const q = j / 112,
-          ang = q * Math.PI * (f ? 12.5 : 10.75),
-          radius = r * (0.88 + 0.12 * Math.sin(q * Math.PI))
-        pts.push([
-          sx + radius * Math.cos(ang),
-          b + (t - b) * (q - 0.032 * Math.sin(q * 2 * Math.PI)),
-          sz + radius * Math.sin(ang),
-        ])
+        b=f?.501:.311,t=f?.797:.476,r=f?.06:.059
+      const wire=f?.009:.008
+      const pts=[]
+      for(let j=0;j<=240;j++){
+        const q=j/240,ang=q*Math.PI*(f?12.5:9.75)
+        // Close the end turns gradually, with a level tangent where
+        // the wire touches the isolator. Pitch and turns are estimates.
+        const rise=q-.9*Math.sin(q*2*Math.PI)/(2*Math.PI)
+        const radius=r*(.94+.06*Math.sin(Math.PI*q))
+        pts.push(new T.Vector3(sx+s*radius*Math.cos(ang),b+wire+(t-b-2*wire)*rise,sz+radius*Math.sin(ang)))
       }
-      pipe(dark, 0.0095, ...pts)
-      for (const yy of [b, t]) {
-        section(
-          (yy === b ? 'Lower' : 'Upper') + ' spring seat',
-          [0, yy === b ? -0.127 : 0.127, 0],
-          'The contoured seat and isolator support the end of the coil.',
-        )
-        const hole = f ? 0.041 : 0.033
-        add(
-          turned(
-            'y',
-            [sx, yy, sz],
-            [
-              [-0.014, hole],
-              [0, hole],
-              [0, r + 0.009],
-              [0.005, r + 0.011],
-              [0.005, r + 0.015],
-              [-0.003, r + 0.015],
-              [-0.014, r + 0.008],
-            ],
-            72,
-          ),
-          steel,
-        )
-        add(new T.TorusGeometry(r, 0.007, 16, 96).rotateX(Math.PI / 2).translate(sx, yy, sz), rubber)
+      const coil=new T.TubeGeometry(new T.CatmullRomCurve3(pts),512,wire,28)
+      // Seal the cut ends of the wire instead of leaving an open pipe.
+      for(const end of [0,512]){
+        const p=pts[end?240:0]
+        const cap=new T.CircleGeometry(wire,28)
+        cap.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,0,1),coil.tangents[end].clone().multiplyScalar(end?1:-1)))
+        add(cap.translate(...p.toArray()),steel)
+      }
+      add(coil,dark)
+      for(const yy of [b,t]){
+        const sign=yy===b?-1:1
+        section((yy===b?'Lower':'Upper')+' spring seat',[0,sign*.127,0],'A rubber pad supports the end turn inside a rolled steel perch.')
+        const seat=(mat,p)=>add(turned('y',[sx,yy,sz],p.map(([v,r])=>[v*sign,r]),112),mat)
+        const hole=f?.038:.026
+        seat(steel,[[.005,hole],[.005,.069],[-.003,.071],[-.003,.074],[.008,.074],[.013,.064],[.013,hole]])
+        seat(rubber,[[0,.043],[0,.068],[.005,.068],[.005,.042],[.002,.042]])
+        for(const rad of [.04,.061])add(new T.TorusGeometry(rad,.0014,10,96).rotateX(Math.PI/2).translate(sx,yy+sign*.013,sz),steel)
       }
     }
   }

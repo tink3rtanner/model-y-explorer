@@ -25,6 +25,24 @@ export function buildStructure({
     edge = metal(0xa2bbcf, 0.56, 0.32),
     casting = metal(0x939eaa, 0.53, 0.43)
   const sides = [-1, 1]
+  // Pressed mounting plate with reliefs for the shaft end and fixings.
+  // Positions index the upper mount, independently of the spring seats.
+  function tower(x,z,front){
+    const shape=new T.Shape()
+    shape.absarc(0,0,front?.115:.092,0,2*Math.PI)
+    const bore=(dx,dz,r)=>{
+      const path=new T.Path()
+      path.absarc(dx,dz,r,2*Math.PI,0,true)
+      shape.holes.push(path)
+    }
+    bore(0,0,.036)
+    for(let j=0;j<(front?3:2);j++){
+      const a=j*Math.PI*(front?2/3:1)+(front?0:Math.PI/2)
+      bore(.058*Math.cos(a),.058*Math.sin(a),.013)
+    }
+    const g=new T.ExtrudeGeometry(shape,{depth:.019,curveSegments:36,bevelEnabled:false})
+    add(g.rotateX(Math.PI/2).translate(x,.869,z),front?primer:casting)
+  }
   const cross = (z, h, w, r, m = primer) => {
     const pts = [
       [-w, h - 0.038, z],
@@ -243,7 +261,12 @@ export function buildStructure({
     pillar(
       [
         [0.496, 0.465, -1.951],
-        [0.507, 0.465, -1.61],
+        [.503,.47,-1.807],
+        [.476,.508,-1.691],
+        [.427,.536,-1.596],
+        [.395,.504,-1.503],
+        [.423,.49,-1.391],
+        [.501,.462,-1.289],
         [0.518, 0.458, -1.188],
         [0.489, 0.37, -0.961],
         [0.471, 0.335, -0.789],
@@ -265,21 +288,22 @@ export function buildStructure({
     beam(
       primer,
       side([
-        [0.442, 0.454, -1.503],
-        [0.42, 0.648, -1.493],
-        [0.43, 0.81, -1.494],
-        [0.535, 0.855, -1.494],
+        [0.403, 0.502, -1.503],
+        [0.406, 0.648, -1.493],
+        [0.404, 0.789, -1.494],
+        [0.405, 0.861, -1.494],
       ]),
       0.366,
       0.078,
       [0, 0, 1],
     )
-    box(primer, 0.535 * s, 0.841, -1.494, 0.242, 0.067, 0.425, 0.034)
-    rod(edge, [0.535 * s, 0.868, -1.494], [0.535 * s, 0.898, -1.494], 0.116, 0.095, 36)
+    tower(s*.535,-1.494,true)
+    for(const dz of [-.144,.144])box(primer,.535*s,.842,-1.494+dz,.242,.05,.111,.016)
+    rod(edge, [0.535 * s, 0.869, -1.494], [0.535 * s, 0.898, -1.494], 0.116, 0.095, 36)
     rod(steel, [0.535 * s, 0.895, -1.494], [0.535 * s, 0.899, -1.494], 0.045, 0.045, 32)
     for (let i = 0; i < 3; i++)
       bolt(0.535 * s + 0.081 * Math.cos(i * 2.094), 0.898, -1.494 + 0.081 * Math.sin(i * 2.094))
-    for (const z of [-1.592, -1.289])
+    for (const z of [-1.605, -1.289])
       beam(
         edge,
         side([
@@ -305,7 +329,7 @@ export function buildStructure({
         [0.691, 0.341, 0.791],
         [0.582, 0.503, 1.002],
         [0.522, 0.612, 1.21],
-        [0.512, 0.643, 1.597],
+        [.467,.641,1.367],[.465,.643,1.561],[0.512, 0.643, 1.68],
         [0.53, 0.638, 1.837],
         [0.532, 0.581, 2.16],
       ]),
@@ -331,7 +355,7 @@ export function buildStructure({
         casting,
         side([
           [0.469, y + 0.042, z],
-          [0.561, y - 0.045, z + 0.043],
+          [0.546, y - 0.045, z + 0.043],
           [0.469, y + 0.046, z + 0.091],
         ]),
         0.014,
@@ -362,7 +386,7 @@ export function buildStructure({
       side([
         [0.534, 0.614, 1.055],
         [0.592, 0.83, 1.219],
-        [0.61, 0.861, 1.485],
+        [.503,.842,1.37],[.47,.844,1.49],[.503,.841,1.607],
         [0.616, 0.822, 1.641],
         [0.542, 0.65, 1.845],
       ]),
@@ -370,7 +394,8 @@ export function buildStructure({
       0.081,
       [1, 0, 0],
     )
-    rod(alloy, [0.607 * s, 0.835, 1.491], [0.607 * s, 0.906, 1.491], 0.09, 0.071)
+    tower(s*.607,1.491,false)
+    rod(alloy, [0.607 * s, 0.869, 1.491], [0.607 * s, 0.906, 1.491], 0.09, 0.071)
     bolt(s * 0.607, 0.906, 1.491)
     pillar(
       [
@@ -383,7 +408,7 @@ export function buildStructure({
     )
     for (const [z, y, depth] of [
       [-1.503, 0.357, 0.228],
-      [1.387, 0.364, 0.238],
+      [1.387, 0.364, 0.18],
     ]) {
       section(
         z < 0 ? 'Front wheelhouses' : 'Rear wheelhouses',
@@ -396,7 +421,7 @@ export function buildStructure({
         arch.push([0.744 * s, y + 0.423 * Math.sin(theta), z + 0.428 * Math.cos(theta)])
       }
       beam(z < 0 ? primer : casting, arch, depth, 0.023, [1, 0, 0])
-      for (const x of [0.65, 0.845])
+      for (const x of [z>0?.667:.65, 0.845])
         beam(
           edge,
           arch.map(([_, y, z]) => [x * s, y, z]),

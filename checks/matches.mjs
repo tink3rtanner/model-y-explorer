@@ -209,6 +209,15 @@ export function checkMatches(parts) {
     )
     expect(id, 'Shield clips', sites(section(id, 'Upper shield clips'), 'y').length, 3, 'ST-S02')
   }
+  for(const [id,x,z,od,wall,ref] of [['antif',.319,-1.616,31,4.7,'PF-S38'],['antir',.344,1.693,24.2,4.2,'PF-S39']]){
+    const tube=section(id,'Torsion tube')
+    const hits=new Raycaster(new Vector3(x,1,z),new Vector3(0,-1,0)).intersectObjects(tube)
+    const levels=hits.map(h=>h.point.y*1000).filter((y,i,a)=>!i||Math.abs(y-a[i-1])>.01)
+    assert.equal(levels.length,4,id+' tube walls')
+    expect(id,'Outside diameter',levels[0]-levels[3],od,ref,.1)
+    expect(id,'Wall thickness',levels[0]-levels[1],wall,ref,.1)
+    expect(id,'Clamp fasteners',sites(section(id,'Clamp fasteners')).length,4,'SU-S01')
+  }
   assert.equal(problems.length, 0, problems.join('\n'))
   return report
 }
