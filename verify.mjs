@@ -1,3 +1,4 @@
+import { checkBrakes } from './checks/brakes.mjs'
 import { checkFan } from './checks/cooling.mjs'
 import { checkSuspension } from './checks/suspension.mjs'
 import { checkSeats, checkExtension } from './checks/seats.mjs'
@@ -21,6 +22,7 @@ for (const [id, { box, group }] of parts) {
 }
 console.log(parts.size, 'assemblies checked')
 checkSuspension(parts)
+checkBrakes(parts)
 checkSeats(parts)
 checkSockets(parts)
 checkOptics(parts)

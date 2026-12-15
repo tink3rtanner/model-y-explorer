@@ -7,7 +7,8 @@ import { links } from './sources.mjs'
 function sites(meshes, axis = 'x', other = 'z') {
   const found = []
   for (const { geometry } of meshes) {
-    const ids = geometry.index.array,
+    const ids =
+        geometry.index?.array ?? Array.from({ length: geometry.attributes.position.count }, (_, i) => i),
       pos = geometry.attributes.position
     const parent = Array.from({ length: pos.count }, (_, i) => i)
     function root(i) {
@@ -128,6 +129,9 @@ export function checkMatches(parts) {
         'PF-S01',
         0.2,
       )
+      const cal = 'cal' + code
+      expect(cal, 'Mounting bolts', sites(section(cal, 'Mounting bolts'), 'y', 'z').length, 2, 'PF-S14')
+      if (!front) expect(cal, 'Plate bolt', sites(section(cal, 'Plate bolt'), 'y', 'z').length, 1, 'PF-S13')
       const rotor = 'rotor' + code
       expect(
         rotor,

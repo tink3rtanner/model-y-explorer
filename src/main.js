@@ -186,7 +186,7 @@ function tick(now) {
     const turns = deep.advance(deep.engaging && t > 0 ? 0 : dt)
     if (t === 0) deep.engaging = false
     $('turns').textContent =
-      deep.config.type === 'motor' || deep.config.part?.id === 'fan'
+      deep.config.type !== 'gear'
         ? turns.toFixed(2) + ' turns'
         : turns.toFixed(2) + ' in  /  ' + (turns / 9).toFixed(2) + ' out'
     renderer.shadowMap.needsUpdate = dirty = true
@@ -745,7 +745,8 @@ function showDetail(entry, keep = false) {
     : ''
   const motor = deep.config.type === 'motor'
   const fan = deep.config.part?.id === 'fan'
-  const runLabel = fan ? 'Spin fan' : motor ? 'Spin rotor' : 'Run drive'
+  const brake = deep.short === 'Brake'
+  const runLabel = brake ? 'Spin hub' : fan ? 'Spin fan' : motor ? 'Spin rotor' : 'Run drive'
   deep.running = false
   panel.innerHTML =
     '<div class="row"><button id="back" class="back" data-ico="ArrowLeft">' +
@@ -763,7 +764,7 @@ function showDetail(entry, keep = false) {
       ? '<div class="drive"><button id="drive" class="solid" data-ico="Play">' +
         runLabel +
         '</button><output id="turns">' +
-        (motor || fan ? '0 turns' : '0 in / 0 out') +
+        (brake || motor || fan ? '0 turns' : '0 in / 0 out') +
         '</output></div>'
       : '') +
     '<div class="row"><h3>Components</h3><button class="fit-action" id="refit" data-ico="Focus">Fit view</button></div>' +
@@ -786,10 +787,16 @@ function showDetail(entry, keep = false) {
   if (deep.advance)
     $('drive').onclick = () => {
       deep.running = !deep.running
-      if (deep.running && t > 0) {
+      if (deep.running) {
+        // A quick click can arrive before the first explosion frame (t=0).
+        // Cancel the pending spread as well as any motion in progress.
         stop()
-        deep.engaging = true
-        animateTo(0, 0.7)
+        deep.engaging = t > 0
+        if (deep.engaging) animateTo(0, 0.7)
+        else if (mode !== 'xray') {
+          mode = 'assembled'
+          buttons()
+        }
       } else if (deep.engaging) {
         stop()
         deep.engaging = false

@@ -45,6 +45,17 @@ try {
       await click('#toggle')
     } else if (id === 'profile' || id === 'underbody') {
       await click('#views button:nth-child(' + (id === 'profile' ? 4 : 7) + ')')
+    } else if (id === 'openBrake' || id === 'spinHub') {
+      await click('#parts')
+      if (id === 'spinHub') {
+        await p.evaluate(() => {
+          document.querySelector('[data-inside=rotorfl]').click()
+          document.querySelector('#drive').click()
+        })
+        await p.waitForFunction(() => parseFloat(document.querySelector('#turns').textContent) > 0.05)
+        await click('#drive')
+        if ((await p.inputValue('#amount')) !== '0') throw new Error('Hub spun before reassembly')
+      } else await click('[data-inside=rotorfl]')
     } else if (id === 'openConsole') {
       await click('#parts')
       await click('[data-inside=console]')

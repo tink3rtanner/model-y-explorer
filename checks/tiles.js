@@ -65,6 +65,10 @@ window.ready = buildCar().then(() => {
       interior: [-0.76, 1.1, -0.42],
       console: [-0.88, 1.4, 0.88],
       'rear-suspension': [0.38, 0.25, -1],
+      'front-brake': [-1, 0.35, 0.61],
+      'rear-brake': [1, 0.45, 0.67],
+      hub: [-1, 0.45, 0.68],
+      bearing: [-0.53, 0.66, 1],
       fan: [0.08, -1, 0.52],
       shutter: [-0.21, 1, -0.44],
       strut: [-0.64, 0.43, -1],
@@ -87,6 +91,10 @@ window.ready = buildCar().then(() => {
       console: (p) => p.id === 'console',
       'rear-suspension': (p) =>
         /rl$/.test(p.id) && /^(damper|spring|links|upper|toe|knuckle|fore)/.test(p.id),
+      'front-brake': (p) => /^(cal|rotor|pads|hub)fl$/.test(p.id),
+      'rear-brake': (p) => /^(cal|rotor|pads|hub)rl$/.test(p.id),
+      hub: (p) => p.id === 'hubfl',
+      bearing: (p) => p.id === 'hubfl',
       fan: (p) => p.id === 'fan',
       shutter: (p) => p.id === 'shutter',
       strut: (p) => /^(springfl|damperfl)$/.test(p.id),
@@ -107,6 +115,10 @@ window.ready = buildCar().then(() => {
       if (name === 'drive') p.group.position.x = { rearMotor: 0.145, rearInverter: -0.145 }[p.id] || 0
       if (name === 'drive' && p.id === 'rearCooler') p.group.position.y = 0.14
     }
+    for (const m of parts.get('hubfl').group.children)
+      m.visible =
+        name !== 'bearing' ||
+        ['Rolling elements', 'Inner race', 'Bearing cage'].includes(m.userData.section?.name)
     for (const m of parts.get('lampr').group.children)
       m.visible = name !== 'projectors' || m.userData.section?.name === 'Projector study'
     const [target, span] = frameFor(subset, dir, { width: 1700, height: 900 }, 1080)
@@ -114,6 +126,7 @@ window.ready = buildCar().then(() => {
     const crop = {
       'front-console': [0, 0.7, -0.215, 0.68],
       'rear-console': [0, 0.852, 0.65, 0.52],
+      bearing: [-0.75, 0.356, -1.503, 0.135],
       strut: [-0.535, 0.666, -1.494, 0.49],
       stabiliser: [-0.344, 0.356, 1.693, 0.169],
       ports: [0, 0.519, 0.26, 0.137],

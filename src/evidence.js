@@ -260,7 +260,7 @@ record(
   'calrl calrr',
   'Performance rear brake',
   'The logo plate bolts to the caliper. Piston details remain illustrative.',
-  'PF-S35 PF-S13',
+  'PF-S35 PF-S13 PF-S14',
 )
 for (const [prefix, base, ref, label] of [
   ['damperf', ['2188364-00-C', '2188364-01-C'], 'PF-S42', 'Front damper'],

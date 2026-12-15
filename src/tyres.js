@@ -1,3 +1,5 @@
+import { caliper } from './caliper.js'
+import { flange } from './hub.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import * as T from 'three'
 import { finish, tau } from './surfaces.js'
@@ -202,7 +204,26 @@ export function wheels(parts) {
         cz = front ? -1.503 : 1.387
       function put(id, mat, geo) {
         geo.translate(cx, cy, cz)
-        parts.get(id + key).group.add(new T.Mesh(geo, mat))
+        const mesh = new T.Mesh(geo, mat)
+        if (id === 'rotor')
+          mesh.userData.section = {
+            name: 'Ventilated disc',
+            delta: [sign * 0.067, 0, 0],
+            description:
+              'Two friction faces and a five-hole hat surround the hub. The vane count and finish are illustrative.',
+          }
+        if (id === 'pads') {
+          geo.computeBoundingBox()
+          const outer = Math.abs(geo.boundingBox.getCenter(new T.Vector3()).x) > 0.859
+          mesh.userData.section = {
+            name: (outer ? 'Outer' : 'Inner') + ' brake pad',
+            delta: [sign * (outer ? 0.172 : -0.115), 0, 0.066],
+            description:
+              (front ? '10' : '9') +
+              ' mm of friction lining excluding the backing plate. A radial slot splits the friction face.',
+          }
+        }
+        parts.get(id + key).group.add(mesh)
       }
       const geo = new T.LatheGeometry(
         section.map(([a, b]) => new T.Vector2(a * 0.001, b * 0.001)),
@@ -279,27 +300,7 @@ export function wheels(parts) {
       }
       // Use the same five hole axes as the wheel bearing. The boss
       // radius, central clearance and hat web are reconstructed.
-      function flange(radius, bore, start, end) {
-        const plate = new T.Shape()
-        plate.absarc(0, 0, radius, 0, tau)
-        for (let i = -1; i < 5; i++) {
-          const a = (i * tau) / 5,
-            path = new T.Path()
-          path.absarc(
-            i < 0 ? 0 : -sign * 0.057 * Math.sin(a),
-            i < 0 ? 0 : 0.057 * Math.cos(a),
-            i < 0 ? bore : 0.0085,
-            0,
-            tau,
-            true,
-          )
-          plate.holes.push(path)
-        }
-        return new T.ExtrudeGeometry(plate, { depth: end - start, curveSegments: 40, bevelEnabled: false })
-          .rotateY((sign * Math.PI) / 2)
-          .translate(start * sign, 0, 0)
-      }
-      put('rim', barrel, flange(0.082, 0.0335, offset, 0.894 - Math.abs(cx)))
+      put('rim', barrel, flange(sign, 0.082, 0.0335, offset, 0.894 - Math.abs(cx)))
       const liner = [
         [0.256, front ? 0.684 : 0.667],
         [0.253, front ? 0.696 : 0.679],
@@ -330,36 +331,6 @@ export function wheels(parts) {
         )
       valve(0.005, 0.008, 0.014, 0.106, 36, stem)
       valve(0.0047, 0.0047, 0.01, 0.117, 36, lip)
-      // Retention plate and pin details sit on the outboard face.
-      const enamelRed = finish(0xc21625, 0.35, 0.26)
-      const plateX = sign * 0.903 - cx
-      const plate = new T.Shape()
-      plate.moveTo(-0.023, -0.065)
-      plate.quadraticCurveTo(-0.053, 0, -0.023, 0.065)
-      plate.lineTo(0.003, 0.065)
-      plate.quadraticCurveTo(-0.019, 0, 0.003, -0.065)
-      plate.closePath()
-      put(
-        'cal',
-        enamelRed,
-        new T.ExtrudeGeometry(plate, {
-          depth: 0.002,
-          bevelThickness: 0.001,
-          bevelSize: 0.001,
-          bevelSegments: 3,
-        })
-          .rotateY(Math.PI / 2)
-          .translate(plateX, 0, 0.137),
-      )
-      const fasteners = []
-      for (const h of front ? [-0.052, 0.052] : [0.052]) {
-        fasteners.push(
-          new T.CylinderGeometry(0.005, 0.005, 0.009, 6)
-            .rotateZ(Math.PI / 2)
-            .translate(plateX + sign * 0.002, h, 0.155),
-        )
-      }
-      put('cal', lip, mergeGeometries(fasteners))
       // The disc hat sits flush against the wheel mounting plane.
       const disc = front ? 0.1775 : 0.1675,
         half = front ? 0.0125 : 0.01,
@@ -379,9 +350,10 @@ export function wheels(parts) {
         }
         m.geometry.computeVertexNormals()
       }
+      caliper(parts.get('cal' + key).group, front, sign, cy, cz, { lip, dark, barrel, stem })
       const discGroup = parts.get('rotor' + key).group
       discGroup.clear()
-      put('rotor', barrel, flange(0.099, 0.0335, 0.8495 - Math.abs(cx), offset))
+      put('rotor', barrel, flange(sign, 0.099, 0.0335, 0.8495 - Math.abs(cx), offset))
       put(
         'rotor',
         dark,

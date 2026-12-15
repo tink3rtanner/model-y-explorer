@@ -1,3 +1,4 @@
+import { brakeDrive } from './hub.js'
 import { fanDrive } from './coolingGeometry.js'
 import { rearPivot, stowAngle } from './console.js'
 import { studyReferences } from './references.js'
@@ -13,6 +14,7 @@ export function sectionModel({ part, parts }) {
   const door = /^[fr]lDoor/.test(part.id)
   const left = part.id.endsWith('l') ? -1 : 1
   const front = part.id.startsWith('f')
+  const brake = /^cal[fr][lr]$/.test(part.id)
   const wheel = /^(rim|cap|aero|tyre)/.test(part.id)
   const root = new T.Group(),
     items = new Map(),
@@ -20,7 +22,7 @@ export function sectionModel({ part, parts }) {
   function append(mesh, { name, delta, description, material, next }) {
     if (!items.has(name)) {
       const group = new T.Group(),
-        id = 'piece' + items.size
+        id = brake && name === 'Ventilated disc' ? 'disc' : 'piece' + items.size
       root.add(group)
       items.set(name, { id, group, name, delta: vec(...delta), description, material, next })
     }
@@ -34,7 +36,12 @@ export function sectionModel({ part, parts }) {
   }
   const code = part.id.slice(-2),
     s = code[1] === 'l' ? -1 : 1
-  if (wheel) {
+  if (brake) {
+    for (const prefix of ['cal', 'pads', 'rotor', 'hub']) {
+      const p = parts.get(prefix + code)
+      for (const mesh of p.group.children) append(mesh, mesh.userData.section)
+    }
+  } else if (wheel) {
     for (const [id, name, d, description, material] of [
       [
         'rim',
@@ -85,41 +92,51 @@ export function sectionModel({ part, parts }) {
   }
   const dir = door ? vec(-left, 0.349, -0.74) : wheel ? vec(s * 0.79, 0.32, -1) : inspectionAngle(part.id)
   return {
-    advance: part.id === 'fan' ? fanDrive(items.get('Impeller').group) : undefined,
+    advance: brake
+      ? brakeDrive(items, code[0] === 'f')
+      : part.id === 'fan'
+        ? fanDrive(items.get('Impeller').group)
+        : undefined,
     scale: 0.001,
     config: { type: 'sections', part, parts },
     root,
     items: new Map([...items.values()].map((p) => [p.id, p])),
     dir: dir.normalize(),
-    title: wheel ? '21″ Arachnid 2.0' : part.name,
-    short: door
-      ? 'Door'
-      : wheel
-        ? 'Wheel'
-        : part.id === 'frame'
-          ? 'Structure'
-          : part.id.startsWith('seat')
-            ? 'Seat'
-            : part.name.split(' & ')[0],
-    meta: items.size + ' components',
-    text: rearStudy
-      ? 'Lower the centre armrest with the first third of the slider to reveal the cupholders. Continue to separate the rear seats.'
-      : seatStudy
-        ? 'The first third of the slider extends the thigh support. Continue to separate the upholstery, switches, carriage and base. Travel and internal geometry are illustrative.'
-        : consoleStudy
-          ? 'The first third of the slider opens both compartments. Continue to separate the carrier, charging pads and rear controls. Shapes, hinges and display graphics are illustrative.'
-          : door
-            ? 'The guides, motor and panel follow Tesla’s left door photos. Hardware is enlarged and mirrored for the right side.'
-            : wheel
-              ? 'Select the tyre, cap, rim or any of the ten individual trim inserts.'
-              : 'Select a component to see its role in the assembly. The separation paths illustrate how these pieces relate.',
-    refs: consoleStudy
-      ? ['storage', 'charging', 'cupholders']
+    title: brake ? (code[0] === 'f' ? 'Front' : 'Rear') + ' brake' : wheel ? '21″ Arachnid 2.0' : part.name,
+    short: brake
+      ? 'Brake'
       : door
-        ? [front ? 'frontDoor' : 'rearDoor', ...(front ? ['speaker'] : [])]
+        ? 'Door'
         : wheel
-          ? ['wheels']
-          : studyReferences(part),
+          ? 'Wheel'
+          : part.id === 'frame'
+            ? 'Structure'
+            : part.id.startsWith('seat')
+              ? 'Seat'
+              : part.name.split(' & ')[0],
+    meta: items.size + ' components',
+    text: brake
+      ? 'Spin the hub or separate the pads, disc and bearing. The caliper stays fixed as the studs and inner ring turn. Disc and lining dimensions follow Tesla’s specifications. Castings, threads and bearing internals are illustrative.'
+      : rearStudy
+        ? 'Lower the centre armrest with the first third of the slider to reveal the cupholders. Continue to separate the rear seats.'
+        : seatStudy
+          ? 'The first third of the slider extends the thigh support. Continue to separate the upholstery, switches, carriage and base. Travel and internal geometry are illustrative.'
+          : consoleStudy
+            ? 'The first third of the slider opens both compartments. Continue to separate the carrier, charging pads and rear controls. Shapes, hinges and display graphics are illustrative.'
+            : door
+              ? 'The guides, motor and panel follow Tesla’s left door photos. Hardware is enlarged and mirrored for the right side.'
+              : wheel
+                ? 'Select the tyre, cap, rim or any of the ten individual trim inserts.'
+                : 'Select a component to see its role in the assembly. The separation paths illustrate how these pieces relate.',
+    refs: brake
+      ? ['specs']
+      : consoleStudy
+        ? ['storage', 'charging', 'cupholders']
+        : door
+          ? [front ? 'frontDoor' : 'rearDoor', ...(front ? ['speaker'] : [])]
+          : wheel
+            ? ['wheels']
+            : studyReferences(part),
     spread: moving ? 0.32 : 0.83,
     arrange(t) {
       for (const p of items.values()) {

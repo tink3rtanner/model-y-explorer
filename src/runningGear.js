@@ -1,3 +1,4 @@
+import { buildHub } from './hub.js'
 import { turned } from './turned.js'
 import * as T from 'three'
 
@@ -267,8 +268,7 @@ export function runningGear({
         stem(steel, 0.015, 0.017, 0.012)
         // The rear boss rises 2 mm over its 22 mm span in plan.
         // Match its face normal so both sides of the pin land flush.
-        if (!f && i === 1)
-          rod(bright, [x + sign * 0.016, y, h - 0.001], [x + sign * end, y, h], 0.0065)
+        if (!f && i === 1) rod(bright, [x + sign * 0.016, y, h - 0.001], [x + sign * end, y, h], 0.0065)
         else stem(bright, 0.017, end, 0.0065)
         stem(steel, -0.02, -0.014, 0.009, 0.009, 6)
       }
@@ -330,7 +330,7 @@ export function runningGear({
             'x',
             [0, y, z],
             profile.map(([x, r]) => [x * s, r]),
-            64,
+            96,
           ),
           m,
         )
@@ -368,35 +368,7 @@ export function runningGear({
         'The bearing sits in the knuckle. The splined half-shaft drives the wheel flange through its centre. Five studs locate the wheel and disc.',
         kn + ' shaft' + code + ' rotor' + code + ' rim' + code,
       )
-      for (const [x1, x2, r, mat] of [
-        [0.715, 0.79, 0.0595, steel],
-        [0.79, 0.801, 0.073, rubber],
-        [0.796, 0.835, 0.059, alloy],
-        [0.831, 0.848, 0.087, steel],
-        [0.848, 0.872, 0.033, bright],
-        [0.871, 0.88, 0.025, dark],
-      ]) {
-        const bore = 0.0195
-        collar(mat, [
-          [x1, bore],
-          [x2, bore],
-          [x2, r - 0.002],
-          [x2 - 0.002, r],
-          [x1 + 0.002, r],
-          [x1, r - 0.002],
-        ])
-      }
-      for (const radius of [0.041, 0.075, 0.083])
-        add(new T.TorusGeometry(radius, 0.0012, 8, 64).rotateY(Math.PI / 2).translate(s * 0.848, y, z), alloy)
-      for (let j = 0; j < 5; j++) {
-        const q = j * Math.PI * 0.4,
-          h = y + 0.057 * Math.cos(q),
-          l = 0.057 * Math.sin(q)
-        rod(bright, pt(0.826, h, l), pt(0.894, h, l), 0.007)
-        rod(steel, pt(0.822, h, l), pt(0.832, h, l), 0.013, 0.013, 6)
-        for (let k = 0; k < 5; k++)
-          rod(steel, pt(0.875 + k * 0.004, h, l), pt(0.876 + k * 0.004, h, l), 0.0078)
-      }
+      buildHub({ section, add, rod, alloy, steel, bright, dark, rubber }, s, y, z)
       function clevis(start, end, m, curved = false) {
         const at = (t) => start.map((v, i) => v + (end[i] - v) * t)
         const shoulder = at(0.769)

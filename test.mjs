@@ -273,7 +273,19 @@ try {
   await click('#parts')
   await click('#detailFilter')
   await page.fill('[type=search]', '')
-  await click('[data-inside=rotorfl]')
+  const label = await page.evaluate(() => {
+    document.querySelector('[data-inside=rotorfl]').click()
+    const drive = document.querySelector('#drive')
+    const label = drive.textContent
+    drive.click()
+    return label
+  })
+  assert.match(label, /Spin hub/)
+  await page.waitForFunction(() => parseFloat(document.querySelector('#turns').textContent) > 0.05)
+  await click('#drive')
+  assert.equal(await page.inputValue('#amount'), '0')
+  assert.equal(await page.getAttribute('#assembled', 'aria-pressed'), 'true')
+  assert.match(await page.innerText('#panel'), /Bearing cage/)
   await piece('disc')
   await click('#done')
   await click('#parts')

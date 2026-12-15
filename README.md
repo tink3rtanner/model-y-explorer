@@ -19,7 +19,7 @@ select a part in the scene or search **parts**. use **see how they fit** for a s
 
 - **parts → battery → module → group → cell → wound electrodes**. choose a negative coating to see lithium in graphite. the copper and aluminium foils lead to their crystal lattices.
 - **parts → gears → run drive**. the input, intermediate and output shafts rotate at relative speeds of 9, −3 and 1. tesla lists a [9∶1 fixed ratio](https://www.tesla.com/ownersmanual/modely/en_us/GUID-E414862C-CFA1-4A0B-9548-BE21C32CAA58.html). the two helical stages, centre distances and tooth counts are illustrative.
-- **parts → motor → rotor**. compare the rear permanent magnet motor with the front induction motor. **parts → brake** opens a working-scale section through the front disc, pads and hub.
+- **parts → motor → rotor**. compare the rear permanent magnet motor with the front induction motor. **parts → brake → spin hub** turns the vented disc, flange and studs together. the cage and rolling elements orbit at an estimated speed. the model omits individual ball spin. select a rear caliper to explore the parking brake actuator.
 - choose **only parts with a deeper view** for the sport seats, dashboard, steering wheel, fascia, door hardware, body structure, wheel inserts, dampers, springs, half-shafts, inverters and cooling system.
 
 ## fidelity
@@ -52,17 +52,18 @@ the scan uses bounding boxes to skip separated parts, then triangle intersection
 
 ### close-up checks
 
+- [brake checks](checks/brakes.mjs) compare the installed meshes and transforms with all sixteen entry points into the four brake studies. probes check the caliper seats, plate bores, stud passages and contact between flange, disc hat and wheel. sampled rotation checks cover the bearing races and cage. the bearing profile, thread pitch, caliper casting and actuator position are reconstructions. [tesla’s brake data](https://service.tesla.com/docs/ModelY/ServiceManual/2025/en-us/GUID-A9A8A1B4-68EA-4593-A77A-56CB4769F93A.html) lists disc and lining dimensions. the [rear plate procedure](https://service.tesla.com/docs/ModelY/ServiceManual/2025/en-us/GUID-1137648C-7A58-4326-85D0-DAD0D43A34A6.html) shows one fastener.
 - [suspension checks](checks/suspension.mjs) test the upper and lower seats of each spring, coil self-intersections, damper clearances and attachment to the subframes. the front stabiliser tube measures 31 × 4.7 mm. the rear uses the 24.2 × 4.2 mm option pending confirmation of the performance variant. pitch, spring lengths and mounting profiles are reconstructed.
 - [cooling checks](checks/cooling.mjs) test the radiator against the fan, grille shutter and subframe. they probe both ends of six shutter blade rows and sample impeller clearance every 10° through one revolution. a collision between samples can still escape detection.
 - [seat checks](checks/seats.mjs) test rail contact, fastener clearance, cushion topology, perforation boundaries and extension travel. [console checks](checks/consoleTravel.mjs) sample 13 positions of the sliding cover and armrests against selected neighbours and probe the socket and cupholder recesses. these are sampled tests of the use positions, excluding subsequent exploded views.
 - [skin checks](checks/skins.mjs) compare concealed meshes with the actual outer triangles. the bonnet reinforcement follows the sampled surface. checks require 1 mm clearance at sampled vertices and reject crossings. the hatch has an intentional opening.
 - [exterior checks](checks/exterior.mjs) cast rays through selected painted and glazed regions from five directions on a 4–5 mm grid. they can miss narrow defects between samples and outside those regions.
 - [optics checks](checks/optics.mjs) probe curved transparent faces, centring and cavity depth in both projector banks and check six camera apertures. the projector internals are a reconstruction. their layout and optical performance are unverified.
-- [part checks](checks/matches.mjs) measure the assembled meshes during the build. 94 dimensions and counts cover 40 of the 148 assemblies. open design references to compare dimensions and hardware counts. nominal tyre diameters are calculated from tyre sizes. the wheel offsets follow the service table. matching these features does not establish fitment, casting shape or manufacturing tolerances.
+- [part checks](checks/matches.mjs) measure the assembled meshes during the build. 100 dimensions and counts cover 44 of the 148 assemblies. open design references to compare dimensions and hardware counts. nominal tyre diameters are calculated from tyre sizes. the wheel offsets follow the service table. matching these features does not establish fitment, casting shape or manufacturing tolerances.
 
 ## development
 
 run `npm ci` and `npm run build` to regenerate the html. `npm start` serves only the built page at http://127.0.0.1:4176. run `npx playwright install chromium` once, then `npm test` for the geometry and browser checks. set the environment variable `BROWSER` to use an existing chromium executable instead.
 
 
-run `npm run atlas` to render twenty-two full-size studies and five labelled sheets into `dist/review/index.html`. the sheets fit each part separately. run `node preview.mjs console openConsole hood rearMotor` after building to capture the actual inspector in the same directory.
+run `npm run atlas` to render twenty-six full-size studies and five labelled sheets into `dist/review/index.html`. the sheets fit each part separately. run `node preview.mjs console openConsole hood rearMotor openBrake spinHub` after building to capture the actual inspector in the same directory.

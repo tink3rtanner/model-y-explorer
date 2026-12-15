@@ -84,10 +84,7 @@ export function locate(model, p, parent) {
     const origin = model.root.position
     origin.copy(p.group.position)
     if (type === 'pack') origin.add(vector(0, 0.219, -0.03))
-    else if (type === 'brake') {
-      const axle = model.config.front
-      origin.add(vector(p.center.x < 0 ? -0.859 : 0.863, axle ? 0.356 : 0.363, axle ? -1.503 : 1.387))
-    } else if (type !== 'sections') origin.add(p.center)
+    else if (type !== 'sections') origin.add(p.center)
   }
   model.root.updateMatrixWorld()
 }
@@ -95,10 +92,9 @@ export function hideReplaced(model, selected, p) {
   if (p === selected) return true
   const { type, part } = model.config
   const suffix = selected.id.slice(-2)
-  if (type === 'brake') return /^(cal|rotor|pads|hub)/.test(p.id) && p.id.endsWith(suffix)
+  if (model.short === 'Brake') return /^(cal|rotor|pads|hub)/.test(p.id) && p.id.endsWith(suffix)
   if (type !== 'sections') return false
-  if (/^(aero|cap|rim|tyre)/.test(part.id))
-    return /^(aero|cap|rim|tyre)/.test(p.id) && p.id.endsWith(suffix)
+  if (/^(aero|cap|rim|tyre)/.test(part.id)) return /^(aero|cap|rim|tyre)/.test(p.id) && p.id.endsWith(suffix)
   if (part.id.includes('Door')) return p === part || p.id === part.id[0] + 'g' + part.id.at(-1)
   return false
 }
@@ -111,7 +107,6 @@ const covers = {
   cell: ['can', 'wrap'],
   motor: ['housing'],
   rotor: ['core'],
-  brake: ['caliper'],
   gear: ['carrier'],
   roll: ['layer1'],
 }
@@ -119,9 +114,13 @@ export function shadeAssembly(model, focus, shade, xray = false) {
   for (const p of model.items.values()) {
     p.group.visible = true
     const wheel = model.short === 'Wheel'
-    const shell = wheel
-      ? p.name === 'Tyre' || p.name.includes('insert')
-      : (covers[model.config.type]?.includes(p.id) ?? (p.id === 'piece0' || p.name === 'Door shell & trim'))
+    const shell =
+      model.short === 'Brake'
+        ? ['Caliper housing', 'Outer race', 'Bearing seals', 'Face plate'].includes(p.name)
+        : wheel
+          ? p.name === 'Tyre' || p.name.includes('insert')
+          : (covers[model.config.type]?.includes(p.id) ??
+            (p.id === 'piece0' || p.name === 'Door shell & trim'))
     const wash = focus ? p !== focus : xray && shell
     p.group.traverse((m) => {
       if (m.isMesh) layer(m, wash ? shade : null)

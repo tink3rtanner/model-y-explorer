@@ -4,12 +4,14 @@ import { sectionModel, hasSections } from './sections.js'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { buildMotor, buildBrake } from './driveline.js'
+import { buildMotor } from './driveline.js'
 
 const tau = Math.PI * 2
 const vec = (...p) => new T.Vector3(...p)
 export function detailFor(id, parts) {
   const part = parts.get(/^[fr]g[lr]$/.test(id) ? id[0] + 'lDoor' + id[2] : id)
+  if (/^(cal|pads|rotor|hub)[fr][lr]$/.test(id))
+    return { type: 'sections', label: 'Explore brake assembly', part: parts.get('cal' + id.slice(-2)), parts }
   if (/^(rim|cap|aero|tyre)/.test(id) || hasSections(part))
     return { type: 'sections', label: 'Explore components', part, parts }
   if (/^(front|rear)Gear$/.test(id))
@@ -17,13 +19,6 @@ export function detailFor(id, parts) {
   if (id === 'pack') return { type: 'pack', label: 'Explore battery cells' }
   if (/^(front|rear)Motor$/.test(id))
     return { type: 'motor', front: id === 'frontMotor', label: 'Explore motor internals' }
-  if (/^(cal|pads|rotor|hub)[fr][lr]$/.test(id))
-    return {
-      type: 'brake',
-      right: id.endsWith('r'),
-      front: id.at(-2) === 'f',
-      label: 'Explore brake assembly',
-    }
 }
 
 // All sketches use mm, normalised once per level to keep the depth buffer
@@ -41,7 +36,6 @@ export function buildDetail(config) {
     roll: 0.041,
     motor: 0.005,
     rotor: 0.009,
-    brake: 0.007,
     gear: 0.007,
     lattice: 1.7,
   }[type]
@@ -84,7 +78,7 @@ export function buildDetail(config) {
   function flush() {
     for (const [mat, gs] of batch) {
       const merged = mergeGeometries(gs)
-      if (['motor', 'rotor', 'brake', 'gear'].includes(type)) merged.rotateZ(-Math.PI / 2)
+      if (['motor', 'rotor', 'gear'].includes(type)) merged.rotateZ(-Math.PI / 2)
       mount(new T.Mesh(merged, material(mat)), !['cell', 'roll'].includes(type))
     }
     batch.clear()
@@ -142,10 +136,7 @@ export function buildDetail(config) {
     )
   }
   function tube(m, r, pts, steps = 24) {
-    add(
-      m,
-      new T.TubeGeometry(new T.CatmullRomCurve3(pts.map((p) => vec(...p))), Math.max(44, steps), r, 16),
-    )
+    add(m, new T.TubeGeometry(new T.CatmullRomCurve3(pts.map((p) => vec(...p))), Math.max(44, steps), r, 16))
   }
   const kit = { item, add, box, cyl, ring, tor, tube, instances }
   const spec =
@@ -155,16 +146,8 @@ export function buildDetail(config) {
         ? buildLattice(kit, config)
         : type === 'motor' || type === 'rotor'
           ? buildMotor(kit, config)
-          : type === 'brake'
-            ? buildBrake(kit, config)
-            : buildBattery(kit, config)
+          : buildBattery(kit, config)
   flush()
-  // Build on the left axle and mirror the hub axis on the right.
-  if (type === 'brake' && config.right)
-    for (const p of items.values()) {
-      p.delta.x *= -1
-      p.group.scale.x *= -1
-    }
   spec.configure?.(scale)
   for (const p of items.values()) {
     const b = new T.Box3().setFromObject(p.group)
@@ -638,12 +621,7 @@ function buildBattery(
         0,
       )
     tor('steel', 0, 32.65, 0, 6.4, 0.16)
-    item(
-      'tabs',
-      'Collector tabs',
-      [0, 0, -12],
-      'Metal tabs connect the foils to opposite ends of the cell.',
-    )
+    item('tabs', 'Collector tabs', [0, 0, -12], 'Metal tabs connect the foils to opposite ends of the cell.')
     box('silver', 3, 29, 0, 3.1, 5, 0.19)
     box('silver', 1.5, 31.5, 0, 6, 0.19, 3.1)
     box('copper', -3, -31, 0, 3.1, 5, 0.19)
@@ -682,21 +660,13 @@ function buildBattery(
       'The negative current collector carries electrons between the coating and the negative tab.',
     ],
     ['charcoal', 'Negative coating', 'This second coating faces the next separator.'],
-    [
-      'white',
-      'Separator',
-      'A second separator keeps the inner electrode faces apart as the stack rolls up.',
-    ],
+    ['white', 'Separator', 'A second separator keeps the inner electrode faces apart as the stack rolls up.'],
     [
       'graphite',
       'Positive coating',
       'The positive active material takes up lithium ions during discharge. Its exact chemistry varies.',
     ],
-    [
-      'silver',
-      'Aluminium foil',
-      'The positive current collector connects the coatings to the positive tab.',
-    ],
+    ['silver', 'Aluminium foil', 'The positive current collector connects the coatings to the positive tab.'],
     ['graphite', 'Positive coating', 'This outer coating faces a separator on the next turn.'],
   ]
   const thickness = [0.14, 0.39, 0.1, 0.39, 0.14, 0.37, 0.1, 0.37]
