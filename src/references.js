@@ -1,5 +1,10 @@
 const service = (id) => 'https://service.tesla.com/docs/ModelY/ServiceManual/2025/en-us/GUID-' + id + '.html'
 export const sources = {
+  controls: [
+    'Steering wheel controls',
+    'https://www.tesla.com/ownersmanual/modely/en_us/GUID-DEB259CC-ABAC-4BFC-8D10-B7B1BBCFCB1F.html',
+  ],
+  screens: ['Model Y displays', 'https://www.tesla.com/modely'],
   surface: [
     'Source mesh',
     'https://sketchfab.com/3d-models/2026-tesla-model-y-performance-8a0bc252f9da4015a02a7bd99efd4847',

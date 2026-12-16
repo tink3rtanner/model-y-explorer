@@ -1,5 +1,6 @@
+import { turned } from './turned.js'
 import * as T from 'three'
-import { profile, patch, tau, finish } from './surfaces.js'
+import { profile, patch, tau } from './surfaces.js'
 
 // Sweep the pad, vent and lower blade around a shared cockpit datum.
 // The sweep tightens at the outer ends to return into the door openings.
@@ -80,6 +81,23 @@ export function instruments({
     box(polymer, s * 622, 946, -873, 58, 117, 177, 17)
     for (const x of [174, 521]) box(frame, s * x, 970, -921, 32, 78, 91, 11)
   }
+  // Cross-car beam end plates and two lugs over each column saddle.
+  for (const s of [-1, 1]) {
+    box(frame, s * 663, 937, -916, 12, 113, 72, 5)
+    for (const j of [-1, 1])
+      rod(polymer, 15, [s * 643, 937 + j * 39, -916], [s * 657, 937 + j * 39, -916], 48)
+    const x = -396 + s * 53
+    box(frame, x, 882, -882, 32, 10, 106, 3)
+    box(frame, x, 901, -911, 31, 35, 22, 3)
+    box(frame, x, 898, -871, 12, 26, 65, 3)
+  }
+  section('Pillar bolts', [0, 95, -224], 'Two bolts per end plate secure the beam to the front pillars.')
+  for (const s of [-1, 1])
+    for (const j of [-1, 1]) {
+      const y = 937 + j * 39
+      rod(alloy, 11, [s * 669, y, -916], [s * 671, y, -916])
+      rod(frame, 8, [s * 678, y, -916], [s * 671, y, -916], 6)
+    }
   section(
     'Vent & carbon trim',
     [0, 90, 43],
@@ -149,244 +167,152 @@ export function instruments({
     [0, -225, -55],
     'The blower and distribution case mount behind the lower dash. Housing shape and duct routing are estimates.',
   )
-  box(polymer, 2, 781, -909, 246, 236, 151, 33)
-  rod(black, 87, [7, 785, -856], [7, 785, -811], 84)
-  for (let i = 0; i < 5; i++) rod(frame, 5, [i * 44 - 86, 884, -844], [i * 44 - 86, 884, -834], 6)
-  for (let i = -5; i <= 5; i++) {
-    const half = Math.sqrt(76 ** 2 - (i * 13) ** 2)
-    box(frame, 7 + i * 13, 785, -809, 4, half * 2, 6, 2)
+  // The inlet side of the blower is open behind the guard.
+  box(polymer, 2, 783, -940, 246, 229, 83, 20)
+  box(black, 2, 785, -903, 239, 212, 18, 8)
+  for (const s of [-1, 1]) {
+    box(polymer, 7 + s * 101, 782, -862, 18, 198, 88, 7)
+    for (let j = 0; j < 4; j++) box(frame, 7 + s * 101, 717 + j * 44, -853, 22, 4, 75, 1)
   }
-  for (const s of [-1, 1])
-    line(
-      black,
-      26,
-      [
-        [s * 54, 851, -927],
-        [s * 91, 902, -924],
-        [s * 132, 947, -866],
-        [s * 244, 963, -819],
-      ],
-      24,
+  box(polymer, 2, 882, -863, 232, 18, 89, 7)
+  for (let j = 0; j < 5; j++) {
+    const x = j * 44 - 86
+    box(frame, x, 892, -879, 26, 36, 62, 6)
+    rod(black, 11, [x, 885, -853], [x, 885, -816])
+  }
+  section(
+    'Climate bolts',
+    [0, -160, 94],
+    'Five fasteners attach the climate case to the beam. Their locations are estimates.',
+  )
+  for (let i = 0; i < 5; i++) {
+    rod(alloy, 9, [i * 44 - 86, 885, -816], [i * 44 - 86, 885, -814])
+    rod(frame, 6, [i * 44 - 86, 885, -814], [i * 44 - 86, 885, -807], 6)
+  }
+  section(
+    'Blower wheel',
+    [0, -322, 35],
+    'A centrifugal impeller sits inside the cylindrical inlet. Blade count and motor dimensions are schematic.',
+  )
+  const ring = (m, points) => put(m, turned('z', [7, 785, 0], points, 128))
+  ring(black, [
+    [-894, 80],
+    [-894, 88],
+    [-819, 88],
+    [-812, 85],
+    [-812, 80],
+  ])
+  ring(frame, [
+    [-894, 10],
+    [-894, 79],
+    [-888, 79],
+    [-888, 10],
+  ])
+  ring(polymer, [
+    [-835, 70],
+    [-835, 78],
+    [-831, 78],
+    [-831, 70],
+  ])
+  for (let j = 0; j < 40; j++) {
+    const a = (tau * j) / 40
+    put(
+      frame,
+      patch(10, 4, (u, v) => {
+        const r = 60 + u * 18,
+          t = a + 0.11 * u * u
+        return [7 + r * Math.cos(t), 785 + r * Math.sin(t), -888 + 53 * v]
+      }),
     )
+  }
+  rod(polymer, 31, [7, 785, -893], [7, 785, -826], 64)
+  rod(frame, 18, [7, 785, -826], [7, 785, -822], 64)
+  rod(alloy, 7, [7, 785, -822], [7, 785, -817], 6)
+  section('Inlet guard', [0, -291, 157], 'Radial supports and concentric rings protect the blower opening.')
+  for (let r = 14; r <= 84; r += 10) put(black, new T.TorusGeometry(r, 1.6, 10, 104), 7, 785, -809.8)
+  for (let j = 0; j < 8; j++) {
+    const a = (tau * j) / 8
+    rod(
+      polymer,
+      2.2,
+      [7 + 14 * Math.cos(a), 785 + 14 * Math.sin(a), -809.8],
+      [7 + 84 * Math.cos(a), 785 + 84 * Math.sin(a), -809.8],
+    )
+  }
+  section('Air ducts', [0, -63, -204], 'The duct branches lead up to the cross-car vent.')
+  for (const side of [-1, 1]) {
+    // A hollow riser changes from a round outlet to a flat vent throat.
+    const duct = profile([
+      [0, 53, 890, -867, 19, 16, 0],
+      [0.36, 65, 933, -857, 20, 18, 0.25],
+      [0.69, 96, 975, -843, 25, 15, 0.92],
+      [0.88, 111, 985, -813, 34, 13, 1.47],
+      [1, 111, 985, -773, 35, 13, Math.PI / 2],
+    ])
+    function throat(u, v, inset = 0) {
+      const [x, y, z, w, h, a] = duct(u)
+      const power = 1 - 0.54 * T.MathUtils.smoothstep(u, 0.52, 1)
+      const rounded = (x) => Math.sign(x) * Math.pow(Math.abs(x), power)
+      const dy = (h - inset) * rounded(Math.sin(v * tau))
+      return [side * x + (w - inset) * rounded(Math.cos(v * tau)), y - dy * Math.sin(a), z + dy * Math.cos(a)]
+    }
+    for (const inset of [0, 2])
+      put(
+        black,
+        patch(64, 48, (u, v) => throat(u, v, inset)),
+      )
+    for (const t of [0, 1])
+      put(
+        polymer,
+        patch(1, 48, (u, v) => throat(t, v, 2 * u)),
+      )
+    for (const t of [0.12, 0.18, 0.82, 0.96])
+      line(
+        frame,
+        1.5,
+        Array.from({ length: 49 }, (_, i) => throat(t, i / 48)),
+        64,
+      )
+    for (let k = -2; k <= 2; k++) box(polymer, side * 111 + k * 12, 985, -782, 1.7, 23, 16, 0.75)
+  }
   section(
     'Pedal support',
     [-170, -20, -91],
     'A bracket carries the suspended brake pedal and accelerator below the driver side of the carrier. The pivot locations are illustrative.',
   )
   for (const x of [-436, -300]) {
-    box(frame, x, 787, -913, 35, 275, 31, 7)
-    rod(alloy, 16, [x - 28, 692, -910], [x + 28, 692, -910])
-    for (const s of [-1, 1]) rod(black, 7, [x + s * 28, 692, -910], [x + s * 32, 692, -910], 6)
+    const upper = x === -436 ? -514 : -263
+    // A dogleg clears the steering column saddle and its nuts.
+    for (const side of [-1, 1]) {
+      const d = side * 22
+      line(
+        frame,
+        6,
+        [
+          [upper + d, 920, -916],
+          [upper + d, 830, -917],
+          [x + d, 767, -918],
+          [x + d, 707, -910],
+        ],
+        48,
+      )
+      box(frame, upper + d, 903, -918, 18, 42, 28, 5)
+      put(
+        frame,
+        turned(
+          'x',
+          [x + d, 692, -910],
+          [
+            [-4, 8],
+            [-4, 16],
+            [4, 16],
+            [4, 8],
+          ],
+        ),
+      )
+    }
+    rod(alloy, 7.8, [x - 29, 692, -910], [x + 29, 692, -910])
+    for (const side of [-1, 1]) rod(black, 10, [x + side * 26, 692, -910], [x + side * 32, 692, -910], 6)
+    box(frame, x, 756, -917, 46, 20, 12, 5)
   }
-}
-
-export function steering({
-  section,
-  put,
-  box,
-  line,
-  rod,
-  leather,
-  black,
-  polymer,
-  alloy,
-  frame,
-  piano,
-  seam,
-}) {
-  section(
-    'Steering column',
-    [0, -135, -246],
-    'A telescoping column joins the hub to the steering shaft. The visible bellows and collar are illustrative.',
-    'Fe',
-  )
-  const axis = (z) => [-396, 1044 + Math.max(-205, (z + 479) * 0.9), z]
-  for (const [z0, z1, r, m] of [
-    [-856, -755, 23, alloy],
-    [-757, -671, 32, polymer],
-    [-671, -619, 37, polymer],
-    [-621, -527, 46, black],
-    [-527, -471, 56, polymer],
-  ])
-    rod(m, r, axis(z0), axis(z1), 64)
-  for (let j = 0; j < 9; j++) rod(frame, 52, axis(-616 + 9 * j), axis(-613 + 9 * j), 56)
-  line(polymer, 9, [axis(-596), [-462, 972, -591], [-522, 986, -585], [-557, 993, -577]], 24)
-  rod(black, 16, [-525, 986, -585], [-574, 998, -573], 48)
-  rod(frame, 14, [-573, 998, -573], [-578, 999, -572], 48)
-  section(
-    'Rim & spokes',
-    [0, 0, 0],
-    'The grip thickens at the thumb rests. A lower fork returns to the flatter bottom of the rim.',
-  )
-  function grip(u, v) {
-    const a = u * tau,
-      b = v * tau,
-      x = Math.sin(a),
-      y = Math.cos(a)
-    const radius = 17.6 + 5 * Math.exp(-((Math.abs(y - 0.29) / 0.18) ** 2))
-    const yy = 164 * y + radius * y * Math.cos(b) + 13 * T.MathUtils.smoothstep(-y, 0.72, 1)
-    return [-396 + x * (171 + radius * Math.cos(b)), 1043 + yy, -474 - 0.295 * yy + radius * Math.sin(b)]
-  }
-  put(leather, patch(180, 32, grip))
-  for (const v of [0.342, 0.37])
-    line(
-      seam,
-      0.52,
-      Array.from({ length: 161 }, (_, j) => grip(j / 160, v)),
-      224,
-    )
-  for (const s of [-1, 1]) {
-    const blade = profile([
-      [0, 72, 28, -460],
-      [0.45, 111, 26, -463],
-      [0.81, 143, 20, -470],
-      [1, 169, 17, -480],
-    ])
-    put(
-      polymer,
-      patch(32, 32, (u, v) => {
-        const [w, h, z] = blade(u)
-        return [
-          -396 + s * w,
-          1046 + 16 * u + h * Math.sin(v * tau),
-          z + 16 * Math.cos(v * tau) - h * 0.23 * Math.sin(v * tau),
-        ]
-      }),
-    )
-    const fork = [
-      [31, 1007, -436],
-      [44, 967, -429],
-      [35, 924, -418],
-      [18, 896, -421],
-    ]
-    line(
-      black,
-      12,
-      fork.map(([x, y, z]) => [-396 + s * x, y, z]),
-    )
-    line(
-      frame,
-      5,
-      fork.map(([x, y, z]) => [-396 + s * x, y, z + 10]),
-    )
-  }
-  section(
-    'Scroll controls',
-    [0, 96, 100],
-    'Two knurled thumb wheels sit in recessed bezels on the spoke switches. Markings are representative.',
-  )
-  for (const s of [-1, 1]) {
-    const x = -396 + s * 117
-    box(piano, x, 1054, -452, 62, 50, 16, 8, -0.26)
-    box(black, x, 1053, -442, 30, 21, 6, 3, -0.26)
-    rod(alloy, 7.7, [x - 11, 1053, -440], [x + 11, 1053, -440])
-    for (let i = -6; i <= 6; i++) rod(black, 8, [x + i * 1.5, 1053, -440], [x + i * 1.5 + 0.65, 1053, -440])
-    for (const a of [-1, 1])
-      line(seam, 0.87, [
-        [x + a * 19, 1050, -442],
-        [x + a * 23, 1054, -443],
-        [x + a * 19, 1058, -444],
-      ])
-  }
-  section(
-    'Centre pad',
-    [0, 21, 222],
-    'A contoured pad closes over the hub. A recessed perimeter marks the split between the cover and the rear housing.',
-  )
-  const rim = (u, k, z) => {
-    const a = tau * u,
-      cs = Math.cos(a),
-      sn = Math.sin(a),
-      sq = (t) => Math.sign(t) * Math.pow(Math.abs(t), 0.75)
-    const h = 62 * sq(sn) * k
-    return [-396 + 92 * sq(cs) * k * (1 + 0.1 * sn), 1043 + h, z - 0.28 * h]
-  }
-  const crown = profile([
-    [0, 0, -500],
-    [0.1, 0.81, -493],
-    [0.31, 0.99, -471],
-    [0.6, 1, -436],
-    [0.78, 0.88, -421],
-    [1, 0, -411],
-  ])
-  put(
-    leather,
-    patch(100, 40, (u, v) => rim(u, ...crown(v))),
-  )
-  line(
-    black,
-    1.3,
-    Array.from({ length: 97 }, (_, i) => rim(i / 96, 1, -442)),
-    128,
-  )
-  // Embossed badge, made from strokes so the edge catches the studio strip.
-  const glyphs = [
-    [
-      [
-        [-6, 5],
-        [6, 5],
-      ],
-      [
-        [0, 2],
-        [0, -5],
-      ],
-    ],
-    [
-      [
-        [-6, 5],
-        [6, 5],
-      ],
-      [
-        [-6, 0],
-        [4, 0],
-      ],
-      [
-        [-6, -5],
-        [6, -5],
-      ],
-    ],
-    [
-      [
-        [6, 5],
-        [-5, 5],
-        [-5, 0],
-        [5, 0],
-        [5, -5],
-        [-6, -5],
-      ],
-    ],
-    [
-      [
-        [-5, 5],
-        [-5, -5],
-        [6, -5],
-      ],
-    ],
-    [
-      [
-        [-6, 5],
-        [6, 5],
-      ],
-      [
-        [-5, -5],
-        [-5, 0],
-        [5, 0],
-        [5, -5],
-      ],
-    ],
-  ]
-  glyphs.forEach((letter, i) =>
-    letter.forEach((path) => {
-      for (let j = 1; j < path.length; j++) {
-        const pts = path
-          .slice(j - 1, j + 1)
-          .map(([x, y]) => [
-            -396 + (i - 2) * 18 + x,
-            1043 + y,
-            -410 - y * 0.28 - 0.0011 * ((i - 2) * 18 + x) ** 2,
-          ])
-        rod(alloy, 0.83, ...pts, 10)
-      }
-    }),
-  )
 }

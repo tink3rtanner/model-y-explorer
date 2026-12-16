@@ -56,6 +56,22 @@ export function checkMatches(parts) {
     if (!Number.isFinite(actual) || Math.abs(actual - nominal) > tolerance)
       problems.push(id + ' ' + feature + ' expected ' + nominal + ', found ' + actual + ' (' + ref + ')')
   }
+  for (const [id, label, n] of [
+    ['dash', 'Front touchscreen', 16],
+    ['console', 'Rear touchscreen', 8],
+  ]) {
+    const pixels = section(id, label).filter((m) => m.material.name === 'Display pixels')
+    const bounds = new Box3()
+    for (const m of pixels) bounds.expandByObject(m, true)
+    expect(id, 'Display diagonal', bounds.getSize(new Vector3()).length() * 1000, n * 25.4, 'screens', 0.05)
+  }
+  for (const [id, label, n, ref, axis] of [
+    ['wheel', 'Scroll rollers', 2, 'controls', 'y'],
+    ['wheel', 'Column nuts', 4, 'BD-S10', 'z'],
+    ['dash', 'Climate bolts', 5, 'BD-S10', 'y'],
+    ['dash', 'Pillar bolts', 4, 'BD-S10', 'y'],
+  ])
+    expect(id, label, sites(section(id, label), 'x', axis).length, n, ref)
   for (const [label, n] of [
     ['Corner bolts', 2],
     ['Fascia bolts', 3],

@@ -56,6 +56,11 @@ try {
         await click('#drive')
         if ((await p.inputValue('#amount')) !== '0') throw new Error('Hub spun before reassembly')
       } else await click('[data-inside=rotorfl]')
+    } else if (id === 'steer' || id === 'dashboardStudy') {
+      await click('#parts')
+      await p.fill('input[type=search]', id === 'steer' ? 'steering wheel' : 'dashboard')
+      await click(id === 'steer' ? '[data-id=wheel] button' : '[data-id=dash] button')
+      await click('#inside')
     } else if (id === 'openConsole') {
       await click('#parts')
       await click('[data-inside=console]')

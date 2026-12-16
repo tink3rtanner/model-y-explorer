@@ -1,3 +1,5 @@
+import { pressPedal } from './pedals.js'
+import { steer } from './steering.js'
 import { brakeDrive } from './hub.js'
 import { fanDrive } from './coolingGeometry.js'
 import { rearPivot, stowAngle } from './console.js'
@@ -10,7 +12,9 @@ export function sectionModel({ part, parts }) {
   const consoleStudy = part.id === 'console'
   const rearStudy = part.id === 'bench'
   const seatStudy = /^seat[LR]$/.test(part.id)
-  const moving = consoleStudy || seatStudy || rearStudy
+  const steering = part.id === 'wheel'
+  const dashboard = part.id === 'dash'
+  const moving = dashboard || steering || consoleStudy || seatStudy || rearStudy
   const door = /^[fr]lDoor/.test(part.id)
   const left = part.id.endsWith('l') ? -1 : 1
   const front = part.id.startsWith('f')
@@ -115,28 +119,36 @@ export function sectionModel({ part, parts }) {
               ? 'Seat'
               : part.name.split(' & ')[0],
     meta: items.size + ' components',
-    text: brake
-      ? 'Spin the hub or separate the pads, disc and bearing. The caliper stays fixed as the studs and inner ring turn. Disc and lining dimensions follow Tesla’s specifications. Castings, threads and bearing internals are illustrative.'
-      : rearStudy
-        ? 'Lower the centre armrest with the first third of the slider to reveal the cupholders. Continue to separate the rear seats.'
-        : seatStudy
-          ? 'The first third of the slider extends the thigh support. Continue to separate the upholstery, switches, carriage and base. Travel and internal geometry are illustrative.'
+    text: dashboard
+      ? 'Use the first third of the slider to move both pedals on their pivots. Continue to separate the climate unit, screen and trim. Pedal travel is illustrative.'
+      : steering
+        ? 'Use the first third of the slider to turn the wheel a quarter turn. Continue to separate the controls, rim and column. The stalk stays fixed.'
+        : brake
+          ? 'Spin the hub or separate the pads, disc and bearing. The caliper stays fixed as the studs and inner ring turn. Disc and lining dimensions follow Tesla’s specifications. Castings, threads and bearing internals are illustrative.'
+          : rearStudy
+            ? 'Lower the centre armrest with the first third of the slider to reveal the cupholders. Continue to separate the rear seats.'
+            : seatStudy
+              ? 'The first third of the slider extends the thigh support. Continue to separate the upholstery, switches, carriage and base. Travel and internal geometry are illustrative.'
+              : consoleStudy
+                ? 'The first third of the slider opens both compartments. Continue to separate the carrier, charging pads and rear controls. Shapes, hinges and display graphics are illustrative.'
+                : door
+                  ? 'The guides, motor and panel follow Tesla’s left door photos. Hardware is enlarged and mirrored for the right side.'
+                  : wheel
+                    ? 'Select the tyre, cap, rim or any of the ten individual trim inserts.'
+                    : 'Select a component to see its role in the assembly. The separation paths illustrate how these pieces relate.',
+    refs: steering
+      ? ['controls']
+      : part.id === 'dash'
+        ? ['screens', 'cabin']
+        : brake
+          ? ['specs']
           : consoleStudy
-            ? 'The first third of the slider opens both compartments. Continue to separate the carrier, charging pads and rear controls. Shapes, hinges and display graphics are illustrative.'
+            ? ['storage', 'charging', 'cupholders']
             : door
-              ? 'The guides, motor and panel follow Tesla’s left door photos. Hardware is enlarged and mirrored for the right side.'
+              ? [front ? 'frontDoor' : 'rearDoor', ...(front ? ['speaker'] : [])]
               : wheel
-                ? 'Select the tyre, cap, rim or any of the ten individual trim inserts.'
-                : 'Select a component to see its role in the assembly. The separation paths illustrate how these pieces relate.',
-    refs: brake
-      ? ['specs']
-      : consoleStudy
-        ? ['storage', 'charging', 'cupholders']
-        : door
-          ? [front ? 'frontDoor' : 'rearDoor', ...(front ? ['speaker'] : [])]
-          : wheel
-            ? ['wheels']
-            : studyReferences(part),
+                ? ['wheels']
+                : studyReferences(part),
     spread: moving ? 0.32 : 0.83,
     arrange(t) {
       for (const p of items.values()) {
@@ -147,6 +159,8 @@ export function sectionModel({ part, parts }) {
         }
         if (!moving) continue
         const open = T.MathUtils.smoothstep(t, 0, 0.33) * (1 - split)
+        if (steering) steer(p, open)
+        if (dashboard) pressPedal(p, open)
         if (p.name === 'Sliding cover') p.group.position.z -= 0.184 * open
         if (p.name === 'Padded armrest' || p.name === 'Folding centre armrest') {
           // The front edge lifts about the fixed rear hinge. Move each

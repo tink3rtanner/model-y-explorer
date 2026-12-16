@@ -76,6 +76,11 @@ window.ready = buildCar().then(() => {
       suspension: [-0.55, 0.47, -1],
       power: [-0.54, 1, -0.57],
       drive: [0.49, 0.56, -1],
+      steering: [-0.24, 0.37, 1],
+      switches: [-0.18, 0.54, 1],
+      pedals: [-0.42, 0.23, 1],
+      climate: [0.59, 0.16, 1],
+      display: [0.34, 0.31, 1],
       dashboard: [-0.49, 0.43, 1],
     }[name]
     const dir = new T.Vector3(...angle).normalize()
@@ -102,6 +107,11 @@ window.ready = buildCar().then(() => {
       suspension: (p) => /fl$/.test(p.id) && !/^(tyre|aero|cap|rim|liner)/.test(p.id),
       power: (p) => ['controller', 'pcs', 'pack', 'cover', 'coolant', 'ski'].includes(p.id),
       drive: (p) => /^rear(Motor|Gear|Cooler|Inverter)$/.test(p.id),
+      steering: (p) => p.id === 'wheel',
+      switches: (p) => p.id === 'wheel',
+      pedals: (p) => p.id === 'dash',
+      climate: (p) => p.id === 'dash',
+      display: (p) => p.id === 'dash',
       dashboard: (p) => ['dash', 'wheel', 'console'].includes(p.id),
     }[name]
     const subset = new Map()
@@ -115,6 +125,8 @@ window.ready = buildCar().then(() => {
       if (name === 'drive') p.group.position.x = { rearMotor: 0.145, rearInverter: -0.145 }[p.id] || 0
       if (name === 'drive' && p.id === 'rearCooler') p.group.position.y = 0.14
     }
+    for (const m of parts.get('dash').group.children)
+      m.visible = name !== 'climate' || /Blower|Climate|guard|ducts/.test(m.userData.section.name)
     for (const m of parts.get('hubfl').group.children)
       m.visible =
         name !== 'bearing' ||
@@ -124,6 +136,11 @@ window.ready = buildCar().then(() => {
     const [target, span] = frameFor(subset, dir, { width: 1700, height: 900 }, 1080)
     let study
     const crop = {
+      steering: [-0.396, 1.043, -0.474, 0.423],
+      switches: [-0.515, 1.055, -0.454, 0.093],
+      pedals: [-0.368, 0.62, -0.888, 0.356],
+      climate: [0.007, 0.795, -0.87, 0.352],
+      display: [0, 1, -0.578, 0.288],
       'front-console': [0, 0.7, -0.215, 0.68],
       'rear-console': [0, 0.852, 0.65, 0.52],
       bearing: [-0.75, 0.356, -1.503, 0.135],

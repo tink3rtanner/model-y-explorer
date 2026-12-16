@@ -1,3 +1,4 @@
+import { glassFace } from './screens.js'
 import { turned } from './turned.js'
 import * as T from 'three'
 import { patch, profile, tau, finish } from './surfaces.js'
@@ -264,7 +265,7 @@ export function centreConsole({
   box(polymer, 0, 664, 247, 201, 140, 32, 15, -0.29)
   box(frame, 0, 667, 263, 198, 129, 7, 3.4, -0.29)
   box(piano, 0, 668, 266, 195, 126, 6, 3, -0.29)
-  put(display, new T.PlaneGeometry(177, 100).rotateX(-0.29), 0, 669, 270)
+  glassFace(put, display, true)
   section(
     'Rear vents & USB-C',
     [0, -75, 254],

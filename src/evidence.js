@@ -369,6 +369,24 @@ record(
 )
 record(
   'wheel',
+  'Spoke controls',
+  'Two scroll buttons flank the horn. The left controls show the wiper and high beam functions. The right controls show camera and voice. Switch profiles and markings are illustrative.',
+  'controls',
+)
+record(
+  'dash',
+  '16-inch display',
+  'The diagonal follows the Performance specification. Corner radii and the example interface are estimates.',
+  'screens',
+)
+record(
+  'console',
+  '8-inch display',
+  'The rear display uses the published diagonal. The aspect ratio and climate graphics are illustrative.',
+  'screens',
+)
+record(
+  'wheel',
   'Column mounting',
   'The steering column attaches to the cross-car beam. The telescoping stages and wheel controls are illustrative.',
   'BD-S10 BD-S17',

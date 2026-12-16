@@ -6,9 +6,10 @@ export function screenGlass(rear) {
   const mat = new T.MeshStandardMaterial({ color: 0x101823, metalness: 0.15, roughness: 0.15 })
   if (typeof document === 'undefined') return mat
   const c = document.createElement('canvas')
-  c.width = 1024
-  c.height = 576
+  c.width = 2048
+  c.height = 1152
   const g = c.getContext('2d')
+  g.scale(2, 2)
   const rect = (x, y, w, h, r, color) => {
     g.fillStyle = color
     g.beginPath()
@@ -48,6 +49,10 @@ export function screenGlass(rear) {
     label('AUTO', 512, 294, 30, '#83c6ff')
     label('Climate                 Media                 Settings', 512, 532, 30)
   } else {
+    g.save()
+    g.beginPath()
+    g.rect(368, 0, 656, 510)
+    g.clip()
     rect(368, 0, 656, 510, 0, '#293746')
     for (let i = -5; i < 10; i++) {
       stroke(
@@ -108,6 +113,7 @@ export function screenGlass(rear) {
     g.lineTo(665, 265)
     g.lineTo(683, 278)
     g.fill()
+    g.restore()
     label('P', 58, 63, 32)
     label('82%', 295, 63, 24, '#99d7b1')
     label('0', 185, 181, 92)
@@ -125,4 +131,30 @@ export function screenGlass(rear) {
   mat.emissiveMap = texture
   mat.emissiveIntensity = 0.85
   return mat
+}
+
+// Size the active rectangle by its diagonal before cutting the corners.
+// Mount pixels on the same plane as the cover, with a sub-pixel depth bias.
+export function glassFace(put, display, rear) {
+  const diagonal = (rear ? 8 : 16) * 25.4
+  const unit = diagonal / Math.hypot(16, 9),
+    w = 16 * unit,
+    h = 9 * unit
+  const r = rear ? 4.5 : 6
+  const face = new T.Shape()
+  face.moveTo(-w / 2 + r, -h / 2)
+  for (const [x, y, a] of [
+    [1, -1, -1],
+    [1, 1, 0],
+    [-1, 1, 1],
+    [-1, -1, 2],
+  ])
+    face.absarc(x * (w / 2 - r), y * (h / 2 - r), r, (a * Math.PI) / 2, ((a + 1) * Math.PI) / 2)
+  face.closePath()
+  const g = new T.ShapeGeometry(face, 12)
+  const { position, uv } = g.attributes
+  for (let i = 0; i < position.count; i++) uv.setXY(i, position.getX(i) / w + 0.5, position.getY(i) / h + 0.5)
+  display.name = 'Display pixels'
+  const [angle, y, z, d] = rear ? [-0.29, 668, 266, 3] : [-0.21, 1001, -578, 10.5]
+  put(display, g.translate(0, 0, d + 0.08).rotateX(angle), 0, y, z)
 }

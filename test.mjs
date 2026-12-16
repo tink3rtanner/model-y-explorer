@@ -239,6 +239,19 @@ try {
   await page.waitForFunction(() => document.querySelector('#amount').value === '32')
   assert.equal(await page.locator('[data-piece]').count(), 9)
   await click('#parts')
+  for (const [id, query, name] of [
+    ['wheel', 'steering wheel', 'Scroll rollers'],
+    ['dash', 'dashboard', 'Accelerator pedal'],
+  ]) {
+    await page.fill('[type=search]', query)
+    await click('[data-id=' + id + '] button')
+    await click('#inside')
+    await page.waitForFunction(() => document.querySelector('#amount').value === '32')
+    assert((await page.innerText('#panel')).includes(name))
+    await click('#assembled')
+    await page.waitForFunction(() => document.querySelector('#amount').value === '0')
+    await click('#parts')
+  }
   await page.fill('[type=search]', 'cooling fan')
   await click('[data-id=fan] button')
   await click('#inside')

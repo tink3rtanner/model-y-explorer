@@ -1,7 +1,9 @@
+import { pedalHardware } from './pedals.js'
 import { upholstery, topstitch, VentedTrim, limitPerforations } from './upholstery.js'
 import { seatTracks, seatControls } from './seatHardware.js'
-import { instruments, steering } from './instruments.js'
-import { screenGlass } from './screens.js'
+import { steering } from './steering.js'
+import { instruments } from './instruments.js'
+import { screenGlass, glassFace } from './screens.js'
 import { centreConsole, rearConsole } from './console.js'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
@@ -429,26 +431,18 @@ export function cabin(parts) {
     [0, 112, 302],
     'The centre display faces the front seats. The navigation and car graphics are an illustrative interface.',
   )
-  box(polymer, 0, 982, -679, 104, 59, 153, 14)
+  box(polymer, 0, 982, -668, 104, 32, 140, 10)
+  box(frame, 0, 982, -734, 56, 26, 8, 3)
+  for (const x of [-16, 16]) rod(frame, 2, [x, 978, -738.26], [x, 978, -737])
+  for (const s of [-1, 1]) {
+    rod(alloy, 9, [s * 52, 982, -631], [s * 55, 982, -631], 48)
+    rod(black, 5, [s * 55, 982, -631], [s * 56, 982, -631], 6)
+  }
   for (const x of [-37, 37]) rod(frame, 15, [x, 998, -629], [x, 998, -583])
   box(frame, 0, 1001, -581, 372, 220, 14, 7, -0.21)
   box(piano, 0, 1001, -578, 369, 218, 21, 10, -0.21)
-  put(screenGlass(false), new T.PlaneGeometry(354, 199).rotateX(-0.21), 0, 1004, -565)
-  section(
-    'Alloy pedals',
-    [-170, -150, 100],
-    'Rubber strips interrupt the metal contact faces on the brake and accelerator.',
-    'Al',
-  )
-  for (const [x, w, h] of [
-    [-436, 104, 72],
-    [-300, 51, 119],
-  ]) {
-    rod(black, 11, [x, 692, -910], [x, 529, -866])
-    box(alloy, x, 523, -851, w, h, 15, 7, -0.35)
-    for (let j = -Math.floor(h / 26); j <= Math.floor(h / 26); j++)
-      box(black, x, 526 + j * 11, -843 - j * 4, w - 13, 4, 4, 2, -0.35)
-  }
+  glassFace(put, screenGlass(false), false)
+  pedalHardware(tools)
   part('console')
   centreConsole({
     section,
