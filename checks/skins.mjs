@@ -1,11 +1,24 @@
 import assert from 'node:assert/strict'
-import { DoubleSide, Ray, Vector3 } from 'three'
+import { DoubleSide, Raycaster, Ray, Vector3 } from 'three'
 import { MeshBVH } from 'three-mesh-bvh'
 import { crossing } from './intersections.mjs'
 
 // Inspect the real assembled meshes from outside. A detached component can
 // be on the wrong side without any triangles actually crossing the skin.
 export function checkSkins(parts) {
+  // Only the entry surface of a closed pane should contribute tint, from either side.
+  for (const id of ['wind', 'roof', 'rearGlass']) {
+    const part = parts.get(id)
+    const pane = part.group.children.find((m) => m.material.transparent)
+    for (const sign of [-1, 1])
+      for (const x of [-0.4, 0, 0.4]) {
+        const origin = part.center.clone()
+        origin.x = x
+        origin.y += sign * 0.65
+        const ray = new Raycaster(origin, new Vector3(0, -sign, 0))
+        assert.equal(ray.intersectObject(pane).length, 1, id + ' tint passes')
+      }
+  }
   const problems = []
   function check(id, outer, inside, axis, sign, requireCoverage = true) {
     const meshes = parts.get(id).group.children

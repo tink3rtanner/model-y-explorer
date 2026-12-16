@@ -507,16 +507,6 @@ export function fascias(parts) {
       }
     }
   }
-  // Small retainers on the curved wiper rails.
-  for (const [x, y, z] of [
-    [-570, 1069, -1122],
-    [-150, 1097, -1186],
-    [150, 1096, -1204],
-    [660, 1070, -1102],
-  ]) {
-    block('wipers', rubber, x, y, z, 21, 10, 14, 4)
-    put('wipers', edge, new T.CylinderGeometry(3, 3, 4, 12).translate(x, y + 5, z))
-  }
   // Three optical apertures behind the top band of the windscreen.
   block('wind', rubber, 0, 1475, -389, 181, 33, 83, 12, -0.32)
   for (let i = -1; i <= 1; i++) {

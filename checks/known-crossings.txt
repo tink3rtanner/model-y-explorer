@@ -56,7 +56,6 @@ fgr flDoorr
 fgr frame
 fgr rails
 filter frame
-filter wipers
 flDoorl frame
 flDoorl rails
 flDoorl rlDoorl
@@ -102,7 +101,6 @@ frontSub pack
 hatch rearGlass
 hatch spoiler
 hatch tail
-hood wipers
 knucklefl linksfl
 knucklefl rack
 knucklefl upperfl
@@ -144,7 +142,6 @@ rails rlDoorl
 rails rlDoorr
 rails roof
 rails wind
-rails wipers
 rear rearBeam
 rear rlDoorl
 rear rlDoorr
@@ -163,4 +160,3 @@ rimrr tyrerr
 roof wind
 upperForerl upperrl
 upperForerr upperrr
-wind wipers

@@ -76,6 +76,8 @@ window.ready = buildCar().then(() => {
       suspension: [-0.55, 0.47, -1],
       power: [-0.54, 1, -0.57],
       drive: [0.49, 0.56, -1],
+      wipers: [0.15, 1, -0.52],
+      adapter: [-0.35, 0.8, -1],
       steering: [-0.24, 0.37, 1],
       switches: [-0.18, 0.54, 1],
       glovebox: [0.32, 0.37, 1],
@@ -108,6 +110,8 @@ window.ready = buildCar().then(() => {
       suspension: (p) => /fl$/.test(p.id) && !/^(tyre|aero|cap|rim|liner)/.test(p.id),
       power: (p) => ['controller', 'pcs', 'pack', 'cover', 'coolant', 'ski'].includes(p.id),
       drive: (p) => /^rear(Motor|Gear|Cooler|Inverter)$/.test(p.id),
+      wipers: (p) => ['wind', 'hood', 'wipers', 'rails'].includes(p.id),
+      adapter: (p) => p.id === 'wipers',
       steering: (p) => p.id === 'wheel',
       switches: (p) => p.id === 'wheel',
       glovebox: (p) => p.id === 'dash',
@@ -139,6 +143,8 @@ window.ready = buildCar().then(() => {
     let study
     const crop = {
       glovebox: [0.39, 0.833, -0.766, 0.345],
+      wipers: [0, 1.1, -1.15, 0.79],
+      adapter: [-0.303, 1.15, -1.16, 0.105],
       steering: [-0.396, 1.043, -0.474, 0.423],
       switches: [-0.515, 1.055, -0.454, 0.093],
       pedals: [-0.368, 0.62, -0.888, 0.356],

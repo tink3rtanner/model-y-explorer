@@ -1,3 +1,4 @@
+import { bladeLengths } from './wipers.mjs'
 import assert from 'node:assert/strict'
 import { Box3, Raycaster, Vector3 } from 'three'
 import { links } from './sources.mjs'
@@ -56,6 +57,12 @@ export function checkMatches(parts) {
     if (!Number.isFinite(actual) || Math.abs(actual - nominal) > tolerance)
       problems.push(id + ' ' + feature + ' expected ' + nominal + ', found ' + actual + ' (' + ref + ')')
   }
+  const lengths = bladeLengths(parts)
+  for (const [side, nominal] of [
+    ['Driver', 650],
+    ['Passenger', 500],
+  ])
+    expect('wipers', side + ' blade', lengths[side], nominal, 'blades', 0.2)
   for (const [id, label, n] of [
     ['dash', 'Front touchscreen', 16],
     ['console', 'Rear touchscreen', 8],

@@ -1,3 +1,4 @@
+import { wipers } from './wipers.js'
 import { fascias } from './fascias.js'
 import { cabin } from './cabin.js'
 import { wheels, insertClips } from './tyres.js'
@@ -53,8 +54,8 @@ const paint = new T.MeshPhysicalMaterial({
   clearcoatRoughness: 0.105,
   side: T.DoubleSide,
 })
-const glass = std(0x142538, 0.18, 0.12, { transparent: true, opacity: 0.85, forceSinglePass: true })
-const roof = std(0x101926, 0.21, 0.14, { transparent: true, opacity: 0.946, forceSinglePass: true })
+const glass = std(0x142538, 0.18, 0.12, { transparent: true, opacity: 0.85, side: T.FrontSide })
+const roof = std(0x101926, 0.21, 0.14, { transparent: true, opacity: 0.946, side: T.FrontSide })
 const glossInsert = std(0x101116, 0.33, 0.168),
   trim = std(0x191c22, 0.28, 0.28),
   rubber = std(0x15171b, 0.04, 0.63),
@@ -543,7 +544,7 @@ export async function buildCar() {
       for (const k of arr) idx.push(k)
     })
     for (const { id, mat, idx, j } of buckets.values()) {
-      if (['seatL', 'seatR', 'bench', 'console', 'dash', 'wheel'].includes(id)) continue
+      if (['seatL', 'seatR', 'bench', 'console', 'dash', 'wheel', 'wipers'].includes(id)) continue
       const geo = new T.BufferGeometry(),
         p = [],
         normal = [],
@@ -595,6 +596,7 @@ export async function buildCar() {
   cabin(parts)
   wheels(parts)
   glazing(parts)
+  wipers(parts)
   for (const m of parts.get('frame').group.children) {
     m.userData.section = {
       name: 'Centre pillar trim',

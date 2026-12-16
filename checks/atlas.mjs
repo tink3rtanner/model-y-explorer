@@ -36,6 +36,8 @@ try {
     'exterior',
     'rear-view',
     'bonnet',
+    'wipers',
+    'adapter',
     'projectors',
     'seat',
     'controls',

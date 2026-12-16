@@ -60,6 +60,11 @@ export function checkExterior(parts) {
     for (const [name, row] of leaks)
       problems.push(label + ' ' + name + ' ' + row.count + ' hits, first at ' + row.location + ' mm')
   }
+  // Beyond the main roof grid, the bonnet and glass diverge at the cowl ends.
+  for (const sign of [-1, 1]) {
+    const [lo, hi] = sign < 0 ? [-0.63, -0.4] : [0.4, 0.63]
+    view('cowl', 'y', 1, 'x', lo, hi, 'z', -1.22, -1.08, 0.002)
+  }
   view('top', 'y', 1, 'x', -0.53, 0.53, 'z', -2.11, 1.97, 0.005)
   for (const s of [-1, 1]) view('side', 'x', s, 'z', -0.84, 0.81, 'y', 0.395, 1.35, 0.005)
   view('rear', 'z', 1, 'x', -0.55, 0.55, 'y', 0.68, 1.33, 0.005)

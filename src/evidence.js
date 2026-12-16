@@ -521,8 +521,8 @@ record(
 record(
   'wipers',
   'Wiper geometry',
-  'The arms and cowl are adapted from the source model. The sweep envelope is unverified.',
-  'surface',
+  'The 650 mm driver blade and 500 mm passenger blade follow the glass in the parked position. The cowl, arm shapes and connectors are reconstructed. Sweep travel is unverified.',
+  'blades surface',
 )
 record(
   'rearGlass',

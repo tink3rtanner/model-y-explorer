@@ -1,5 +1,9 @@
 const service = (id) => 'https://service.tesla.com/docs/ModelY/ServiceManual/2025/en-us/GUID-' + id + '.html'
 export const sources = {
+  blades: [
+    'Wiper blade dimensions',
+    'https://service.tesla.com/docs/Public/diy/modely/en_us/GUID-949BFDA4-8D73-43A6-AAA5-98AE1129AC25.html',
+  ],
   controls: [
     'Steering wheel controls',
     'https://www.tesla.com/ownersmanual/modely/en_us/GUID-DEB259CC-ABAC-4BFC-8D10-B7B1BBCFCB1F.html',
