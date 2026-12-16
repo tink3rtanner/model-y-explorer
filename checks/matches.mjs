@@ -74,11 +74,16 @@ export function checkMatches(parts) {
   }
   for (const [id, label, n, ref, axis] of [
     ...['l', 'r'].flatMap((s) => [
+      ['upperf' + s, 'Mount bolts', 4, 'upperArm', 'z'],
+      ['upperf' + s, 'Pinch bolt', 1, 'upperArm', 'y'],
       ['linksf' + s, 'Pivot bolts', 2, 'lateralLink', 'z'],
       ['linksf' + s, 'Stud and nut', 1, 'lateralLink', 'z'],
       ['aftf' + s, 'Pivot bolt', 1, 'complianceLink', 'z'],
       ['aftf' + s, 'Stud and nut', 1, 'complianceLink', 'z'],
     ]),
+    ['rack', 'Rack bolts', 4, 'steeringGear', 'z'],
+    ['rack', 'Outer studs', 2, 'tieRod', 'z'],
+    ['rack', 'Locknuts', 2, 'steeringGear', 'z'],
     ['wheel', 'Scroll rollers', 2, 'controls', 'y'],
     ['wheel', 'Column nuts', 4, 'BD-S10', 'z'],
     ['dash', 'Climate bolts', 5, 'BD-S10', 'y'],

@@ -1,3 +1,4 @@
+import { upperArm } from './upperArm.js'
 import { frontLinks } from './frontLinks.js'
 import { buildHub } from './hub.js'
 import { turned } from './turned.js'
@@ -112,16 +113,6 @@ export function runningGear({
     }
     for (const sign of both)
       add(new T.TorusGeometry(0.62 * r, 0.047 * r, 8, 32).translate(x, y, z + sign * 0.031), rubber)
-  }
-  function joint([x, y, z], sign = 1) {
-    for (const [start, end, r, m] of [
-      [-0.021, 0.012, 0.028, alloy],
-      [0.012, 0.033, 0.023, rubber],
-      [0.033, 0.039, 0.022, steel],
-      [0.039, 0.06, 0.011, bright],
-      [0.06, 0.071, 0.014, steel],
-    ])
-      rod(m, [x, y + start * sign, z], [x, y + end * sign, z], r, r, start === 0.06 ? 6 : 18)
   }
   for (const f of [true, false]) {
     const a = f ? 'f' : 'r',
@@ -297,8 +288,9 @@ export function runningGear({
         'hub' + code + ' ' + lower + ' ' + up + ' cal' + code + (f ? ' rack' : ' toe' + code),
       )
       const upright = [pt(0.734, y + 0.082, 0)]
-      if (f) upright.push(pt(0.674, y + 0.164, 0), pt(0.644, y + 0.207, 0))
-      upright.push(U)
+      if (f) upright.push(pt(0.674, y + 0.164, 0), pt(0.635, y + 0.207, 0), pt(0.635, 0.595, 0))
+      const upper = f && upperArm(s, z, { section, add, alloy, bright, steel, rubber })
+      upright.push(f ? pt(0.635, 0.609, 0) : U)
       const sweep = (pts) =>
         new T.CatmullRomCurve3(pts.map((p) => new T.Vector3(...p))).getPoints(36).map((p) => p.toArray())
       beam(alloy, sweep(upright), 0.079, 0.049, [0, 0, 1])
@@ -325,13 +317,15 @@ export function runningGear({
         )
       if (!f)
         beam(alloy, [pt(0.736, y - 0.073, -0.049), pt(0.727, y - 0.099, -0.047), L], 0.047, 0.034, [1, 0, 0])
-      beam(
-        steel,
-        [pt(0.749, y, f ? -0.085 : 0.085), pt(0.751, y, f ? -0.125 : 0.126)],
-        0.033,
-        0.031,
-        [0, 1, 0],
-      )
+      if (f) upper.upright()
+      else
+        beam(
+          steel,
+          [pt(0.749, y, f ? -0.085 : 0.085), pt(0.751, y, f ? -0.125 : 0.126)],
+          0.033,
+          0.031,
+          [0, 1, 0],
+        )
       for (const k of both) {
         rod(alloy, pt(0.718, y + k * 0.08, 0.092), pt(0.816, y + k * 0.08, 0.107), 0.021)
         rod(steel, pt(0.706, y + k * 0.08, 0.09), pt(0.728, y + k * 0.08, 0.092), 0.013, 0.013, 6)
@@ -493,18 +487,7 @@ export function runningGear({
           : 'The upper aft link locates the top of the knuckle in conjunction with the upper fore link.',
         kn + ' ' + damper + (f ? ' frame' : ' rearSub upperFore' + code),
       )
-      for (const k of f ? both : []) {
-        const p = pt(0.49, U[1] + 0.011, k * 0.152)
-        beam(
-          dark,
-          sweep([p, pt(0.578, U[1] + 0.027, k * 0.144), pt(0.638, U[1] + 0.016, k * 0.087), U]),
-          0.045,
-          0.029,
-          [0, 1, 0],
-        )
-        bushing(p, 0.034, dark)
-      }
-      if (f) joint(U, -1)
+      if (f) upper.build()
       else {
         const pivot = pt(0.49, U[1] + 0.011, 0.214)
         bushing(pivot, 0.035, dark)

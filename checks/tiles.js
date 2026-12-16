@@ -73,6 +73,10 @@ window.ready = buildCar().then(() => {
       shutter: [-0.21, 1, -0.44],
       strut: [-0.64, 0.43, -1],
       stabiliser: [0.17, 0.76, 1],
+      upper: [-0.74, 0.95, 0.12],
+      pinch: [-1, 0.24, -0.49],
+      tie: [0.22, 0.4, -1],
+      gaiter: [0.4, 0.8, -1],
       links: [0, -1, -0.12],
       lateral: [0.07, 0.27, -1],
       compliance: [0.03, 1, -0.35],
@@ -111,6 +115,10 @@ window.ready = buildCar().then(() => {
       shutter: (p) => p.id === 'shutter',
       strut: (p) => /^(springfl|damperfl)$/.test(p.id),
       stabiliser: (p) => p.id === 'antir',
+      upper: (p) => p.id === 'upperfl',
+      pinch: (p) => ['knucklefl', 'upperfl'].includes(p.id),
+      tie: (p) => ['knucklefl', 'rack'].includes(p.id),
+      gaiter: (p) => p.id === 'rack',
       links: (p) => ['linksfl', 'aftfl', 'knucklefl', 'damperfl', 'frontSub'].includes(p.id),
       lateral: (p) => p.id === 'linksfl',
       compliance: (p) => p.id === 'aftfl',
@@ -150,6 +158,10 @@ window.ready = buildCar().then(() => {
     const [target, span] = frameFor(subset, dir, { width: 1700, height: 900 }, 1080)
     let study
     const crop = {
+      upper: [-0.584, 0.74, -1.503, 0.293],
+      pinch: [-0.64, 0.645, -1.503, 0.155],
+      tie: [-0.69, 0.334, -1.645, 0.152],
+      gaiter: [-0.55, 0.318, -1.666, 0.158],
       links: [-0.529, 0.24, -1.421, 0.47],
       lateral: [-0.55, 0.239, -1.5, 0.247],
       compliance: [-0.606, 0.24, -1.41, 0.39],

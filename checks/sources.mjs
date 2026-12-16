@@ -12,6 +12,9 @@ for (const key of [
   'controls',
   'screens',
   'blades',
+  'upperArm',
+  'tieRod',
+  'steeringGear',
   'lateralLink',
   'complianceLink',
 ])

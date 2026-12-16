@@ -72,6 +72,9 @@ export const sources = {
       lateralLink: ['Front lateral link', '6E90B7CC-790F-43AD-A126-68AF6AEED924'],
       complianceLink: ['Front compliance links', '407F065C-4730-4911-87E0-58B7303BB806'],
       suspension: ['Suspension layout', 'BA800B7D-F837-4F86-9D4B-DC0CC96B13E4'],
+      upperArm: ['Front upper control arm', '2919190A-2EA3-48F8-914D-282019299FBA'],
+      tieRod: ['Outer tie rod', 'BEAE1630-8310-43F3-83A0-78AF09AE08F8'],
+      steeringGear: ['Left-hand steering gear', 'B853D624-DB89-41F6-8B07-09CDA404229F'],
       rearLinks: ['Rear suspension links', '6EF6767A-033E-47C4-856C-11098C8D1B9F'],
     }).map(([k, [n, id]]) => [k, [n, service(id)]]),
   ),
@@ -97,6 +100,8 @@ export function partSource(p) {
   return refs.length ? reference(refs) : ''
 }
 export function studyReferences(p) {
+  if (/^upperf/.test(p.id)) return ['upperArm']
+  if (p.id === 'rack') return ['steeringGear', 'tieRod']
   if (/^linksf/.test(p.id)) return ['lateralLink']
   if (/^aftf/.test(p.id)) return ['complianceLink']
   if (p.id === 'console') return ['storage', 'charging', 'cupholders']

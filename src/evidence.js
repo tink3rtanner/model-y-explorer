@@ -466,6 +466,18 @@ record(
   '1044531-00-C',
 )
 record(
+  'upperfl upperfr',
+  'Pivot and pinch joints',
+  'Two pivot bolts and one transverse pinch bolt follow the left-side service illustrations. The right side is mirrored. Tower brackets and mounting coordinates are estimated.',
+  'upperArm',
+)
+record(
+  'rack',
+  'Steering linkage',
+  'The outer studs enter the upright from below. Two locknuts and four cradle bolts follow the service tables. The rack housing, boot folds and threads are reconstructed.',
+  'tieRod steeringGear',
+)
+record(
   'rack',
   'Left-hand drive',
   'The steering gear mounts to the subframe at two inner and two outer points.',

@@ -253,6 +253,8 @@ try {
     await click('#parts')
   }
   for (const [id, query, name, count] of [
+    ['upperfl', 'upper wishbone', 'Pinch bolt', 8],
+    ['rack', 'steering rack', 'Outer studs', 10],
     ['linksfl', 'lateral link', 'Fork eye', 7],
     ['aftfr', 'compliance link', 'Isolation bush', 5],
   ]) {

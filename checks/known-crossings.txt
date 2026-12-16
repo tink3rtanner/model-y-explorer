@@ -91,10 +91,6 @@ frontSub pack
 hatch rearGlass
 hatch spoiler
 hatch tail
-knucklefl rack
-knucklefl upperfl
-knucklefr rack
-knucklefr upperfr
 knucklerl linksrl
 knucklerl toerl
 knucklerl upperForerl

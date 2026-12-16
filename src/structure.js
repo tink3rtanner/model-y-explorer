@@ -304,7 +304,7 @@ export function buildStructure({
     rod(steel, [0.535 * s, 0.895, -1.494], [0.535 * s, 0.899, -1.494], 0.045, 0.045, 32)
     for (let i = 0; i < 3; i++)
       bolt(0.535 * s + 0.081 * Math.cos(i * 2.094), 0.898, -1.494 + 0.081 * Math.sin(i * 2.094))
-    for (const z of [-1.605, -1.289])
+    for (const z of [-1.736, -1.264])
       beam(
         edge,
         side([

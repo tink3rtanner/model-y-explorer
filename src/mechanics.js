@@ -1,3 +1,4 @@
+import { tieRods } from './tieRods.js'
 import { stackTransform } from './coolingGeometry.js'
 import { turned } from './turned.js'
 import { underbody } from './underbody.js'
@@ -707,56 +708,40 @@ export function mechanics(part, parts) {
     'wheel frontSub hubfl hubfr',
   )
   section('Rack housing', [0, 0, 0], 'Two clamping collars locate the transverse housing on the subframe.')
-  rod(alloy, [-0.485, 0.325, -1.683], [0.485, 0.325, -1.683], 0.034)
+  rod(alloy, [-0.43, 0.325, -1.683], [0.43, 0.325, -1.683], 0.034)
   for (const s of both) {
     for (const x of [0.296, 0.374, 0.411])
       rod(steel, [s * x, 0.325, -1.683], [s * (x + 0.013), 0.325, -1.683], 0.039)
-    box(alloy, s * 0.316, 0.325, -1.683, 0.057, 0.089, 0.083, 0.018)
-    for (const dx of [-0.018, 0.018]) bolt(s * 0.316 + dx, 0.369, -1.683)
+    box(alloy, s * 0.316, 0.325, -1.683, 0.057, 0.089, 0.083, 0.008)
   }
+  // The split gearbox and motor meet on a machined ledge.
+  box(alloy, -0.127, 0.325, -1.67, 0.068, 0.082, 0.081, 0.014)
+  section(
+    'Rack bolts',
+    [0, 0.095, -0.055],
+    'Two inner and two outer bolts anchor the housing to the front cradle.',
+  )
+  for (const s of both)
+    for (const x of [0.298, 0.334]) {
+      rod(bright, [s * x, 0.3695, -1.683], [s * x, 0.372, -1.683], 0.01)
+      rod(steel, [s * x, 0.372, -1.683], [s * x, 0.382, -1.683], 0.008, 0.008, 6)
+    }
   section(
     'Electric assist',
     [0, 0.167, 0],
     'The assist motor acts through a reduction stage beside the steering rack.',
   )
-  rod(steel, [-0.125, 0.393, -1.675], [0.174, 0.393, -1.675], 0.036)
-  box(alloy, -0.127, 0.363, -1.67, 0.068, 0.138, 0.081, 0.028)
+  rod(steel, [-0.125, 0.403, -1.675], [0.174, 0.403, -1.675], 0.036)
+  box(alloy, -0.127, 0.403, -1.67, 0.068, 0.074, 0.081, 0.014)
   for (let i = 0; i < 9; i++) {
     const t = (2 * Math.PI * i) / 9
-    const h = 0.393 + 0.036 * Math.cos(t),
+    const h = 0.403 + 0.036 * Math.cos(t),
       z = -1.675 + 0.036 * Math.sin(t)
     rod(alloy, [-0.095, h, z], [0.117, h, z], 0.003)
   }
-  rod(alloy, [0.137, 0.393, -1.675], [0.167, 0.393, -1.675], 0.04, 0.038)
+  rod(alloy, [0.137, 0.403, -1.675], [0.167, 0.403, -1.675], 0.0365, 0.035)
   box(dark, 0.11, 0.404, -1.647, 0.045, 0.033, 0.042, 0.004)
-  for (const s of both) {
-    section(
-      (s < 0 ? 'Left' : 'Right') + ' tie rod',
-      [s * 0.21, 0, 0],
-      'A flexible boot covers the sliding joint. The outer ball stud joins the knuckle.',
-    )
-    rod(steel, [s * 0.474, 0.325, -1.683], [s * 0.765, 0.357, -1.626], 0.014)
-    rod(alloy, [s * 0.765, 0.338, -1.626], [s * 0.765, 0.373, -1.626], 0.024, 0.018)
-    const folds = [
-      [0.43, 0.024],
-      [0.43, 0.039],
-    ]
-    for (let i = 0; i < 8; i++) {
-      const x = 0.43 + 0.016 * i,
-        r = 0.046 - 0.002 * i
-      folds.push([x + 0.005, r], [x + 0.01, r], [x + 0.016, r - 0.009])
-    }
-    add(
-      turned(
-        'x',
-        [0, 0.325, -1.683],
-        [...folds, [0.558, 0.019]].map(([x, r]) => [s * x, r]),
-      ),
-      rubber,
-    )
-    rod(bright, [0.427 * s, 0.325, -1.683], [0.435 * s, 0.325, -1.683], 0.041)
-    rod(steel, [0.559 * s, 0.334, -1.667], [0.581 * s, 0.337, -1.662], 0.019, 0.019, 6)
-  }
+  tieRods({ section, add, alloy, steel, bright, rubber })
   for (const a of ['f', 'r']) {
     const f = a === 'f',
       z = f ? -1.503 : 1.387,
@@ -1106,6 +1091,25 @@ export function mechanics(part, parts) {
         beam(steel, bridge, 0.067, 0.065)
       } else box(steel, 0, !f && s > 0 ? 0.282 : 0.24, z + s * 0.294, 0.92, 0.082, 0.101, 0.032)
       if (f) {
+        section(
+          'Rack mounts',
+          [0, -0.07, -0.11],
+          'Two machined lands carry the steering housing above the front crossmember.',
+        )
+        box(steel, s * 0.316, 0.269, -1.683, 0.055, 0.023, 0.056, 0.005)
+        for (const x of [0.298, 0.334]) {
+          beam(
+            steel,
+            [
+              [s * x, 0.258, -1.692],
+              [s * x, 0.239, -1.668],
+              [s * x, 0.239, -1.641],
+            ],
+            0.012,
+            0.032,
+            [1, 0, 0],
+          )
+        }
         section(
           'Lower link mounts',
           [0, -0.14, 0],
