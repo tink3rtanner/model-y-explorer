@@ -1,3 +1,4 @@
+import { glovePivot } from './glovebox.js'
 import { pressPedal } from './pedals.js'
 import { steer } from './steering.js'
 import { brakeDrive } from './hub.js'
@@ -120,7 +121,7 @@ export function sectionModel({ part, parts }) {
               : part.name.split(' & ')[0],
     meta: items.size + ' components',
     text: dashboard
-      ? 'Use the first third of the slider to move both pedals on their pivots. Continue to separate the climate unit, screen and trim. Pedal travel is illustrative.'
+      ? 'The first third of the slider opens the glovebox and moves the pedals. Continue to separate the climate unit, screen and trim. Pedal travel is illustrative.'
       : steering
         ? 'Use the first third of the slider to turn the wheel a quarter turn. Continue to separate the controls, rim and column. The stalk stays fixed.'
         : brake
@@ -139,7 +140,7 @@ export function sectionModel({ part, parts }) {
     refs: steering
       ? ['controls']
       : part.id === 'dash'
-        ? ['screens', 'cabin']
+        ? ['screens', 'storage', 'cabin']
         : brake
           ? ['specs']
           : consoleStudy
@@ -160,7 +161,17 @@ export function sectionModel({ part, parts }) {
         if (!moving) continue
         const open = T.MathUtils.smoothstep(t, 0, 0.33) * (1 - split)
         if (steering) steer(p, open)
-        if (dashboard) pressPedal(p, open)
+        if (dashboard) {
+          pressPedal(p, open)
+          if (p.name === 'Glove compartment')
+            for (const m of p.group.children)
+              if (m.material.name === 'Compartment light') m.material.emissiveIntensity = open * 1.6
+          if (p.name === 'Glovebox door')
+            for (const m of p.group.children) {
+              m.rotation.x = open * 0.93
+              m.position.copy(glovePivot).negate().applyQuaternion(m.quaternion).add(glovePivot)
+            }
+        }
         if (p.name === 'Sliding cover') p.group.position.z -= 0.184 * open
         if (p.name === 'Padded armrest' || p.name === 'Folding centre armrest') {
           // The front edge lifts about the fixed rear hinge. Move each

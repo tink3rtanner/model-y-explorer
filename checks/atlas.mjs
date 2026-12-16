@@ -49,6 +49,7 @@ try {
     'steering',
     'switches',
     'pedals',
+    'glovebox',
     'climate',
     'display',
     'console',

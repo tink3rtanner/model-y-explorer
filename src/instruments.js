@@ -1,3 +1,4 @@
+import { glovebox } from './glovebox.js'
 import { turned } from './turned.js'
 import * as T from 'three'
 import { profile, patch, tau } from './surfaces.js'
@@ -78,7 +79,7 @@ export function instruments({
   }
   rod(frame, 33, [-667, 932, -916], [667, 932, -916])
   for (const s of [-1, 1]) {
-    box(polymer, s * 622, 946, -873, 58, 117, 177, 17)
+    box(polymer, s * 622, 949, -906, 58, 98, 103, 17)
     for (const x of [174, 521]) box(frame, s * x, 970, -921, 32, 78, 91, 11)
   }
   // Cross-car beam end plates and two lugs over each column saddle.
@@ -121,47 +122,13 @@ export function instruments({
     if (mat.map) planar(g, 'y', 13)
     put(mat, g)
   }
-  strip(black, 984, -751, 59, 66)
-  for (const y of [964, 978, 1002]) strip(polymer, y, -739, 5, 14)
+  strip(black, 975, -751, 43, 66)
+  for (const y of [964, 978, 997]) strip(polymer, y, -739, 5, 14)
   strip(carbon, 938, -714, 46, 98)
   strip(frame, 914, -721, 5, 58)
   strip(led, 962, -718, 3.4, 13)
-  for (const s of [-1, 1]) box(black, s * 695, 987, -688, 21, 95, 73, 10)
-  section(
-    'Glove compartment',
-    [176, -131, 82],
-    'The passenger-side compartment has a separate inner liner, hinge barrels and a curved front panel.',
-  )
-  box(polymer, 391, 838, -895, 510, 12, 118, 6)
-  box(black, 391, 878, -945, 518, 93, 13, 6)
-  for (const s of [-1, 1]) box(polymer, 391 + s * 251, 859, -853, 14, 135, 184, 7)
-  const glove = (u, v) => {
-    const x = 126 + u * 532
-    return [x, 791 + v * 121 + 15 * u * u, -844 + v * 102 + 31 * u * u + 11 * Math.sin(v * Math.PI)]
-  }
-  put(leather, patch(56, 16, glove))
-  for (const side of [0, 1])
-    put(
-      polymer,
-      patch(6, 20, (u, v) => {
-        const [x, y, z] = glove(side, v)
-        return [x, y, z + u * (-875 - z)]
-      }),
-    )
-  put(
-    polymer,
-    patch(44, 4, (u, v) => {
-      const [x, y, z] = glove(u, 0)
-      return [x, y, z + v * (-945 - z)]
-    }),
-  )
-  for (const v of [0, 0.97])
-    line(
-      black,
-      2.1,
-      Array.from({ length: 25 }, (_, i) => glove(i / 24, v)),
-    )
-  for (const x of [177, 561]) rod(frame, 9, [x, 795, -856], [x + 53, 795, -856])
+  for (const s of [-1, 1]) box(black, s * 695, 978, -688, 21, 77, 73, 10)
+  glovebox({ section, put, box, line, rod, frame, leather, polymer, black })
   section(
     'Climate module',
     [0, -225, -55],
@@ -174,10 +141,11 @@ export function instruments({
     box(polymer, 7 + s * 101, 782, -862, 18, 198, 88, 7)
     for (let j = 0; j < 4; j++) box(frame, 7 + s * 101, 717 + j * 44, -853, 22, 4, 75, 1)
   }
+  for (const s of [-1, 1]) box(polymer, s * 53, 895, -837, 43, 8, 28, 3)
   box(polymer, 2, 882, -863, 232, 18, 89, 7)
   for (let j = 0; j < 5; j++) {
     const x = j * 44 - 86
-    box(frame, x, 892, -879, 26, 36, 62, 6)
+    box(frame, x, 886, -879, 26, 26, 62, 6)
     rod(black, 11, [x, 885, -853], [x, 885, -816])
   }
   section(
@@ -243,11 +211,11 @@ export function instruments({
   for (const side of [-1, 1]) {
     // A hollow riser changes from a round outlet to a flat vent throat.
     const duct = profile([
-      [0, 53, 890, -867, 19, 16, 0],
-      [0.36, 65, 933, -857, 20, 18, 0.25],
+      [0, 53, 899, -837, 17, 9, 0],
+      [0.36, 65, 933, -845, 20, 18, 0.25],
       [0.69, 96, 975, -843, 25, 15, 0.92],
-      [0.88, 111, 985, -813, 34, 13, 1.47],
-      [1, 111, 985, -773, 35, 13, Math.PI / 2],
+      [0.88, 111, 978, -813, 34, 13, 1.47],
+      [1, 111, 978, -773, 35, 13, Math.PI / 2],
     ])
     function throat(u, v, inset = 0) {
       const [x, y, z, w, h, a] = duct(u)
@@ -273,7 +241,7 @@ export function instruments({
         Array.from({ length: 49 }, (_, i) => throat(t, i / 48)),
         64,
       )
-    for (let k = -2; k <= 2; k++) box(polymer, side * 111 + k * 12, 985, -782, 1.7, 23, 16, 0.75)
+    for (let k = -2; k <= 2; k++) box(polymer, side * 111 + k * 12, 978, -782, 1.7, 23, 16, 0.75)
   }
   section(
     'Pedal support',
@@ -289,14 +257,14 @@ export function instruments({
         frame,
         6,
         [
-          [upper + d, 920, -916],
+          [upper + d, 886, -916],
           [upper + d, 830, -917],
           [x + d, 767, -918],
           [x + d, 707, -910],
         ],
         48,
       )
-      box(frame, upper + d, 903, -918, 18, 42, 28, 5)
+      box(frame, upper + d, 886, -916, 18, 26, 28, 5)
       put(
         frame,
         turned(

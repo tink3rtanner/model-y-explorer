@@ -10,6 +10,8 @@ select a part in the scene or search **parts**. use **see how they fit** for a s
 
 ## paths to try
 
+- search **parts** for **steering wheel** or **dashboard** and select **explore components**. the first third of the slider turns the steering wheel relative to the fixed stalk, or opens the glovebox and moves the pedals. the rest separates the parts. travel and hinge positions are illustrative.
+
 - **parts → sport seat** opens a 15-piece study. scrub the first third to move the thigh cushion and carriage together. **parts → rear seats** lowers the centre armrest and reveals two lined cupholders. the stroke, hinge geometry and passenger-side hardware are reconstructions.
 - **parts → console** opens the two bins. scrub through the first third to move the lid and armrest, then continue to separate all nine components.
 - search for **cooling fan**, open its component view and choose **spin fan**. the housing, motor supports and supply lead stay fixed. the blade profile and speed are illustrative.
@@ -52,6 +54,7 @@ the scan uses bounding boxes to skip separated parts, then triangle intersection
 
 ### close-up checks
 
+- [cockpit checks](checks/cockpit.mjs) probe both screens, scroll axles, column mounting pads, pedal faces and the glovebox latch. triangle checks cover all pairs of distinct sections within the dashboard and steering wheel in the assembled pose. additional samples cover steering, glovebox and pedal motion. the [wheel overview](https://www.tesla.com/ownersmanual/modely/en_us/GUID-DEB259CC-ABAC-4BFC-8D10-B7B1BBCFCB1F.html) identifies the controls. the [storage guide](https://www.tesla.com/ownersmanual/modely/en_us/GUID-9132FB9A-EB20-4C5A-91B8-9FC754CB813D.html) describes the glovebox light. component profiles, display graphics, duct routes and the demonstration travel are estimates.
 - [brake checks](checks/brakes.mjs) compare the installed meshes and transforms with all sixteen entry points into the four brake studies. probes check the caliper seats, plate bores, stud passages and contact between flange, disc hat and wheel. sampled rotation checks cover the bearing races and cage. the bearing profile, thread pitch, caliper casting and actuator position are reconstructions. [tesla’s brake data](https://service.tesla.com/docs/ModelY/ServiceManual/2025/en-us/GUID-A9A8A1B4-68EA-4593-A77A-56CB4769F93A.html) lists disc and lining dimensions. the [rear plate procedure](https://service.tesla.com/docs/ModelY/ServiceManual/2025/en-us/GUID-1137648C-7A58-4326-85D0-DAD0D43A34A6.html) shows one fastener.
 - [suspension checks](checks/suspension.mjs) test the upper and lower seats of each spring, coil self-intersections, damper clearances and attachment to the subframes. the front stabiliser tube measures 31 × 4.7 mm. the rear uses the 24.2 × 4.2 mm option pending confirmation of the performance variant. pitch, spring lengths and mounting profiles are reconstructed.
 - [cooling checks](checks/cooling.mjs) test the radiator against the fan, grille shutter and subframe. they probe both ends of six shutter blade rows and sample impeller clearance every 10° through one revolution. a collision between samples can still escape detection.
@@ -59,11 +62,11 @@ the scan uses bounding boxes to skip separated parts, then triangle intersection
 - [skin checks](checks/skins.mjs) compare concealed meshes with the actual outer triangles. the bonnet reinforcement follows the sampled surface. checks require 1 mm clearance at sampled vertices and reject crossings. the hatch has an intentional opening.
 - [exterior checks](checks/exterior.mjs) cast rays through selected painted and glazed regions from five directions on a 4–5 mm grid. they can miss narrow defects between samples and outside those regions.
 - [optics checks](checks/optics.mjs) probe curved transparent faces, centring and cavity depth in both projector banks and check six camera apertures. the projector internals are a reconstruction. their layout and optical performance are unverified.
-- [part checks](checks/matches.mjs) measure the assembled meshes during the build. 100 dimensions and counts cover 44 of the 148 assemblies. open design references to compare dimensions and hardware counts. nominal tyre diameters are calculated from tyre sizes. the wheel offsets follow the service table. matching these features does not establish fitment, casting shape or manufacturing tolerances.
+- [part checks](checks/matches.mjs) measure the assembled meshes during the build. 106 dimensions and counts cover 47 of the 148 assemblies. open design references to compare dimensions and hardware counts. nominal tyre diameters are calculated from tyre sizes. the wheel offsets follow the service table. matching these features does not establish fitment, casting shape or manufacturing tolerances.
 
 ## development
 
 run `npm ci` and `npm run build` to regenerate the html. `npm start` serves only the built page at http://127.0.0.1:4176. run `npx playwright install chromium` once, then `npm test` for the geometry and browser checks. set the environment variable `BROWSER` to use an existing chromium executable instead.
 
 
-run `npm run atlas` to render twenty-six full-size studies and five labelled sheets into `dist/review/index.html`. the sheets fit each part separately. run `node preview.mjs console openConsole hood rearMotor openBrake spinHub` after building to capture the actual inspector in the same directory.
+run `npm run atlas` to render thirty-two full-size studies and five labelled sheets into `dist/review/index.html`. the sheets fit each part separately. run `node preview.mjs console openConsole hood rearMotor openBrake spinHub steer dashboardStudy` after building to capture the actual inspector in the same directory.

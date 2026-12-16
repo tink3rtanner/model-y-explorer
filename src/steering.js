@@ -50,10 +50,10 @@ export function steering({
   for (const s of sides) {
     const x = -396 + s * 53
     box(frame, x, 866, -882, 31, 10, 108, 3)
-    box(frame, x - s * 14, 847, -883, 6, 40, 91, 2)
+    box(frame, x - s * 14, 845, -883, 6, 44, 91, 2)
     for (const z of [-914, -850]) rod(alloy, 10, [x, 871, z], [x, 877, z], 48)
   }
-  box(frame, -396, 825, -882, 83, 8, 81, 3)
+  box(frame, -396, 822, -882, 83, 8, 81, 3)
   section('Column nuts', [0, -238, -315], 'Four mounting nuts seat on washers beneath the column bracket.')
   for (const s of sides)
     for (const z of [-914, -850]) {
@@ -167,7 +167,15 @@ export function steering({
     [-114, 14, -114],
     'A left-hand turn stalk stays fixed to the column as the rim turns.',
   )
-  body(polymer, -53, 4, -65, 34, 38, 44, 10)
+  // Seat the switch housing tangent to the tapered collar. Keep the
+  // inboard face flush across its length, including the two end radii.
+  const socket = new RoundedBoxGeometry(22, 38, 44, 4, 8).translate(-65, 4, -65)
+  const pos = socket.attributes.position
+  for (let i = 0; i < pos.count; i++) {
+    const shift = 1 - (pos.getZ(i) + 75) / 33
+    pos.setX(i, pos.getX(i) + shift)
+  }
+  add(polymer, socket)
   wire(
     polymer,
     8,
@@ -260,12 +268,12 @@ export function steering({
       polymer,
       patch(40, 40, (u, v) => {
         const [x, h, y, z] = spoke(u)
-        return [s * x, y + h * Math.sin(v * tau), z + 13 * Math.cos(v * tau)]
+        return [s * x, y + h * Math.sin(v * tau), Math.min(12, z + 13 * Math.cos(v * tau))]
       }),
     )
     const fork = profile([
-      [0, 29, -34, 14, 21],
-      [0.34, 43, -72, 10, 13],
+      [0, 29, -34, 14, 7],
+      [0.34, 43, -72, 10, 7],
       [0.75, 34, -116, 9, 7],
       [1, 17, -148, 14, 0],
     ])
@@ -286,36 +294,55 @@ export function steering({
       60,
     )
   }
+  const sq = (t) => Math.sign(t) * Math.abs(t) ** 0.77
+  function pad(u, k, z) {
+    const c = Math.cos(tau * u),
+      s = Math.sin(tau * u)
+    return [85 * sq(c) * k * (1 + 0.09 * s), 63 * sq(s) * k, Math.max(-25, z)]
+  }
+  // A separate rear hub carries the spokes. Both parts terminate on
+  // the same flat mating plane underneath the horn pad.
+  const rear = profile([
+    [0, 0, -25],
+    [0.24, 0.79, -25],
+    [0.45, 0.97, -12],
+    [0.72, 0.99, 14],
+    [0.78, 0.96, 19],
+    [1, 0, 19],
+  ])
+  add(
+    polymer,
+    patch(144, 60, (u, v) => {
+      const [k, z] = rear(v)
+      return pad(u, k, Math.min(19, z))
+    }),
+  )
   switches({ section, add, body, wire, pin, black, alloy, frame, piano })
   section(
     'Centre pad',
     [0, 30, 215],
     'A softly crowned horn pad with inset perimeter and raised metal lettering.',
   )
-  const sq = (t) => Math.sign(t) * Math.abs(t) ** 0.77
-  function pad(u, k, z) {
-    const c = Math.cos(tau * u),
-      s = Math.sin(tau * u)
-    return [88 * sq(c) * k * (1 + 0.09 * s), 63 * sq(s) * k, Math.max(-25, z)]
-  }
   const crown = profile([
-    [0, 0, -25],
-    [0.09, 0.79, -25],
-    [0.26, 0.98, -7],
-    [0.54, 1, 28],
-    [0.68, 0.964, 42],
-    [0.8, 0.84, 52],
-    [0.94, 0.38, 58],
+    [0, 0, 19],
+    [0.16, 0.95, 19],
+    [0.24, 1, 25],
+    [0.5, 0.965, 40],
+    [0.7, 0.84, 52],
+    [0.9, 0.38, 58],
     [1, 0, 59],
   ])
   add(
     leather,
-    patch(144, 68, (u, v) => pad(u, ...crown(v))),
+    patch(144, 68, (u, v) => {
+      const [k, z] = crown(v)
+      return pad(u, k, Math.max(19, z))
+    }),
   )
-  for (const v of [0.45, 0.68])
+  for (const v of [0.24, 0.5])
     wire(
-      v === 0.45 ? black : polymer,
-      v === 0.45 ? 1.1 : 0.54,
+      v === 0.24 ? black : polymer,
+      v === 0.24 ? 1.1 : 0.54,
       Array.from({ length: 145 }, (_, i) => pad(i / 144, ...crown(v))),
       192,
     )
@@ -399,13 +426,13 @@ function switches({ section, add, body, wire, pin, black, alloy, frame, piano })
     const shape = new T.Shape()
     shape.moveTo(-23, -27)
     shape.lineTo(23, -27)
-    shape.quadraticCurveTo(31, -27, 31, -19)
-    shape.lineTo(31, 20)
-    shape.quadraticCurveTo(31, 27, 23, 27)
+    shape.quadraticCurveTo(28, -27, 28, -19)
+    shape.lineTo(28, 20)
+    shape.quadraticCurveTo(28, 27, 23, 27)
     shape.lineTo(-23, 27)
-    shape.quadraticCurveTo(-31, 27, -31, 20)
-    shape.lineTo(-31, -19)
-    shape.quadraticCurveTo(-31, -27, -23, -27)
+    shape.quadraticCurveTo(-28, 27, -28, 20)
+    shape.lineTo(-28, -19)
+    shape.quadraticCurveTo(-28, -27, -23, -27)
     const slot = new T.Path()
     slot.absarc(-6.8, 0, 9.9, -Math.PI / 2, Math.PI / 2, true)
     slot.absarc(6.8, 0, 9.9, Math.PI / 2, -Math.PI / 2, true)

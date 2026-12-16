@@ -78,6 +78,7 @@ window.ready = buildCar().then(() => {
       drive: [0.49, 0.56, -1],
       steering: [-0.24, 0.37, 1],
       switches: [-0.18, 0.54, 1],
+      glovebox: [0.32, 0.37, 1],
       pedals: [-0.42, 0.23, 1],
       climate: [0.59, 0.16, 1],
       display: [0.34, 0.31, 1],
@@ -109,6 +110,7 @@ window.ready = buildCar().then(() => {
       drive: (p) => /^rear(Motor|Gear|Cooler|Inverter)$/.test(p.id),
       steering: (p) => p.id === 'wheel',
       switches: (p) => p.id === 'wheel',
+      glovebox: (p) => p.id === 'dash',
       pedals: (p) => p.id === 'dash',
       climate: (p) => p.id === 'dash',
       display: (p) => p.id === 'dash',
@@ -136,10 +138,11 @@ window.ready = buildCar().then(() => {
     const [target, span] = frameFor(subset, dir, { width: 1700, height: 900 }, 1080)
     let study
     const crop = {
+      glovebox: [0.39, 0.833, -0.766, 0.345],
       steering: [-0.396, 1.043, -0.474, 0.423],
       switches: [-0.515, 1.055, -0.454, 0.093],
       pedals: [-0.368, 0.62, -0.888, 0.356],
-      climate: [0.007, 0.795, -0.87, 0.352],
+      climate: [0.007, 0.837, -0.87, 0.414],
       display: [0, 1, -0.578, 0.288],
       'front-console': [0, 0.7, -0.215, 0.68],
       'rear-console': [0, 0.852, 0.65, 0.52],
@@ -153,7 +156,7 @@ window.ready = buildCar().then(() => {
     }[name]
     if (crop && (crop.length !== 4 || !(crop[3] > 0))) throw new Error('invalid crop ' + name)
     if (crop) target.fromArray(crop)
-    if (name.endsWith('-console')) {
+    if (name.endsWith('-console') || name === 'glovebox') {
       const [part] = subset.values()
       study = sectionModel({ part, parts })
       study.arrange(0.33)

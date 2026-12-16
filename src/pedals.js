@@ -17,6 +17,61 @@ export function pressPedal(item, amount) {
     m.position.copy(pivot).negate().applyQuaternion(m.quaternion).add(pivot)
   }
 }
+// Slice triangles only across the bend. Matching cut planes keep adjacent
+// triangles joined, including along the long edges of the rubber slots.
+function sliceAcross(g) {
+  const { position, normal } = g.attributes
+  const positions = [],
+    normals = []
+  function vertex(i) {
+    const index = g.index ? g.index.getX(i) : i
+    return [
+      position.getX(index),
+      position.getY(index),
+      position.getZ(index),
+      normal.getX(index),
+      normal.getY(index),
+      normal.getZ(index),
+    ]
+  }
+  function emit(poly) {
+    for (let k = 2; k < poly.length; k++) {
+      for (const v of [poly[0], poly[k - 1], poly[k]]) {
+        positions.push(v[0], v[1], v[2])
+        normals.push(v[3], v[4], v[5])
+      }
+    }
+  }
+  for (let i = 0; i < (g.index?.count ?? position.count); i += 3) {
+    let polygon = [vertex(i), vertex(i + 1), vertex(i + 2)]
+    const x = polygon.map((p) => p[0])
+    const stop = Math.max(...x)
+    for (let cut = 8 * (1 + Math.floor(Math.min(...x) / 8)); cut < stop; cut += 8) {
+      const left = [],
+        right = []
+      let a = polygon.at(-1)
+      for (const b of polygon) {
+        if ((a[0] - cut) * (b[0] - cut) < 0) {
+          const t = (cut - a[0]) / (b[0] - a[0])
+          const p = a.map((v, k) => (k === 0 ? cut : v + (b[k] - v) * t))
+          left.push(p)
+          right.push(p)
+        }
+        if (b[0] <= cut) left.push(b)
+        if (b[0] >= cut) right.push(b)
+        a = b
+      }
+      emit(left)
+      polygon = right
+    }
+    emit(polygon)
+  }
+  const result = new T.BufferGeometry()
+  result.setAttribute('position', new T.Float32BufferAttribute(positions, 3))
+  result.setAttribute('normal', new T.Float32BufferAttribute(normals, 3))
+  return result
+}
+
 export function pedalHardware({ section, put, rod, polymer, frame, black, alloy }) {
   for (const { name, x, w, h, rows } of pedals) {
     const brake = w > 60
@@ -89,9 +144,20 @@ export function pedalHardware({ section, put, rod, polymer, frame, black, alloy 
     for (const s of [-1, 1]) rod(frame, 4.5, [x + s * 9, 524, -869], [x + s * 9, 524, -856], 6)
     function mount(mat, g) {
       // Bow the skin, seals and inserts together to avoid a floating edge.
-      const pos = g.attributes.position
-      for (let i = 0; i < pos.count; i++) pos.setZ(i, pos.getZ(i) - pos.getX(i) ** 2 / (brake ? 640 : 460))
-      g.computeVertexNormals()
+      // Split long spans before bending. A single triangle across the
+      // brake face would put the centre nearly 3 mm below the crown.
+      g = sliceAcross(g)
+      const { position: pos, normal } = g.attributes
+      const curvature = brake ? 640 : 460
+      const n = new T.Vector3()
+      for (let i = 0; i < pos.count; i++) {
+        const u = pos.getX(i)
+        pos.setZ(i, pos.getZ(i) - (u * u) / curvature)
+        // Preserve the continuous bevel normals through the bend.
+        n.fromBufferAttribute(normal, i)
+        n.x += (2 * u * n.z) / curvature
+        n.normalize().toArray(normal.array, i * 3)
+      }
       put(mat, g.rotateX(-0.35), x, 523, -851)
     }
     mount(black, new RoundedBoxGeometry(w + 1, h + 1, 11, 4, 5).translate(0, 0, -2))
