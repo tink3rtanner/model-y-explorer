@@ -1,3 +1,4 @@
+import { frontLinks } from './frontLinks.js'
 import { buildHub } from './hub.js'
 import { turned } from './turned.js'
 import * as T from 'three'
@@ -303,7 +304,17 @@ export function runningGear({
       beam(alloy, sweep(upright), 0.079, 0.049, [0, 0, 1])
       // Land every web on the outside of the annulus. Running a beam
       // through the wheel centre would close the bore behind the bearing.
-      beam(alloy, [L, pt(0.734, y - 0.08, 0.031)], 0.062, 0.04, [0, 0, 1])
+      const arms = f && frontLinks(s, z, { section, add, alloy, steel, bright, rubber })
+      if (f) {
+        arms.foot()
+        beam(
+          alloy,
+          [pt(0.74, 0.214, 0.002), pt(0.76, 0.249, 0), pt(0.751, 0.277, 0)],
+          0.036,
+          0.033,
+          [0, 0, 1],
+        )
+      } else beam(alloy, [L, pt(0.734, y - 0.08, 0.031)], 0.062, 0.04, [0, 0, 1])
       for (const k of both)
         beam(
           alloy,
@@ -312,7 +323,8 @@ export function runningGear({
           0.036,
           [1, 0, 0],
         )
-      beam(alloy, [pt(0.736, y - 0.073, -0.049), pt(0.727, y - 0.099, -0.047), L], 0.047, 0.034, [1, 0, 0])
+      if (!f)
+        beam(alloy, [pt(0.736, y - 0.073, -0.049), pt(0.727, y - 0.099, -0.047), L], 0.047, 0.034, [1, 0, 0])
       beam(
         steel,
         [pt(0.749, y, f ? -0.085 : 0.085), pt(0.751, y, f ? -0.125 : 0.126)],
@@ -395,22 +407,10 @@ export function runningGear({
         rod(bright, [x, y, z - 0.048], [x, y, z + 0.048], 0.009)
         rod(steel, [x, y, z - 0.049], [x, y, z - 0.039], 0.014, 0.014, 6)
       }
-      function link(id, label, delta, desc, start, end, m = alloy) {
+      function link(id, label, delta, desc, start, end) {
         component(id + code, 4, loc + ' ' + label, delta, desc, base + 'Sub ' + kn + ' ' + lower)
-        if (!f) return clevis(start, end, id === 'upperFore' ? alloy : dark, id === 'upperFore')
-        const mid = start.map((v, i) => (v + end[i]) * 0.5)
-        mid[1] += 0.019
-        beam(m, [start, mid, end], 0.052, 0.031, [0, 0, 1])
-        rod(steel, [start[0], start[1] + 0.012, start[2]], [mid[0], mid[1] + 0.015, mid[2]], 0.006)
-        for (const [r, h, mat] of [
-          [0.05, 0.032, alloy],
-          [0.038, 0.035, rubber],
-          [0.016, 0.043, bright],
-        ]) {
-          const [x, y, z] = start
-          rod(mat, [x, y - h, z], [x, y + h, z], r, r, 24)
-        }
-        joint(end, -1)
+        if (f) return arms.compliance()
+        clevis(start, end, id === 'upperFore' ? alloy : dark, id === 'upperFore')
       }
       component(
         lower,
@@ -422,42 +422,24 @@ export function runningGear({
           : 'This wide lower arm carries the separate rear spring and damper. Its inner end pivots on the subframe.',
         base + 'Sub ' + kn + ' ' + damper + ' ' + spring + ' anti' + a,
       )
-      const A = pt(0.39, 0.244, 0.109)
-      beam(
-        f ? alloy : dark,
-        f
-          ? [A, pt(0.48, 0.244, 0.016), pt(0.535, 0.226, 0.009), pt(0.586, 0.234, 0.013), L]
-          : [A, pt(0.491, 0.234, 0.115), pt(0.593, 0.224, 0.106), L],
-        f ? 0.052 : 0.135,
-        0.047,
-        [0, 0, 1],
-      )
-      bushing(A, 0.043)
-      if (f) {
-        joint(L, -1)
-        bushing(pt(0.535, 0.265, 0.009))
-      } else bushing(L, 0.04, dark)
-      for (const k of both)
-        beam(
-          f ? alloy : dark,
-          f
-            ? [
-                pt(0.423, 0.257, 0.086 + k * 0.018),
-                pt(0.482, 0.26, 0.016 + k * 0.021),
-                pt(0.535, 0.236, 0.009 + k * 0.019),
-                pt(0.595, 0.25, 0.015 + k * 0.021),
-                pt(0.703, 0.263, 0.041 + k * 0.021),
-              ]
-            : [
-                pt(0.423, 0.265, 0.116 + k * 0.036),
-                pt(0.549, 0.264, 0.108 + k * 0.057),
-                pt(0.703, 0.269, 0.062 + k * 0.025),
-              ],
-          0.012,
-          0.034,
-          [0, 0, 1],
-        )
-      if (!f) {
+      if (f) arms.lateralArm()
+      else {
+        const A = pt(0.39, 0.244, 0.109)
+        beam(dark, [A, pt(0.491, 0.234, 0.115), pt(0.593, 0.224, 0.106), L], 0.135, 0.047, [0, 0, 1])
+        bushing(A, 0.043)
+        bushing(L, 0.04, dark)
+        for (const k of both)
+          beam(
+            dark,
+            [
+              pt(0.423, 0.265, 0.116 + k * 0.036),
+              pt(0.549, 0.264, 0.108 + k * 0.057),
+              pt(0.703, 0.269, 0.062 + k * 0.025),
+            ],
+            0.012,
+            0.034,
+            [0, 0, 1],
+          )
         const centre = [s * 0.497, 0, z + 0.109]
         add(
           turned(
@@ -548,8 +530,6 @@ export function runningGear({
           'compliance link',
           [s * 0.338, -0.362, 0.18],
           'This second lower link runs diagonally from its large inboard bushing to the front knuckle. It reacts fore and aft loads.',
-          pt(0.446, 0.267, 0.287),
-          pt(0.735, 0.248, -0.043),
         )
       } else {
         link(
@@ -567,7 +547,6 @@ export function runningGear({
           'The toe link controls the angle of the rear wheel when viewed from above.',
           pt(0.419, 0.359, 0.238),
           pt(0.746, 0.351, 0.119),
-          dark,
         )
         link(
           'upperFore',
@@ -576,7 +555,6 @@ export function runningGear({
           'The forward upper link and its rear counterpart constrain the top of the wheel carrier as the suspension travels.',
           pt(0.453, 0.46, -0.212),
           pt(0.723, 0.494, -0.048),
-          dark,
         )
       }
       const x = strutX * s,
@@ -600,11 +578,14 @@ export function runningGear({
       )
       const shaft = (y1, y2, r, m, r2 = r) => rod(m, [x, y1, l], [x, y2, l], r, r2, 24)
       if (f) {
+        const fork = s * 0.598
         for (const k of both)
           beam(
             alloy,
             [
-              [x, 0.282, l + k * 0.069],
+              [fork, 0.282, l + k * 0.069],
+              [x, 0.354, l + k * 0.073],
+              [x, 0.386, l + k * 0.075],
               [x, 0.401, l + k * 0.076],
               [x, 0.457, l],
             ],
@@ -612,15 +593,15 @@ export function runningGear({
             0.029,
             [1, 0, 0],
           )
-        rod(steel, [x, 0.265, l - 0.079], [x, 0.265, l + 0.079], 0.006)
+        rod(steel, [fork, 0.265, l - 0.079], [fork, 0.265, l + 0.079], 0.006)
         for (const k of both)
-          rod(bright, [x, 0.265, l + k * 0.076], [x, 0.265, l + k * 0.087], 0.011, 0.011, 6)
+          rod(bright, [fork, 0.265, l + k * 0.076], [fork, 0.265, l + k * 0.087], 0.011, 0.011, 6)
         for (const k of both) {
           const p = l + k * 0.053
           add(
             turned(
               'z',
-              [x, 0.265, p],
+              [fork, 0.265, p],
               [
                 [-0.018, 0.007],
                 [0.018, 0.007],

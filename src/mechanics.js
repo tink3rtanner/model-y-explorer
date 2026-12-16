@@ -1065,8 +1065,8 @@ export function mechanics(part, parts) {
         steel,
         0.029,
         [s * 0.435, 0.263, z + d * 0.14],
-        [s * 0.421, 0.267, z],
-        [s * 0.412, 0.349, z - d * 0.152],
+        [s * (f ? 0.303 : 0.421), 0.267, z],
+        [s * (f ? 0.357 : 0.412), 0.349, z - d * 0.152],
         [s * 0.33, my, mz],
       )
       rod(rubber, [s * 0.324, my, mz], [s * 0.298, my, mz], 0.044)
@@ -1082,8 +1082,14 @@ export function mechanics(part, parts) {
         [0.53 * s, 0.396, z - 0.368],
         [(f ? 0.49 : 0.453) * s, 0.274, z - 0.287],
         ...(f ? [[0.469 * s, 0.232, z - 0.183]] : []),
-        [0.433 * s, 0.236, z],
-        [0.453 * s, 0.274, z + 0.287],
+        ...(f
+          ? [
+              [0.323 * s, 0.246, z - 0.083],
+              [0.304 * s, 0.245, z + 0.049],
+              [0.358 * s, 0.261, z + 0.179],
+            ]
+          : [[0.433 * s, 0.236, z]]),
+        [(f ? 0.401 : 0.453) * s, 0.274, z + 0.287],
         [0.53 * s, 0.396, z + 0.368],
       )
       // Bow the crossmember around the fan's swept volume and lift
@@ -1099,6 +1105,37 @@ export function mechanics(part, parts) {
         })
         beam(steel, bridge, 0.067, 0.065)
       } else box(steel, 0, !f && s > 0 ? 0.282 : 0.24, z + s * 0.294, 0.92, 0.082, 0.101, 0.032)
+      if (f) {
+        section(
+          'Lower link mounts',
+          [0, -0.14, 0],
+          'Two lateral pads and a double ear support the lower suspension links.',
+        )
+        for (const v of [-0.042, 0.06]) {
+          box(steel, s * 0.364, 0.247, z + v, 0.105, 0.024, 0.028, 0.003)
+        }
+        for (const h of [0.2135, 0.2805]) {
+          const p = [s * 0.486, h, z + 0.181]
+          add(
+            turned(
+              'y',
+              p,
+              [
+                [-0.0055, 0.008],
+                [-0.0055, 0.02],
+                [-0.004, 0.021],
+                [0.004, 0.021],
+                [0.0055, 0.02],
+                [0.0055, 0.008],
+              ],
+              64,
+            ),
+            steel,
+          )
+          box(steel, s * 0.418, h, z + 0.181, 0.113, 0.011, 0.035, 0.002)
+        }
+        box(dark, s * 0.399, 0.247, z + 0.181, 0.025, 0.076, 0.037, 0.004)
+      }
       section(
         'Stabiliser supports',
         [0, 0.19, 0.14 * d],

@@ -73,6 +73,12 @@ export function checkMatches(parts) {
     expect(id, 'Display diagonal', bounds.getSize(new Vector3()).length() * 1000, n * 25.4, 'screens', 0.05)
   }
   for (const [id, label, n, ref, axis] of [
+    ...['l', 'r'].flatMap((s) => [
+      ['linksf' + s, 'Pivot bolts', 2, 'lateralLink', 'z'],
+      ['linksf' + s, 'Stud and nut', 1, 'lateralLink', 'z'],
+      ['aftf' + s, 'Pivot bolt', 1, 'complianceLink', 'z'],
+      ['aftf' + s, 'Stud and nut', 1, 'complianceLink', 'z'],
+    ]),
     ['wheel', 'Scroll rollers', 2, 'controls', 'y'],
     ['wheel', 'Column nuts', 4, 'BD-S10', 'z'],
     ['dash', 'Climate bolts', 5, 'BD-S10', 'y'],

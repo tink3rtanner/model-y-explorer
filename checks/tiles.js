@@ -73,6 +73,10 @@ window.ready = buildCar().then(() => {
       shutter: [-0.21, 1, -0.44],
       strut: [-0.64, 0.43, -1],
       stabiliser: [0.17, 0.76, 1],
+      links: [0, -1, -0.12],
+      lateral: [0.07, 0.27, -1],
+      compliance: [0.03, 1, -0.35],
+      balljoint: [0.15, -1, 0.4],
       suspension: [-0.55, 0.47, -1],
       power: [-0.54, 1, -0.57],
       drive: [0.49, 0.56, -1],
@@ -107,6 +111,10 @@ window.ready = buildCar().then(() => {
       shutter: (p) => p.id === 'shutter',
       strut: (p) => /^(springfl|damperfl)$/.test(p.id),
       stabiliser: (p) => p.id === 'antir',
+      links: (p) => ['linksfl', 'aftfl', 'knucklefl', 'damperfl', 'frontSub'].includes(p.id),
+      lateral: (p) => p.id === 'linksfl',
+      compliance: (p) => p.id === 'aftfl',
+      balljoint: (p) => ['linksfl', 'aftfl', 'knucklefl'].includes(p.id),
       suspension: (p) => /fl$/.test(p.id) && !/^(tyre|aero|cap|rim|liner)/.test(p.id),
       power: (p) => ['controller', 'pcs', 'pack', 'cover', 'coolant', 'ski'].includes(p.id),
       drive: (p) => /^rear(Motor|Gear|Cooler|Inverter)$/.test(p.id),
@@ -142,6 +150,10 @@ window.ready = buildCar().then(() => {
     const [target, span] = frameFor(subset, dir, { width: 1700, height: 900 }, 1080)
     let study
     const crop = {
+      links: [-0.529, 0.24, -1.421, 0.47],
+      lateral: [-0.55, 0.239, -1.5, 0.247],
+      compliance: [-0.606, 0.24, -1.41, 0.39],
+      balljoint: [-0.735, 0.21, -1.5, 0.181],
       glovebox: [0.39, 0.833, -0.766, 0.345],
       wipers: [0, 1.1, -1.15, 0.79],
       adapter: [-0.303, 1.15, -1.16, 0.105],

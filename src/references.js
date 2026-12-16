@@ -69,6 +69,8 @@ export const sources = {
       thermal: ['Heat pump', 'D2B8014D-B077-436A-B6F0-943EB05E8A78'],
       fan: ['Cooling fan module', 'D08E6D98-A8BF-4788-A965-49B7AAF9D419'],
       wheels: ['Performance wheel trim', '45F3A5FC-222C-4166-A997-4E21641612DC'],
+      lateralLink: ['Front lateral link', '6E90B7CC-790F-43AD-A126-68AF6AEED924'],
+      complianceLink: ['Front compliance links', '407F065C-4730-4911-87E0-58B7303BB806'],
       suspension: ['Suspension layout', 'BA800B7D-F837-4F86-9D4B-DC0CC96B13E4'],
       rearLinks: ['Rear suspension links', '6EF6767A-033E-47C4-856C-11098C8D1B9F'],
     }).map(([k, [n, id]]) => [k, [n, service(id)]]),
@@ -95,6 +97,8 @@ export function partSource(p) {
   return refs.length ? reference(refs) : ''
 }
 export function studyReferences(p) {
+  if (/^linksf/.test(p.id)) return ['lateralLink']
+  if (/^aftf/.test(p.id)) return ['complianceLink']
   if (p.id === 'console') return ['storage', 'charging', 'cupholders']
   if (p.cat === 6 && !sources[p.id]) return ['pack']
   const key =

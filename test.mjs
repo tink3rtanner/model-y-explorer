@@ -252,6 +252,17 @@ try {
     await page.waitForFunction(() => document.querySelector('#amount').value === '0')
     await click('#parts')
   }
+  for (const [id, query, name, count] of [
+    ['linksfl', 'lateral link', 'Fork eye', 7],
+    ['aftfr', 'compliance link', 'Isolation bush', 5],
+  ]) {
+    await page.fill('[type=search]', query)
+    await click('[data-id=' + id + '] button')
+    await click('#inside')
+    assert.equal(await page.locator('[data-piece]').count(), count)
+    assert((await page.innerText('#panel')).includes(name))
+    await click('#parts')
+  }
   await page.fill('[type=search]', 'cooling fan')
   await click('[data-id=fan] button')
   await click('#inside')

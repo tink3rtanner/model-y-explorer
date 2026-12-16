@@ -5,7 +5,16 @@ export const links = Object.fromEntries(
 )
 
 import { sources } from '../src/references.js'
-for (const key of ['surface', 'storage', 'charging', 'controls', 'screens', 'blades'])
+for (const key of [
+  'surface',
+  'storage',
+  'charging',
+  'controls',
+  'screens',
+  'blades',
+  'lateralLink',
+  'complianceLink',
+])
   links[key] = sources[key][1]
 
 links['SU-S02'] =

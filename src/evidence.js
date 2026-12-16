@@ -441,6 +441,18 @@ record(
   'PF-S39',
 )
 record(
+  'linksfl linksfr',
+  'Lateral link geometry',
+  'The left service photos show the recessed web, fork eye and two mounting feet. The other side is mirrored. Locations and profiles are estimates.',
+  'lateralLink',
+)
+record(
+  'aftfl aftfr',
+  'Compliance link geometry',
+  'The service photos show the bent arm, relieved bush and vertical mounting bolt. The curvature and clearances are reconstructed.',
+  'complianceLink',
+)
+record(
   'aftfl aftfr linksfl linksfr linksrl linksrr forerl forerr toerl toerr upperfl upperfr upperrl upperrr upperForerl upperForerr',
   'Links and bushings',
   'The launch description mentions revised bushings. The catalogue does not establish distinct Performance versions of these arms. The joint profiles are estimates.',
