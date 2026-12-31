@@ -216,13 +216,23 @@ export function rearLinks(s, z, tools) {
         fork(p, -1, steel, 43)
         const anchor =
           key === 'fore'
-            ? [334, 248, -173]
+            ? [372, 216, -182]
             : key === 'upperFore'
-              ? [363, 313, -154]
+              ? [393, 303, -161]
               : key === 'upper'
                 ? [407, 436, -150]
-                : [355, 275, 206]
-        bar(steel, [[x - 43, y, v], ...(key === 'upper' ? [[399, 469, -103]] : []), anchor], 26, 27)
+                : [354, 281, 277]
+        bar(
+          steel,
+          [
+            [x - 43, y, v],
+            ...(key === 'upper' ? [[399, 469, -103]] : []),
+            anchor,
+            ...(key === 'upperFore' ? [[371, 216, -182]] : []),
+          ],
+          26,
+          27,
+        )
       }
     }
   }

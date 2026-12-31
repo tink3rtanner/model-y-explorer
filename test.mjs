@@ -257,6 +257,7 @@ try {
     ['upperForerr', 'upper fore link', 'Ribbed arm', 4],
     ['toerl', 'toe link', 'Outer bolt', 4],
     ['upperfl', 'upper wishbone', 'Pinch bolt', 8],
+    ['rearSub', 'rear subframe', 'Shear plate bolts', 10],
     ['rack', 'steering rack', 'Outer studs', 10],
     ['linksfl', 'lateral link', 'Fork eye', 7],
     ['aftfr', 'compliance link', 'Isolation bush', 5],

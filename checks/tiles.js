@@ -64,6 +64,7 @@ window.ready = buildCar().then(() => {
       chassis: [-1, 0.66, -0.53],
       interior: [-0.76, 1.1, -0.42],
       console: [-0.88, 1.4, 0.88],
+      cradle: [-0.48, 0.94, -1],
       'rear-suspension': [0.38, 0.25, -1],
       'front-brake': [-1, 0.35, 0.61],
       'rear-brake': [1, 0.45, 0.67],
@@ -111,6 +112,7 @@ window.ready = buildCar().then(() => {
       chassis: (p) => p.cat >= 3,
       interior: (p) => p.cat === 2 && !['mirror', 'cargo', 'frunk'].includes(p.id),
       console: (p) => p.id === 'console',
+      cradle: (p) => p.id === 'rearSub',
       'rear-suspension': (p) =>
         /rl$/.test(p.id) && /^(damper|spring|links|upper|toe|knuckle|fore)/.test(p.id),
       'front-brake': (p) => /^(cal|rotor|pads|hub)fl$/.test(p.id),

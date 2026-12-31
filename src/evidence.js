@@ -298,9 +298,9 @@ record(
 )
 record(
   'rearSub',
-  'Cross brace only · subframe revision unknown',
-  'A flat brace ties the aft bushing pair together. The bolt pattern follows the layout in the catalogue.',
-  'RR-S04 RR-S15',
+  'Four body bolts and three drive mounts',
+  'A flat brace ties the aft pair together. Two shear plates connect the front pair to the pack. Positions, sections and housing interfaces are estimated. Subframe revision unknown.',
+  'RR-S04 RR-S15 RR-S16 RR-S13 RR-S14',
   '2188575-00-A',
 )
 record(

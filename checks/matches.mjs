@@ -5,7 +5,7 @@ import { links } from './sources.mjs'
 
 // Count physical sites after material batching, not the strings in the
 // inspector. A washer, screw body and head can occupy one fastener site.
-function sites(meshes, axis = 'x', other = 'z') {
+function sites(meshes, axis = 'x', other = 'z', minSpan = 0) {
   const found = []
   for (const { geometry } of meshes) {
     const ids =
@@ -35,6 +35,7 @@ function sites(meshes, axis = 'x', other = 'z') {
       boxes.get(id).expandByPoint(new Vector3().fromBufferAttribute(pos, i))
     }
     for (const box of boxes.values()) {
+      if (minSpan && Math.max(...box.getSize(new Vector3())) < minSpan) continue
       const c = box.getCenter(new Vector3())
       if (!found.some((p) => Math.hypot(c[axis] - p[axis], c[other] - p[other]) < 0.012)) found.push(c)
     }
@@ -57,6 +58,15 @@ export function checkMatches(parts) {
     if (!Number.isFinite(actual) || Math.abs(actual - nominal) > tolerance)
       problems.push(id + ' ' + feature + ' expected ' + nominal + ', found ' + actual + ' (' + ref + ')')
   }
+  // Pins run on two different axes. Count the long through-shanks alone,
+  // excluding the nuts and washers batched into other materials.
+  expect(
+    'rearSub',
+    'Drive bolts',
+    sites(section('rearSub', 'Drive bolts'), 'x', 'y', 0.06).length,
+    3,
+    'RR-S13',
+  )
   const lengths = bladeLengths(parts)
   for (const [side, nominal] of [
     ['Driver', 650],
@@ -91,6 +101,8 @@ export function checkMatches(parts) {
       ['aftf' + s, 'Pivot bolt', 1, 'complianceLink', 'z'],
       ['aftf' + s, 'Stud and nut', 1, 'complianceLink', 'z'],
     ]),
+    ['rearSub', 'Body bolts', 4, 'RR-S15', 'z'],
+    ['rearSub', 'Shear plate bolts', 4, 'RR-S16', 'y'],
     ['rack', 'Rack bolts', 4, 'steeringGear', 'z'],
     ['rack', 'Outer studs', 2, 'tieRod', 'z'],
     ['rack', 'Locknuts', 2, 'steeringGear', 'z'],

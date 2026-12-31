@@ -55,6 +55,9 @@ export const sources = {
       rearDoor: ['Rear window regulator', 'C59053F3-0E0B-4F6B-BDF2-121050DDC23A'],
       speaker: ['Front speaker', 'DE263888-BB55-422F-90AE-DEF656F839E1'],
       beam: ['Front bumper beam', 'A875F7A8-B7EF-4971-A31B-1E16F6FAA05E'],
+      rearSub: ['Rear subframe', '3B9E13A8-E259-46FA-B7CA-8E76238E419E'],
+      rearPlate: ['Rear shear plate', '0242CAAD-4CB2-442E-998A-0116497D919D'],
+      rearBrace: ['Rear brace', '396B86C2-296D-43B0-A21A-6A689CD58517'],
       rearBeam: ['Rear bumper beam', '7795D444-AC9C-4F57-A80F-C7BE9FE7304D'],
       valance: ['Front valance', '4EFCA66A-5248-48D4-A82D-9F8F6F6CD981'],
       diffuser: ['Rear diffuser', '966AE132-9853-46EE-B3C6-9586BEFAB50C'],
@@ -111,6 +114,7 @@ export function studyReferences(p) {
   if (/^toe/.test(p.id)) return ['rearToe']
   if (/^knuckler/.test(p.id)) return ['rearKnuckle']
   if (/^upperf/.test(p.id)) return ['upperArm']
+  if (p.id === 'rearSub') return ['rearSub', 'rearMotor', 'rearPlate', 'rearBrace']
   if (p.id === 'rack') return ['steeringGear', 'tieRod']
   if (/^linksf/.test(p.id)) return ['lateralLink']
   if (/^aftf/.test(p.id)) return ['complianceLink']

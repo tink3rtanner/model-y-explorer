@@ -78,6 +78,7 @@ try {
     'suspension',
     'strut',
     'stabiliser',
+    'cradle',
     'rear-suspension',
     'drive',
     'power',

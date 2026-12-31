@@ -20,7 +20,6 @@ cables pack
 cables pcs
 cables rearGear
 cables rearInverter
-cables rearSub
 capfl rimfl
 capfr rimfr
 caprl rimrl
@@ -65,7 +64,6 @@ frame port
 frame rails
 frame rear
 frame rearBeam
-frame rearSub
 frame rgl
 frame rgr
 frame rlDoorl
@@ -87,7 +85,6 @@ linerrl rear
 linerrr rear
 mirror wind
 pack pcs
-pack rearSub
 pack ski
 qGlassl quarterl
 qGlassl rails
@@ -113,10 +110,7 @@ rear rlDoorl
 rear rlDoorr
 rear tail
 rearGear rearInverter
-rearGear rearSub
 rearGlass roof
-rearInverter rearSub
-rearMotor rearSub
 rgl rlDoorl
 rgr rlDoorr
 rimfl tyrefl
