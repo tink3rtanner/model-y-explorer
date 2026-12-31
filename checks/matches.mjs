@@ -74,6 +74,16 @@ export function checkMatches(parts) {
   }
   for (const [id, label, n, ref, axis] of [
     ...['l', 'r'].flatMap((s) => [
+      ...[
+        ['links', 'rearLowerAft'],
+        ['fore', 'rearLowerFore'],
+        ['upper', 'rearUpperAft'],
+        ['upperFore', 'rearLinks'],
+        ['toe', 'rearToe'],
+      ].flatMap(([id, ref]) => [
+        [id + 'r' + s, 'Inner bolt', 1, ref, 'y'],
+        [id + 'r' + s, 'Outer bolt', 1, id === 'links' ? 'rearKnuckle' : ref, 'y'],
+      ]),
       ['upperf' + s, 'Mount bolts', 4, 'upperArm', 'z'],
       ['upperf' + s, 'Pinch bolt', 1, 'upperArm', 'y'],
       ['linksf' + s, 'Pivot bolts', 2, 'lateralLink', 'z'],

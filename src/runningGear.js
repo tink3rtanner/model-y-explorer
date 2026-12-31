@@ -1,3 +1,4 @@
+import { rearLinks } from './rearLinks.js'
 import { upperArm } from './upperArm.js'
 import { frontLinks } from './frontLinks.js'
 import { buildHub } from './hub.js'
@@ -274,8 +275,11 @@ export function runningGear({
         up = 'upper' + code,
         spring = 'spring' + code,
         damper = 'damper' + code
-      const L = pt(0.74, y - 0.108, 0.047),
-        U = pt(f ? 0.643 : 0.714, y + (f ? 0.266 : 0.16), 0)
+      const rear = !f && rearLinks(s, z, { section, add, beam, rod, alloy, steel, dark, rubber, bright })
+      if (!f) {
+        attach('rearSub')
+        rear.cradle()
+      }
       component(
         kn,
         4,
@@ -290,10 +294,10 @@ export function runningGear({
       const upright = [pt(0.734, y + 0.082, 0)]
       if (f) upright.push(pt(0.674, y + 0.164, 0), pt(0.635, y + 0.207, 0), pt(0.635, 0.595, 0))
       const upper = f && upperArm(s, z, { section, add, alloy, bright, steel, rubber })
-      upright.push(f ? pt(0.635, 0.609, 0) : U)
+      if (f) upright.push(pt(0.635, 0.609, 0))
       const sweep = (pts) =>
         new T.CatmullRomCurve3(pts.map((p) => new T.Vector3(...p))).getPoints(36).map((p) => p.toArray())
-      beam(alloy, sweep(upright), 0.079, 0.049, [0, 0, 1])
+      if (f) beam(alloy, sweep(upright), 0.079, 0.049, [0, 0, 1])
       // Land every web on the outside of the annulus. Running a beam
       // through the wheel centre would close the bore behind the bearing.
       const arms = f && frontLinks(s, z, { section, add, alloy, steel, bright, rubber })
@@ -306,7 +310,7 @@ export function runningGear({
           0.033,
           [0, 0, 1],
         )
-      } else beam(alloy, [L, pt(0.734, y - 0.08, 0.031)], 0.062, 0.04, [0, 0, 1])
+      } else rear.carrier()
       for (const k of both)
         beam(
           alloy,
@@ -315,17 +319,7 @@ export function runningGear({
           0.036,
           [1, 0, 0],
         )
-      if (!f)
-        beam(alloy, [pt(0.736, y - 0.073, -0.049), pt(0.727, y - 0.099, -0.047), L], 0.047, 0.034, [1, 0, 0])
       if (f) upper.upright()
-      else
-        beam(
-          steel,
-          [pt(0.749, y, f ? -0.085 : 0.085), pt(0.751, y, f ? -0.125 : 0.126)],
-          0.033,
-          0.031,
-          [0, 1, 0],
-        )
       for (const k of both) {
         rod(alloy, pt(0.718, y + k * 0.08, 0.092), pt(0.816, y + k * 0.08, 0.107), 0.021)
         rod(steel, pt(0.706, y + k * 0.08, 0.09), pt(0.728, y + k * 0.08, 0.092), 0.013, 0.013, 6)
@@ -375,36 +369,10 @@ export function runningGear({
         kn + ' shaft' + code + ' rotor' + code + ' rim' + code,
       )
       buildHub({ section, add, rod, alloy, steel, bright, dark, rubber }, s, y, z)
-      function clevis(start, end, m, curved = false) {
-        const at = (t) => start.map((v, i) => v + (end[i] - v) * t)
-        const shoulder = at(0.769)
-        if (curved) {
-          const mid = at(0.39)
-          mid[1] += 0.016
-          beam(m, [start, mid, shoulder], 0.047, 0.021, [0, 0, 1])
-          for (const k of both)
-            beam(
-              m,
-              [start, mid, shoulder].map(([x, y, z]) => [x, y + 0.008, z + k * 0.019]),
-              0.008,
-              0.017,
-              [0, 0, 1],
-            )
-        } else rod(m, start, shoulder, 0.017, 0.018)
-        bushing(start, 0.035, m)
-        for (const k of both) {
-          const off = (p) => [p[0], p[1], p[2] + k * 0.033]
-          beam(m, [shoulder, off(at(0.84)), off(end)], 0.009, 0.038, [0, 0, 1])
-        }
-        bushing(end, 0.024, steel)
-        const [x, y, z] = end
-        rod(bright, [x, y, z - 0.048], [x, y, z + 0.048], 0.009)
-        rod(steel, [x, y, z - 0.049], [x, y, z - 0.039], 0.014, 0.014, 6)
-      }
-      function link(id, label, delta, desc, start, end) {
+      function link(id, label, delta, desc) {
         component(id + code, 4, loc + ' ' + label, delta, desc, base + 'Sub ' + kn + ' ' + lower)
-        if (f) return arms.compliance()
-        clevis(start, end, id === 'upperFore' ? alloy : dark, id === 'upperFore')
+        if (f) arms.compliance()
+        else rear.build(id)
       }
       component(
         lower,
@@ -417,66 +385,7 @@ export function runningGear({
         base + 'Sub ' + kn + ' ' + damper + ' ' + spring + ' anti' + a,
       )
       if (f) arms.lateralArm()
-      else {
-        const A = pt(0.39, 0.244, 0.109)
-        beam(dark, [A, pt(0.491, 0.234, 0.115), pt(0.593, 0.224, 0.106), L], 0.135, 0.047, [0, 0, 1])
-        bushing(A, 0.043)
-        bushing(L, 0.04, dark)
-        for (const k of both)
-          beam(
-            dark,
-            [
-              pt(0.423, 0.265, 0.116 + k * 0.036),
-              pt(0.549, 0.264, 0.108 + k * 0.057),
-              pt(0.703, 0.269, 0.062 + k * 0.025),
-            ],
-            0.012,
-            0.034,
-            [0, 0, 1],
-          )
-        const centre = [s * 0.497, 0, z + 0.109]
-        add(
-          turned(
-            'y',
-            centre,
-            [
-              [0.244, 0.032],
-              [0.244, 0.073],
-              [0.294, 0.075],
-              [0.298, 0.072],
-              [0.298, 0.032],
-            ],
-            88,
-          ),
-          dark,
-        )
-        for (const k of both) {
-          const pin = z + 0.104 + k * 0.041
-          beam(
-            dark,
-            [
-              [s * 0.607, 0.232, pin],
-              [s * 0.607, 0.305, pin],
-            ],
-            0.036,
-            0.01,
-            [1, 0, 0],
-          )
-          add(
-            turned(
-              'z',
-              [s * 0.607, 0.313, pin],
-              [
-                [-0.005, 0.007],
-                [-0.005, 0.021],
-                [0.005, 0.021],
-                [0.005, 0.007],
-              ],
-            ),
-            dark,
-          )
-        }
-      }
+      else rear.build('links')
       component(
         up,
         4,
@@ -488,25 +397,7 @@ export function runningGear({
         kn + ' ' + damper + (f ? ' frame' : ' rearSub upperFore' + code),
       )
       if (f) upper.build()
-      else {
-        const pivot = pt(0.49, U[1] + 0.011, 0.214)
-        bushing(pivot, 0.035, dark)
-        beam(
-          dark,
-          sweep([
-            pivot,
-            pt(0.557, 0.523, 0.172),
-            pt(0.609, 0.497, 0.168),
-            pt(0.652, 0.479, 0.141),
-            pt(0.689, 0.498, 0.072),
-            U,
-          ]),
-          0.035,
-          0.03,
-          [0, 1, 0],
-        )
-        bushing(U, 0.024, steel)
-      }
+      else rear.build('upper')
       if (f) {
         link(
           'aft',
@@ -520,24 +411,18 @@ export function runningGear({
           'lower fore link',
           [s * 0.326, -0.412, -0.213],
           'The lower fore link reaches forward from the bottom of the rear knuckle to the subframe.',
-          pt(0.436, 0.277, -0.284),
-          pt(0.73, 0.258, -0.066),
         )
         link(
           'toe',
           'toe link',
           [s * 0.532, -0.201, 0.59],
           'The toe link controls the angle of the rear wheel when viewed from above.',
-          pt(0.419, 0.359, 0.238),
-          pt(0.746, 0.351, 0.119),
         )
         link(
           'upperFore',
           'upper fore link',
           [s * 0.382, 0.151, -0.227],
           'The forward upper link and its rear counterpart constrain the top of the wheel carrier as the suspension travels.',
-          pt(0.453, 0.46, -0.212),
-          pt(0.723, 0.494, -0.048),
         )
       }
       const x = strutX * s,

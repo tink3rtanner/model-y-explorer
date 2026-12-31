@@ -5,6 +5,8 @@ import { Vector3 } from 'three'
 export function inspectionAngle(id) {
   const s = id.endsWith('r') ? 1 : -1
   const choices = [
+    [/^linksr/, [s * 0.11, 0.95, -0.53]],
+    [/^(upperr|upperFore|fore|toe)/, [s * 0.2, 0.7, -1]],
     [/^upperf/, [s * 0.74, 0.95, 0.12]],
     [/^rack$/, [0.17, 0.62, -1]],
     [/^linksf/, [s * 0.1, 0.25, -1]],

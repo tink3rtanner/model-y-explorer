@@ -56,10 +56,6 @@ flDoorr frame
 flDoorr rails
 flDoorr rlDoorr
 flDoorr sillr
-forerl knucklerl
-forerl rearSub
-forerr knucklerr
-forerr rearSub
 frame frontSub
 frame frunk
 frame linerrl
@@ -78,10 +74,6 @@ frame roof
 frame silll
 frame sillr
 frame thermal
-frame upperForerl
-frame upperForerr
-frame upperrl
-frame upperrr
 frame wind
 frontGear frontInverter
 frontGear frontSub
@@ -91,18 +83,8 @@ frontSub pack
 hatch rearGlass
 hatch spoiler
 hatch tail
-knucklerl linksrl
-knucklerl toerl
-knucklerl upperForerl
-knucklerl upperrl
-knucklerr linksrr
-knucklerr toerr
-knucklerr upperForerr
-knucklerr upperrr
 linerrl rear
 linerrr rear
-linksrl rearSub
-linksrr rearSub
 mirror wind
 pack pcs
 pack rearSub
@@ -142,5 +124,3 @@ rimfr tyrefr
 rimrl tyrerl
 rimrr tyrerr
 roof wind
-upperForerl upperrl
-upperForerr upperrr

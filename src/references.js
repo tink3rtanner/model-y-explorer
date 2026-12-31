@@ -75,7 +75,12 @@ export const sources = {
       upperArm: ['Front upper control arm', '2919190A-2EA3-48F8-914D-282019299FBA'],
       tieRod: ['Outer tie rod', 'BEAE1630-8310-43F3-83A0-78AF09AE08F8'],
       steeringGear: ['Left-hand steering gear', 'B853D624-DB89-41F6-8B07-09CDA404229F'],
-      rearLinks: ['Rear suspension links', '6EF6767A-033E-47C4-856C-11098C8D1B9F'],
+      rearLowerAft: ['Rear lower aft link', 'BF46D3CC-8CA2-4F18-A6A2-4A175B7BA752'],
+      rearUpperAft: ['Rear upper aft link', '8A8323DE-FF7C-405E-BFC3-789462D3586B'],
+      rearLowerFore: ['Rear lower fore link', '592C2AF1-A5E4-41FA-A610-328A09A3EC35'],
+      rearToe: ['Rear toe link', '551A9C0B-767B-4D85-99FE-7EE62A4E1898'],
+      rearKnuckle: ['Rear knuckle', '7FFEE7BA-6DE8-4413-AA22-24868951038E'],
+      rearLinks: ['Rear upper fore link', '6EF6767A-033E-47C4-856C-11098C8D1B9F'],
     }).map(([k, [n, id]]) => [k, [n, service(id)]]),
   ),
 }
@@ -100,6 +105,11 @@ export function partSource(p) {
   return refs.length ? reference(refs) : ''
 }
 export function studyReferences(p) {
+  if (/^linksr/.test(p.id)) return ['rearLowerAft', 'rearKnuckle']
+  if (/^upperr/.test(p.id)) return ['rearUpperAft']
+  if (/^fore/.test(p.id)) return ['rearLowerFore']
+  if (/^toe/.test(p.id)) return ['rearToe']
+  if (/^knuckler/.test(p.id)) return ['rearKnuckle']
   if (/^upperf/.test(p.id)) return ['upperArm']
   if (p.id === 'rack') return ['steeringGear', 'tieRod']
   if (/^linksf/.test(p.id)) return ['lateralLink']
@@ -119,7 +129,7 @@ export function studyReferences(p) {
               ? 'frontDoor'
               : /^rlDoor/.test(p.id)
                 ? 'rearDoor'
-                : /^(upperFore|fore|toe|linksr|upperr)/.test(p.id)
+                : /^upperFore/.test(p.id)
                   ? 'rearLinks'
                   : p.cat === 4
                     ? 'suspension'

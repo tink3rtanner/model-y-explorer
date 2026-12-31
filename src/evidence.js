@@ -466,6 +466,36 @@ record(
   '1044531-00-C',
 )
 record(
+  'linksrl linksrr',
+  'Pressed lower arm',
+  'The pan carries the spring perch and the ears for the damper. The centre opening and two fork ends follow the service photo.',
+  'rearLowerAft rearKnuckle',
+)
+record(
+  'upperrl upperrr',
+  'Upper aft link',
+  'A short tubular arm connects the inner eye to the outer fork at the upper knuckle joint.',
+  'rearUpperAft',
+)
+record(
+  'upperForerl upperForerr',
+  'Upper fore link',
+  'The bent alloy web has raised edges and two cheeks around the outer pivot.',
+  'rearLinks',
+)
+record(
+  'forerl forerr',
+  'Lower fore link',
+  'The tubular shank joins an inboard bush and an outboard fork.',
+  'rearLowerFore',
+)
+record(
+  'toerl toerr',
+  'Toe adjustment',
+  'The rear toe link runs between the subframe and the rear of the carrier. The inboard hardware is illustrative.',
+  'rearToe',
+)
+record(
   'upperfl upperfr',
   'Pivot and pinch joints',
   'Two pivot bolts and one transverse pinch bolt follow the left-side service illustrations. The right side is mirrored. Tower brackets and mounting coordinates are estimated.',
