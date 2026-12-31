@@ -15,6 +15,12 @@ record(
 )
 record(
   'frame',
+  'Two drive isolators',
+  'Three fasteners attach each front drive isolator to its rail. The triangular window follows the left-hand service photographs. The right bracket is mirrored.',
+  'DU-S03 DU-S12 DU-S01',
+)
+record(
+  'frame',
   'Mixed construction',
   'Stamped steel front structure and a one-piece cast aluminium rear underbody. The rib pattern is illustrative.',
   'BD-S01 BD-S05',
@@ -466,9 +472,9 @@ record(
 )
 record(
   'frontSub',
-  'Front cradle',
-  'The front subframe supports the steering assembly and drive unit. Mount spacing is approximate.',
-  'FR-S10 FR-S27',
+  'Eight body bolts and two crush cans',
+  'Each rear corner has two bolts. One front mount links the drive unit to the cradle. Receiver profiles, member paths and spacing are estimated.',
+  'FR-S10 FR-S27 FR-S17',
   '1044531-00-C',
 )
 record(

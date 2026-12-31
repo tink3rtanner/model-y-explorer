@@ -48,7 +48,6 @@ flDoorr frame
 flDoorr rails
 flDoorr rlDoorr
 flDoorr sillr
-frame frontSub
 frame frunk
 frame linerrl
 frame linerrr
@@ -66,9 +65,6 @@ frame silll
 frame sillr
 frame thermal
 frame wind
-frontGear frontSub
-frontInverter frontSub
-frontMotor frontSub
 hatch rearGlass
 hatch spoiler
 hatch tail

@@ -259,6 +259,7 @@ try {
     ['upperfl', 'upper wishbone', 'Pinch bolt', 8],
     ['ski', 'centre ski cover', 'End bolts', 4],
     ['cables', 'high-voltage harness', 'Battery bracket nut', 8],
+    ['frontSub', 'front subframe', 'Crush can bolts', 11],
     ['rearSub', 'rear subframe', 'Shear plate bolts', 10],
     ['rack', 'steering rack', 'Outer studs', 10],
     ['linksfl', 'lateral link', 'Fork eye', 7],
@@ -330,7 +331,8 @@ try {
   await page.fill('[type=search]', 'body structure')
   await click('[data-id=frame] button')
   await click('#inside')
-  assert.equal(await page.locator('[data-piece]').count(), 11)
+  assert.equal(await page.locator('[data-piece]').count(), 13)
+  assert((await page.innerText('#panel')).includes('Isolator bolts'))
   await click('#parts')
   await page.fill('[type=search]', 'sport seat')
   await click('[data-id=seatL] button')

@@ -67,6 +67,13 @@ export function checkMatches(parts) {
     3,
     'RR-S13',
   )
+  expect(
+    'frontSub',
+    'Front mount bolt',
+    sites(section('frontSub', 'Front mount bolt'), 'y', 'z', 0.06).length,
+    1,
+    'FR-S27',
+  )
   const lengths = bladeLengths(parts)
   for (const [side, nominal] of [
     ['Driver', 650],
@@ -106,6 +113,9 @@ export function checkMatches(parts) {
     ['cables', 'Front bracket bolt', 1, 'PK-S22', 'z'],
     ['cables', 'Rear bracket bolt', 1, 'PK-S23', 'z'],
     ['cables', 'Battery bracket nut', 1, 'PK-S23', 'y'],
+    ['frontSub', 'Body bolts', 8, 'FR-S27', 'z'],
+    ['frontSub', 'Crush can bolts', 4, 'FR-S27', 'z'],
+    ['frame', 'Isolator bolts', 6, 'DU-S03', 'z'],
     ['rearSub', 'Body bolts', 4, 'RR-S15', 'z'],
     ['rearSub', 'Shear plate bolts', 4, 'RR-S16', 'y'],
     ['rack', 'Rack bolts', 4, 'steeringGear', 'z'],

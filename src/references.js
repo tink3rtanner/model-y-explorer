@@ -57,6 +57,9 @@ export const sources = {
       beam: ['Front bumper beam', 'A875F7A8-B7EF-4971-A31B-1E16F6FAA05E'],
       frontHarness: ['Front drive harness', '2CA04B8E-A3F1-42DD-BD7F-427BACC617C1'],
       rearHarness: ['Rear drive harness', '062EAB93-EC21-499C-9FEE-8E97DDC34C44'],
+      frontSub: ['Front subframe', '23AA720D-7648-419B-B404-C8034585D705'],
+      frontCan: ['Subframe crush can', 'B50328A3-4747-4703-BE64-655EECBC6ECB'],
+      isolator: ['Motor mount isolator', '748566FC-E3AA-4F2B-AA2C-B4D8F3547C70'],
       rearSub: ['Rear subframe', '3B9E13A8-E259-46FA-B7CA-8E76238E419E'],
       rearPlate: ['Rear shear plate', '0242CAAD-4CB2-442E-998A-0116497D919D'],
       rearBrace: ['Rear brace', '396B86C2-296D-43B0-A21A-6A689CD58517'],
@@ -116,6 +119,8 @@ export function studyReferences(p) {
   if (/^toe/.test(p.id)) return ['rearToe']
   if (/^knuckler/.test(p.id)) return ['rearKnuckle']
   if (/^upperf/.test(p.id)) return ['upperArm']
+  if (p.id === 'frontSub') return ['frontSub', 'frontCan', 'frontMotor']
+  if (p.id === 'frame') return ['isolator', 'frontSub', 'frontMotor', 'surface']
   if (p.id === 'rearSub') return ['rearSub', 'rearMotor', 'rearPlate', 'rearBrace']
   if (p.id === 'cables') return ['frontHarness', 'rearHarness', 'pack']
   if (p.id === 'ski') return ['frontHarness', 'pack']

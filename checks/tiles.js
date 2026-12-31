@@ -66,6 +66,9 @@ window.ready = buildCar().then(() => {
       console: [-0.88, 1.4, 0.88],
       harness: [-0.56, 0.63, -1],
       feed: [-0.28, -1, 0.14],
+      frontCradle: [-0.52, 0.94, -1],
+      crush: [-0.8, -0.62, -1],
+      isolator: [-0.18, -1, 0.26],
       cradle: [-0.48, 0.94, -1],
       'rear-suspension': [0.38, 0.25, -1],
       'front-brake': [-1, 0.35, 0.61],
@@ -116,6 +119,9 @@ window.ready = buildCar().then(() => {
       console: (p) => p.id === 'console',
       harness: (p) => ['rearInverter', 'cables'].includes(p.id),
       feed: (p) => ['cables', 'ski'].includes(p.id),
+      frontCradle: (p) => p.id === 'frontSub',
+      crush: (p) => p.id === 'frontSub',
+      isolator: (p) => p.id === 'frame',
       cradle: (p) => p.id === 'rearSub',
       'rear-suspension': (p) =>
         /rl$/.test(p.id) && /^(damper|spring|links|upper|toe|knuckle|fore)/.test(p.id),
@@ -177,6 +183,8 @@ window.ready = buildCar().then(() => {
     const [target, span] = frameFor(subset, dir, { width: 1700, height: 900 }, 1080)
     let study
     const crop = {
+      crush: [-0.52, 0.313, -1.964, 0.23],
+      isolator: [-0.458, 0.386, -1.354, 0.2],
       harness: [-0.391, 0.416, 1.119, 0.15],
       feed: [-0.073, 0.173, 0.86, 0.32],
       upper: [-0.584, 0.74, -1.503, 0.293],
