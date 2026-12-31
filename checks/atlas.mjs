@@ -78,6 +78,8 @@ try {
     'suspension',
     'strut',
     'stabiliser',
+    'feed',
+    'harness',
     'cradle',
     'rear-suspension',
     'drive',

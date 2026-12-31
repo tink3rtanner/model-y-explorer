@@ -13,13 +13,6 @@ bumper fenderr
 bumper lampl
 bumper lampr
 bumper splitter
-cables cover
-cables frontInverter
-cables frontSub
-cables pack
-cables pcs
-cables rearGear
-cables rearInverter
 capfl rimfl
 capfr rimfr
 caprl rimrl
@@ -73,11 +66,9 @@ frame silll
 frame sillr
 frame thermal
 frame wind
-frontGear frontInverter
 frontGear frontSub
 frontInverter frontSub
 frontMotor frontSub
-frontSub pack
 hatch rearGlass
 hatch spoiler
 hatch tail
@@ -85,7 +76,6 @@ linerrl rear
 linerrr rear
 mirror wind
 pack pcs
-pack ski
 qGlassl quarterl
 qGlassl rails
 qGlassl rlDoorl
@@ -109,7 +99,6 @@ rear rearBeam
 rear rlDoorl
 rear rlDoorr
 rear tail
-rearGear rearInverter
 rearGlass roof
 rgl rlDoorl
 rgr rlDoorr

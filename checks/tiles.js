@@ -64,6 +64,8 @@ window.ready = buildCar().then(() => {
       chassis: [-1, 0.66, -0.53],
       interior: [-0.76, 1.1, -0.42],
       console: [-0.88, 1.4, 0.88],
+      harness: [-0.56, 0.63, -1],
+      feed: [-0.28, -1, 0.14],
       cradle: [-0.48, 0.94, -1],
       'rear-suspension': [0.38, 0.25, -1],
       'front-brake': [-1, 0.35, 0.61],
@@ -112,6 +114,8 @@ window.ready = buildCar().then(() => {
       chassis: (p) => p.cat >= 3,
       interior: (p) => p.cat === 2 && !['mirror', 'cargo', 'frunk'].includes(p.id),
       console: (p) => p.id === 'console',
+      harness: (p) => ['rearInverter', 'cables'].includes(p.id),
+      feed: (p) => ['cables', 'ski'].includes(p.id),
       cradle: (p) => p.id === 'rearSub',
       'rear-suspension': (p) =>
         /rl$/.test(p.id) && /^(damper|spring|links|upper|toe|knuckle|fore)/.test(p.id),
@@ -157,6 +161,7 @@ window.ready = buildCar().then(() => {
       subset.set(p.id, p)
       scene.add(p.group)
       positionOnPath(p, name === 'exploded' ? 0.74 : 0)
+      if (name === 'feed' && p.id === 'ski') p.group.position.y = -0.14
       if (name === 'power' && p.id === 'cover') p.group.position.y = 0.39
       if (name === 'drive') p.group.position.x = { rearMotor: 0.145, rearInverter: -0.145 }[p.id] || 0
       if (name === 'drive' && p.id === 'rearCooler') p.group.position.y = 0.14
@@ -172,6 +177,8 @@ window.ready = buildCar().then(() => {
     const [target, span] = frameFor(subset, dir, { width: 1700, height: 900 }, 1080)
     let study
     const crop = {
+      harness: [-0.391, 0.416, 1.119, 0.15],
+      feed: [-0.073, 0.173, 0.86, 0.32],
       upper: [-0.584, 0.74, -1.503, 0.293],
       pinch: [-0.64, 0.645, -1.503, 0.155],
       tie: [-0.69, 0.334, -1.645, 0.152],

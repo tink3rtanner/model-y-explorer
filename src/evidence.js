@@ -161,9 +161,9 @@ record(
 )
 record(
   'ski',
-  '4 centre bolts',
-  'Fastener count follows the AWD procedure. The spacing is illustrative.',
-  'PK-S01',
+  '4 centre bolts and 2 short end bolts',
+  'The battery procedure identifies the four centre fixings. The harness procedure also shows two short end bolts. Spacing is estimated.',
+  'PK-S01 PK-S22',
 )
 record(
   'frontMotor frontGear rearMotor rearGear',
@@ -329,7 +329,13 @@ record(
   'PK-S04 PK-S07',
 )
 record(
-  'port cables',
+  'cables',
+  'Two drive harnesses',
+  'The front feed connects at the left rear of the pack through the centre ski. Each drive bracket has one bolt. A nut holds the rear bracket to the pack. Bend paths and terminal shapes are estimated.',
+  'PK-S22 PK-S23 PK-S01',
+)
+record(
+  'port',
   'High-voltage connections',
   'Separate front and rear drive feeds connect to the pack. The inlet busbar route is schematic.',
   'PK-S01 PK-S12',

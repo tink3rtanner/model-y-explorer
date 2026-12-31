@@ -1,3 +1,4 @@
+import { buildHarness } from './harness.js'
 import { rearCradle } from './rearCradle.js'
 import { tieRods } from './tieRods.js'
 import { stackTransform } from './coolingGeometry.js'
@@ -211,10 +212,17 @@ export function mechanics(part, parts) {
   )
   // Terminate the wide side extrusions ahead of the rear tyres.
   // The narrower centre of the ancillary bay extends further aft.
-  box(dark, 0, 0.219, -0.064, 1.452, 0.119, 2.152, 0.042)
+  // Recess the centre ski and leave a wider socket bay at its rear.
+  box(dark, 0, 0.235, -0.064, 1.452, 0.087, 2.152, 0.024)
+  for (const side of both) {
+    const width = side < 0 ? 0.476 : 0.62
+    box(dark, side * (0.726 - width / 2), 0.18, -0.064, width, 0.041, 2.152, 0.014)
+    box(steel, side * (0.712 - (width - 0.014) / 2), 0.158, -0.047, width - 0.014, 0.014, 2.118, 0.006)
+  }
+  box(dark, -0.178, 0.18, -0.14, 0.144, 0.041, 2, 0.008)
+  box(steel, -0.178, 0.158, -0.123, 0.144, 0.014, 1.966, 0.004)
   box(dark, 0, 0.221, 1.008, 1.185, 0.114, 0.116, 0.04)
   box(steel, 0, 0.278, -0.057, 1.412, 0.024, 2.14, 0.012)
-  box(steel, 0, 0.158, -0.047, 1.424, 0.014, 2.118, 0.006)
   box(rubber, 0, 0.295, 0.786, 1.191, 0.021, 0.485)
   for (const s of both) {
     // PK-C12: three cabin-side pairs. Photo-derived stations, not drill coordinates.
@@ -240,13 +248,6 @@ export function mechanics(part, parts) {
       rod(steel, [s * 0.779, 0.214, z], [s * 0.779, 0.224, z], 0.011, 0.011, 12)
     }
     for (let j = 0; j < 9; j++) box(dark, s * 0.348, 0.288, -1.015 + j * 0.173, 0.655, 0.012, 0.008, 0.003)
-    for (let j = 0; j < 3; j++)
-      rod(
-        j === 0 ? orange : dark,
-        [s * (0.29 + j * 0.056), 0.219, -1.135],
-        [s * (0.29 + j * 0.056), 0.219, -1.19],
-        0.021,
-      )
   }
   component(
     'cover',
@@ -464,62 +465,7 @@ export function mechanics(part, parts) {
         )
       }
     }
-  component(
-    'ski',
-    6,
-    'Centre ski cover',
-    [0, -1.52, 0],
-    'The narrow underside cover runs down the centre of the pack. Four central bolts sit along its length.',
-    'pack frame',
-  )
-  box(dark, 0, 0.156, -0.054, 0.178, 0.01, 2.084, 0.005)
-  for (const s of both) box(steel, s * 0.077, 0.158, -0.054, 0.011, 0.013, 2.059, 0.004)
-  for (const sign of both)
-    for (const dx of [0.036, 0.058]) box(steel, sign * dx, 0.151, -0.054, 0.009, 0.006, 2.04, 0.003)
-  for (let j = 0; j < 4; j++) {
-    const z = -0.93 + j * 0.58
-    rod(steel, [0, 0.152, z], [0, 0.148, z], 0.023)
-    rod(bright, [0, 0.148, z], [0, 0.142, z], 0.009, 0.009, 6)
-  }
-  component(
-    'cables',
-    6,
-    'High-voltage harness',
-    [0, -0.68, -0.13],
-    'Orange insulated conductors route power between the battery and the inverters. The paths here illustrate the connections.',
-    'pack frontInverter rearInverter',
-  )
-  for (let j = 0; j < 2; j++) {
-    const x = -0.29 - j * 0.05
-    section('Front pair', [0, 0, -0.22], 'Insulating boots support each cable at the front pack interface.')
-    for (let i = 0; i < 5; i++)
-      rod(i === 0 ? steel : dark, [x, 0.21, -1.133 - i * 0.012], [x, 0.21, -1.14 - i * 0.012], 0.018)
-    pipe(
-      orange,
-      0.014,
-      [x, 0.21, -1.13],
-      [x, 0.206, -1.23],
-      [-0.394, 0.28, -1.3],
-      [-0.395, 0.37 + j * 0.036, -1.237],
-      [-0.364, 0.406 + j * 0.028, -1.239],
-    )
-    section(
-      'Rear pair',
-      [0, 0, 0.22],
-      'The rear conductors route over the ancillary bay to the rear drive unit.',
-    )
-    box(orange, j * 0.038, 0.37, 0.988, 0.038, 0.044, 0.051, 0.007)
-    rod(dark, [j * 0.038, 0.37, 0.983], [j * 0.038, 0.37, 0.953], 0.017)
-    pipe(
-      orange,
-      0.016,
-      [j * 0.038, 0.37, 0.98],
-      [-0.27, 0.385 + j * 0.042, 1.11],
-      [-0.399, 0.38 + j * 0.044, 1.19],
-      [-0.39, 0.405 + j * 0.031, 1.12],
-      [-0.364, 0.411 + j * 0.026, 1.123],
-    )
-  }
+  buildHarness({ component, section, add, box, rod, steel, dark, rubber, bright, alloy, orange, red })
   component(
     'port',
     6,
@@ -966,7 +912,7 @@ export function mechanics(part, parts) {
       'The casting positions the inverter alongside the gearbox.',
       'Al',
     )
-    box(alloy, -0.193, my, mz, 0.205, 0.274, 0.191, 0.04)
+    box(alloy, -0.206, my, mz, 0.179, 0.274, 0.191, 0.04)
     // DU-C12/13. The case flange is separate from the end cover.
     section(
       'Gearcase flange',
@@ -976,7 +922,27 @@ export function mechanics(part, parts) {
         : 'Nine fasteners join the 4DU inverter to the gearcase. Positions are illustrative.',
       'Al',
     )
-    box(alloy, -0.102, my, mz, 0.018, 0.281, 0.211, 0.009)
+    box(alloy, -0.121, my, mz, 0.018, 0.281, 0.211, 0.009)
+    // Seat the register on the transformed input casing and clear the
+    // differential ribs. Preserve the two original half-shaft seal bores.
+    const face = -0.09 + 0.003 * 0.696
+    add(
+      turned(
+        'x',
+        [0, my, mz],
+        [
+          [-0.112, 0.032],
+          [-0.112, 0.068],
+          [-0.099, 0.068],
+          [-0.097, 0.065],
+          [-0.097, 0.058],
+          [face, 0.058],
+          [face, 0.032],
+        ],
+        96,
+      ),
+      alloy,
+    )
     const count = f ? 12 : 9
     for (let i = 0; i < count; i++) {
       const a = (i * 2 * Math.PI) / count,
@@ -984,7 +950,7 @@ export function mechanics(part, parts) {
         b = Math.sin(a)
       const y1 = my + 0.132 * Math.sign(c) * Math.sqrt(Math.abs(c)),
         z1 = mz + 0.101 * Math.sign(b) * Math.sqrt(Math.abs(b))
-      rod(alloy, [-0.122, y1, z1], [-0.093, y1, z1], 0.012)
+      rod(alloy, [-0.122, y1, z1], [-0.112, y1, z1], 0.012)
       rod(bright, [-0.122, y1, z1], [-0.125, y1, z1], 0.009)
       rod(steel, [-0.125, y1, z1], [-0.132, y1, z1], 0.006, 0.006, 6)
     }
@@ -1026,6 +992,8 @@ export function mechanics(part, parts) {
     )
     box(steel, -0.338, my + 0.033, mz - 0.071 * d, 0.04, 0.066, 0.052)
     box(orange, -0.36, my + 0.033, mz - 0.071 * d, 0.014, 0.05, 0.037)
+    const bracketZ = mz - 0.071 * d + 0.026
+    rod(alloy, [-0.3685, my + 0.033, bracketZ], [-0.319, my + 0.033, bracketZ], 0.009, 0.012)
     box(dark, -0.343, my - 0.043, mz - 0.071 * d, 0.029, 0.044, 0.033)
     for (let j = -1; j <= 1; j++)
       box(bright, -0.359, my + 0.033 + j * 0.014, mz - 0.071 * d, 0.008, 0.005, 0.022)

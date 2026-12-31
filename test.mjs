@@ -257,6 +257,8 @@ try {
     ['upperForerr', 'upper fore link', 'Ribbed arm', 4],
     ['toerl', 'toe link', 'Outer bolt', 4],
     ['upperfl', 'upper wishbone', 'Pinch bolt', 8],
+    ['ski', 'centre ski cover', 'End bolts', 4],
+    ['cables', 'high-voltage harness', 'Battery bracket nut', 8],
     ['rearSub', 'rear subframe', 'Shear plate bolts', 10],
     ['rack', 'steering rack', 'Outer studs', 10],
     ['linksfl', 'lateral link', 'Fork eye', 7],

@@ -1,3 +1,4 @@
+import { checkHarness } from './checks/harness.mjs'
 import { checkRearCradle } from './checks/rearCradle.mjs'
 import { checkRearLinks } from './checks/rearLinks.mjs'
 import { checkSteering } from './checks/steering.mjs'
@@ -29,6 +30,7 @@ checkSuspension(parts)
 checkSteering(parts)
 checkRearLinks(parts)
 checkRearCradle(parts)
+checkHarness(parts)
 checkBrakes(parts)
 checkCockpit(parts)
 checkSeats(parts)
